@@ -42,7 +42,7 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="name"></param>
         /// <param name="hash"></param>
         /// <returns></returns>
-        public ModuleHashTableEncoder Hash(Utf8ConstantHandle name, BlobBuilder hash)
+        public ModuleHashTableEncoder Hash(ModuleConstantHandle name, BlobBuilder hash)
         {
             if (hash is null)
                 throw new ArgumentNullException(nameof(hash));
@@ -62,7 +62,7 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="name"></param>
         /// <param name="hash"></param>
         /// <returns></returns>
-        public ModuleHashTableEncoder Hash(Utf8ConstantHandle name, ReadOnlySpan<byte> hash)
+        public ModuleHashTableEncoder Hash(ModuleConstantHandle name, ReadOnlySpan<byte> hash)
         {
             var b = new BlobBuilder(hash.Length);
             b.WriteBytes(hash);
@@ -75,7 +75,7 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="name"></param>
         /// <param name="hash"></param>
         /// <returns></returns>
-        public ModuleHashTableEncoder Hash(Utf8ConstantHandle name, ReadOnlySequence<byte> hash)
+        public ModuleHashTableEncoder Hash(ModuleConstantHandle name, ReadOnlySequence<byte> hash)
         {
             var b = new BlobBuilder((int)hash.Length);
             b.WriteBytes(hash);

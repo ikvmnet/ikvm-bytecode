@@ -317,6 +317,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             ["resources", "jdk11", "AllInstructions.class"],
             ["resources", "jdk14", "AllStructures$EmptyRecord.class"],
             ["resources", "jdk15", "AllStructures.class"],
+            ["resources", "modulehashes", "module-info.class"],
         ];
 
         /// <summary>
@@ -333,7 +334,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             constants.Except(found).Should().BeEquivalentTo(new object[] { ConstantKind.Unknown });
 
             var attributes = typeof(IKVM.ByteCode.Decoding.Attribute).GetMethods().Where(i => i.Name.StartsWith("As")).Select(i => (object)i.Name.Substring(2));
-            attributes.Except(found).Should().BeEquivalentTo(new object[] { "ModuleHashes", "ModuleResolution", "ModuleTarget" });
+            attributes.Except(found).Should().BeEquivalentTo(new object[] { "ModuleResolution", "ModuleTarget" });
 
             var instructions = Enum.GetValues(typeof(OpCode)).Cast<object>();
             instructions.Except(found).Should().BeEquivalentTo(new object[] { OpCode.Wide, OpCode.GotoW, OpCode.JsrW });
