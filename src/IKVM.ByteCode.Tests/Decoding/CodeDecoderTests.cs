@@ -183,6 +183,33 @@ namespace IKVM.ByteCode.Tests.Decoding
             var inst3T = inst3.AsReturn();
         }
 
+        [TestMethod]
+        [DataRow(new byte[] { 0x00, 0x10 }, DisplayName = "bipush without its value")]
+        [DataRow(new byte[] { 0x00, 0xC4, 0x15, 0x01 }, DisplayName = "wide iload with half an index")]
+        [DataRow(new byte[] { 0x00, 0xC4, 0x15 }, DisplayName = "wide iload without an index")]
+        [DataRow(new byte[] { 0x00, 0xC4 }, DisplayName = "wide alone")]
+        public void ShouldThrowWhenLastInstructionIsIncomplete(byte[] code)
+        {
+            FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().WithMessage("End of data reached before completion of instruction.");
+        }
+
+        [TestMethod]
+        [DataRow(new byte[] { 0x00, 0xCB }, "OpCode CB at current position 1 is not known.")]
+        [DataRow(new byte[] { 0x00, 0xC4, 0xCB }, "OpCode CB at current position 2 is not known.")]
+        public void ShouldNameUnknownOpCodeAndItsPosition(byte[] code, string message)
+        {
+            FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().WithMessage(message);
+        }
+
+        static int ReadAll(byte[] code)
+        {
+            var count = 0;
+            foreach (var instruction in new CodeDecoder(code))
+                count++;
+
+            return count;
+        }
+
     }
 
 }

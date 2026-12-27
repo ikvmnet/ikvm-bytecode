@@ -262,7 +262,7 @@ namespace IKVM.ByteCode.Decoding
 
             opcode = (OpCode)opcodeByte;
             if (opcode.IsValid() == false)
-                throw new InvalidCodeException($"OpCode {opcodeByte:XX} at current position {reader.Position} is not known.");
+                throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed} is not known.");
 
             // opcode is first byte, if it's WIDE, we need to actually read ahead and then rewind
             if (opcode == OpCode.Wide)
@@ -275,13 +275,13 @@ namespace IKVM.ByteCode.Decoding
                 if (reader.TryAdvance(1) == false)
                     return false;
 
-                // read next opcode, which is modified opcode
+                // read next opcode, which is modified opcode; wide alone is no instruction
                 if (reader.TryRead(out opcodeByte) == false)
-                    return false;
+                    throw new InvalidCodeException("End of data reached before completion of instruction.");
 
                 opcode = (OpCode)opcodeByte;
                 if (opcode.IsValid() == false)
-                    throw new InvalidCodeException($"OpCode {opcodeByte:XX} at current position {position} is not known.");
+                    throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
 
                 reader.Rewind(reader.Consumed - position);
             }
@@ -313,7 +313,7 @@ namespace IKVM.ByteCode.Decoding
 
             opcode = (OpCode)opcodeByte;
             if (opcode.IsValid() == false)
-                throw new InvalidCodeException($"OpCode {opcodeByte:XX} at current position {reader.Position} is not known.");
+                throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
 
             // opcode is first byte, if it's WIDE, we need to actually read ahead and then rewind
             if (opcode == OpCode.Wide)
@@ -322,13 +322,13 @@ namespace IKVM.ByteCode.Decoding
                 var position = reader.Position;
                 wide = true;
 
-                // read next opcode, which is modified opcode
+                // read next opcode, which is modified opcode; wide alone is no instruction
                 if (reader.TryRead(out opcodeByte) == false)
-                    return false;
+                    throw new InvalidCodeException("End of data reached before completion of instruction.");
 
                 opcode = (OpCode)opcodeByte;
                 if (opcode.IsValid() == false)
-                    throw new InvalidCodeException($"OpCode {opcodeByte:XX} at current position {reader.Position} is not known.");
+                    throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
                 if (opcode == OpCode.Wide)
                     throw new InvalidCodeException($"A 'wide' opcode prefix cannot follow a previous 'wide' opcode prefix.");
 
