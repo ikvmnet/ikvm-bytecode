@@ -347,6 +347,21 @@ namespace IKVM.ByteCode.Tests.Decoding
             instructions.Except(found).Should().BeEquivalentTo(new object[] { OpCode.Wide, OpCode.GotoW, OpCode.JsrW });
         }
 
+        /// <summary>
+        /// The same goes for the values in the attributes, each of which is converted to the type that it stands for.
+        /// </summary>
+        [TestMethod]
+        public void SamplesShouldHaveEveryTypeOfValue()
+        {
+            var found = new HashSet<object>();
+            foreach (var sample in Samples)
+                ClassFileReader.Read(File.ReadAllBytes(ClassFileReader.GetPath(sample)), found, copy: true);
+
+            var types = new[] { typeof(ElementValue), typeof(StackMapFrame), typeof(TypeAnnotationTarget), typeof(VerificationTypeInfo) };
+            var values = types.SelectMany(i => i.GetMethods()).Where(i => i.Name.StartsWith("As")).Select(i => i.ReturnType);
+            values.Where(i => found.Contains(i) == false).Select(i => i.Name).Should().BeEmpty();
+        }
+
         [TestMethod]
         public void ShouldReadSamplesWithoutError()
         {
@@ -376,7 +391,8 @@ namespace IKVM.ByteCode.Tests.Decoding
 
         /// <summary>
         /// Damages each byte in turn. The reader checks that each error that occurs has a code and describes the data, and
-        /// any other exception fails the test. The smaller samples are also copied, which is too slow for the others.
+        /// any other exception fails the test. The values in the smaller samples are also converted and copied, which is
+        /// too slow for the others.
         /// </summary>
         [TestMethod]
         [DataRow(0x00)]
