@@ -109,6 +109,48 @@ namespace IKVM.ByteCode.Decoding.Tests
         }
 
         [TestMethod]
+        [DataRow(16)]
+        [DataRow(65536)]
+        [DataRow(70000)]
+        public void CanReadFromFileStreamAtPosition(int position)
+        {
+            // a view can only start at every 64 KB on Windows, and at every page elsewhere
+            var path = CreateFile(new byte[position].Concat(ReadTestClass()).ToArray());
+
+            using var stream = File.OpenRead(path);
+            stream.Position = position;
+
+            using var clazz = ClassFile.Read(stream);
+            clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+            clazz.Methods.Should().HaveCount(2);
+        }
+
+        [TestMethod]
+        public void CanReadFromFileStreamThatWasReadFrom()
+        {
+            var path = CreateFile(new byte[16].Concat(ReadTestClass()).ToArray());
+
+            // the stream reads ahead, which must not be mistaken for its position
+            using var stream = File.OpenRead(path);
+            for (int i = 0; i < 16; i++)
+                stream.ReadByte().Should().Be(0);
+
+            using var clazz = ClassFile.Read(stream);
+            clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+        }
+
+        [TestMethod]
+        public void ShouldThrowOnTruncatedClassAtPosition()
+        {
+            // the bytes before the class must not make up for those that are missing from it
+            var path = CreateFile(new byte[16].Concat(ReadTestClass().Take(406)).ToArray());
+
+            using var stream = File.OpenRead(path);
+            stream.Position = 16;
+            Assert.Throws<InvalidClassException>(() => ClassFile.Read(stream));
+        }
+
+        [TestMethod]
         public void ShouldReleaseFileOnDispose()
         {
             var path = CreateFile(ReadTestClass());
@@ -217,15 +259,17 @@ namespace IKVM.ByteCode.Decoding.Tests
         }
 
         [TestMethod]
-        public void ShouldReleaseFileStreamWhenPastEnd()
+        [DataRow(0)]
+        [DataRow(1)]
+        public void ShouldThrowAtEndOfFileStream(int offset)
         {
             var path = CreateFile(ReadTestClass());
 
             using (var stream = File.OpenRead(path))
             {
-                // the file can be mapped, but a view of it can not start here
-                stream.Position = stream.Length + 1;
-                FluentActions.Invoking(() => ClassFile.Read(stream)).Should().Throw<Exception>();
+                // the file can be mapped, but there is nothing to view
+                stream.Position = stream.Length + offset;
+                Assert.Throws<InvalidClassException>(() => ClassFile.Read(stream));
             }
 
             AssertReleased(path);

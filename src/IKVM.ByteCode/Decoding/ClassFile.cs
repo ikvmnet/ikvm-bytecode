@@ -133,6 +133,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new ArgumentNullException(nameof(stream));
 
             clazz = null;
+            var position = stream.Position; // asked for up front, as Mono can answer differently once the file is mapped
             var file = default(MemoryMappedFile);
             var view = default(MemoryMappedViewAccessor);
             var memory = default(IMemoryOwner<byte>);
@@ -140,7 +141,12 @@ namespace IKVM.ByteCode.Decoding
             try
             {
                 file = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read, HandleInheritability.None, leaveOpen);
-                view = file.CreateViewAccessor(stream.Position, stream.Length - stream.Position, MemoryMappedFileAccess.Read);
+
+                // with nothing left to read, a view would extend past the end of the file
+                if (position >= stream.Length)
+                    return false;
+
+                view = file.CreateViewAccessor(position, stream.Length - position, MemoryMappedFileAccess.Read);
                 memory = new MappedFileMemoryManager(file, view);
                 return TryRead(memory, out clazz);
             }
