@@ -1024,7 +1024,7 @@ namespace IKVM.ByteCode.Tests
 
         #region Serialization
 
-        static readonly PropertyInfo[] Properties = typeof(ByteCodeException).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        static readonly Type[] ExceptionTypes = [.. typeof(ByteCodeException).Assembly.GetTypes().Where(typeof(ByteCodeException).IsAssignableFrom)];
 
         static void CheckSerialization(Action<Stream, object> serialize, Func<Stream, object> deserialize)
         {
@@ -1039,7 +1039,7 @@ namespace IKVM.ByteCode.Tests
 
         static void CheckSerialization(Func<ByteCodeException, object> roundTrip)
         {
-            foreach (var e in new[]
+            var exceptions = new[]
             {
                 new ByteCodeException(ByteCodeErrorCode.Unspecified, "Text."),
                 new ByteCodeException(ByteCodeErrorCode.ConstantKindMismatch, "Text.")
@@ -1053,10 +1053,18 @@ namespace IKVM.ByteCode.Tests
                     AttributeName = "Code",
                     Tag = 3,
                 },
-            })
+                new InvalidClassException(ByteCodeErrorCode.UnknownElementValueTag, "Text.") { Tag = 3 },
+                new InvalidCodeException(ByteCodeErrorCode.UnknownOpCode, "Text.") { OpCode = (OpCode)0xFF },
+                new InvalidClassMagicException(0xDEADBEEF) { Offset = 0 },
+                new UnsupportedClassVersionException(new ClassFormatVersion(32767, 3)) { Offset = 4 },
+            };
+            exceptions.Select(i => i.GetType()).Distinct().Should().BeEquivalentTo(ExceptionTypes);
+
+            foreach (var e in exceptions)
             {
                 var copy = roundTrip(e);
-                foreach (var property in Properties)
+                copy.Should().BeOfType(e.GetType());
+                foreach (var property in e.GetType().GetProperties().Where(i => i.DeclaringType != typeof(Exception)))
                     property.GetValue(copy).Should().Be(property.GetValue(e), property.Name);
             }
         }
@@ -1064,7 +1072,7 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldKeepStateWhenSerializedAsDataContract()
         {
-            var serializer = new DataContractSerializer(typeof(ByteCodeException));
+            var serializer = new DataContractSerializer(typeof(ByteCodeException), ExceptionTypes);
             CheckSerialization(serializer.WriteObject, serializer.ReadObject);
         }
 
@@ -1072,7 +1080,7 @@ namespace IKVM.ByteCode.Tests
 
         static ByteCodeException Deserialize(SerializationInfo info)
         {
-            return (ByteCodeException)Activator.CreateInstance(typeof(ByteCodeException), BindingFlags.Instance | BindingFlags.NonPublic, null, [info, default(StreamingContext)], null);
+            return (ByteCodeException)Activator.CreateInstance(info.ObjectType, BindingFlags.Instance | BindingFlags.NonPublic, null, [info, default(StreamingContext)], null);
         }
 
         /// <summary>
@@ -1081,18 +1089,24 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldKeepStateWhenSerializedAsText()
         {
+            // what the base class writes is not of interest
+            var inherited = new SerializationInfo(typeof(Exception), new FormatterConverter());
+            new Exception().GetObjectData(inherited, default);
+            var inheritedNames = new HashSet<string>();
+            foreach (var entry in inherited)
+                inheritedNames.Add(entry.Name);
+
             CheckSerialization(e =>
             {
-                var info = new SerializationInfo(typeof(ByteCodeException), new FormatterConverter());
+                var info = new SerializationInfo(e.GetType(), new FormatterConverter());
                 e.GetObjectData(info, default);
 
-                // what the base class writes is not of interest
-                var text = new SerializationInfo(typeof(ByteCodeException), new FormatterConverter());
+                var text = new SerializationInfo(e.GetType(), new FormatterConverter());
                 foreach (var entry in info)
-                    if (Properties.Any(i => i.Name == entry.Name))
-                        text.AddValue(entry.Name, Convert.ToString(entry.Value, CultureInfo.InvariantCulture));
-                    else
+                    if (inheritedNames.Contains(entry.Name))
                         text.AddValue(entry.Name, entry.Value, entry.ObjectType);
+                    else
+                        text.AddValue(entry.Name, Convert.ToString(entry.Value, CultureInfo.InvariantCulture));
 
                 return Deserialize(text);
             });
