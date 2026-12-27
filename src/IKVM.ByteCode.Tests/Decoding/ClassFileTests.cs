@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -105,6 +106,278 @@ namespace IKVM.ByteCode.Decoding.Tests
 
             clazz.Methods[0].Attributes.Where(i => clazz.Constants.Get(i.Name).Value == AttributeName.Code).Select(i => (CodeAttribute)i).First().Code.Length.Should().BeGreaterThan(0);
             clazz.Methods[1].Attributes.Where(i => clazz.Constants.Get(i.Name).Value == AttributeName.Code).Select(i => (CodeAttribute)i).First().Code.Length.Should().BeGreaterThan(0);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileOnDispose()
+        {
+            var path = CreateFile(ReadTestClass());
+
+            using (var clazz = ClassFile.Read(path))
+                clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        public void ShouldHoldFileUntilDispose()
+        {
+            var path = CreateFile(ReadTestClass());
+            using var clazz = ClassFile.Read(path);
+
+            // must not take away anything the class still needs
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            FluentActions.Invoking(() => File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)).Should().Throw<IOException>();
+            clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+            clazz.Methods.Should().HaveCount(2);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileOnBadMagic()
+        {
+            var path = CreateFile(new byte[35]);
+            Assert.Throws<InvalidClassException>(() => ClassFile.Read(path));
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileOnTruncatedClass()
+        {
+            var path = CreateFile(ReadTestClass().Take(250).ToArray());
+            Assert.Throws<InvalidClassException>(() => ClassFile.Read(path));
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileWhenTryReadReturnsFalse()
+        {
+            var path = CreateFile(ReadTestClass().Take(250).ToArray());
+            ClassFile.TryRead(path, out var clazz).Should().BeFalse();
+            clazz.Should().BeNull();
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileWhenEmpty()
+        {
+            // an empty file can not be mapped, how that is reported is of no concern here
+            var path = CreateFile(new byte[0]);
+            FluentActions.Invoking(() => ClassFile.Read(path)).Should().Throw<Exception>();
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldLeaveFileStreamOpenOnDispose(bool async)
+        {
+            var path = CreateFile(ReadTestClass());
+
+            using (var stream = File.OpenRead(path))
+            {
+                using (var clazz = Read(stream, async))
+                    clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+
+                stream.ReadByte().Should().Be(0xCA);
+            }
+
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldLeaveFileStreamOpenOnFailure(bool async)
+        {
+            var path = CreateFile(new byte[35]);
+
+            using (var stream = File.OpenRead(path))
+            {
+                Assert.Throws<InvalidClassException>(() => Read(stream, async));
+                stream.ReadByte().Should().Be(0);
+            }
+
+            // the stream itself is closed by now, which leaves what was created over it
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        public void ShouldReleaseFileStreamWhenPastEnd()
+        {
+            var path = CreateFile(ReadTestClass());
+
+            using (var stream = File.OpenRead(path))
+            {
+                // the file can be mapped, but a view of it can not start here
+                stream.Position = stream.Length + 1;
+                FluentActions.Invoking(() => ClassFile.Read(stream)).Should().Throw<Exception>();
+            }
+
+            AssertReleased(path);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldReturnBuffersOnDispose(bool async)
+        {
+            var stream = new PartialReadStream(ReadTestClass());
+
+            using (var clazz = Read(stream, async, PartialReadStream.BufferSize))
+                clazz.Constants.Get(clazz.This).Name.Should().Be("0");
+
+            AssertReturned(stream.Buffers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldReturnBuffersOnBadMagic(bool async)
+        {
+            var stream = new PartialReadStream(new byte[250]);
+            Assert.Throws<InvalidClassException>(() => Read(stream, async, PartialReadStream.BufferSize));
+            AssertReturned(stream.Buffers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldReturnBuffersOnTruncatedClass(bool async)
+        {
+            var stream = new PartialReadStream(ReadTestClass().Take(250).ToArray());
+            Assert.Throws<InvalidClassException>(() => Read(stream, async, PartialReadStream.BufferSize));
+            AssertReturned(stream.Buffers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldReturnBuffersWhenStreamFails(bool async)
+        {
+            var stream = new PartialReadStream(ReadTestClass()) { FailAt = 200 };
+            Assert.Throws<IOException>(() => Read(stream, async, PartialReadStream.BufferSize));
+            AssertReturned(stream.Buffers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ShouldReturnManyBuffers(bool async)
+        {
+            // one buffer for every 16 bytes, more than can be returned by a method that calls itself for each
+            var stream = new MemoryStream(new byte[1 << 21]);
+            Assert.Throws<InvalidClassException>(() => Read(stream, async, 16));
+        }
+
+        /// <summary>
+        /// Files created by the current test.
+        /// </summary>
+        readonly List<string> _files = new List<string>();
+
+        [TestCleanup]
+        public void DeleteFiles()
+        {
+            foreach (var file in _files)
+                File.Delete(file);
+        }
+
+        /// <summary>
+        /// Creates a temporary file with the given content, that is deleted at the end of the test.
+        /// </summary>
+        string CreateFile(byte[] content)
+        {
+            var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            _files.Add(path);
+            File.WriteAllBytes(path, content);
+            return path;
+        }
+
+        /// <summary>
+        /// Gets the content of a valid class file.
+        /// </summary>
+        static byte[] ReadTestClass()
+        {
+            return File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(typeof(ClassFileTests).Assembly.Location), "0.class"));
+        }
+
+        /// <summary>
+        /// Reads a class with either of the methods that accept a stream.
+        /// </summary>
+        static ClassFile Read(Stream stream, bool async, int bufferSize = 4096)
+        {
+            return async ? ClassFile.ReadAsync(stream, bufferSize).AsTask().GetAwaiter().GetResult() : ClassFile.Read(stream, bufferSize);
+        }
+
+        /// <summary>
+        /// Asserts that nothing has the file open or mapped.
+        /// </summary>
+        static void AssertReleased(string path)
+        {
+            // deleting the file would only tell on Windows, elsewhere that succeeds while it is open. A mapping does not
+            // keep Windows from opening the file, but does keep it from truncating the file.
+            using var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            stream.SetLength(0);
+        }
+
+        /// <summary>
+        /// Asserts that each of the buffers was returned to the shared pool, and was so only once.
+        /// </summary>
+        static void AssertReturned(IReadOnlyCollection<byte[]> buffers)
+        {
+            buffers.Should().HaveCountGreaterThan(2);
+
+            // the pool makes no promise about the order, so take from it until each has been seen
+            var rented = new List<byte[]>();
+            while (buffers.Except(rented).Any() && rented.Count < 100)
+                rented.Add(ArrayPool<byte>.Shared.Rent(PartialReadStream.BufferSize));
+
+            foreach (var buffer in rented.Distinct())
+                ArrayPool<byte>.Shared.Return(buffer);
+
+            buffers.Except(rented).Count().Should().Be(0);
+            rented.Distinct().Count().Should().Be(rented.Count);
+        }
+
+        /// <summary>
+        /// Stream that never fills the buffer it is given, and keeps track of those buffers.
+        /// </summary>
+        class PartialReadStream : MemoryStream
+        {
+
+            /// <summary>
+            /// Size of the buffers to read with, which is one that nothing else is expected to take from the shared pool.
+            /// </summary>
+            public const int BufferSize = 1 << 16;
+
+            public PartialReadStream(byte[] content) :
+                base(content)
+            {
+
+            }
+
+            /// <summary>
+            /// Gets the buffers that were passed to the stream.
+            /// </summary>
+            public List<byte[]> Buffers { get; } = new List<byte[]>();
+
+            /// <summary>
+            /// Gets or sets the position from which on the stream can not be read.
+            /// </summary>
+            public long FailAt { get; set; } = long.MaxValue;
+
+            /// <inheritdoc />
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                Buffers.Add(buffer);
+                if (Position >= FailAt)
+                    throw new IOException();
+
+                return base.Read(buffer, offset, Math.Min(count, 100));
+            }
+
         }
 
         [TestMethod]
