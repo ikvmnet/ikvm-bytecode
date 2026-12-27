@@ -102,6 +102,11 @@
         InvalidCodeLength = 305,
 
         /// <summary>
+        /// The path to the annotated part of a type has a step with a kind that is not defined. See JVMS §4.7.20.2.
+        /// </summary>
+        UnknownTypePathKind = 306,
+
+        /// <summary>
         /// The bytecode contains an opcode that is reserved or not defined. See JVMS §4.9.1 and §6.2.
         /// </summary>
         UnknownOpCode = 400,

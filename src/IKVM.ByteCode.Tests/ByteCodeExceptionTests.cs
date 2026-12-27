@@ -79,6 +79,7 @@ namespace IKVM.ByteCode.Tests
                 "UnknownStackMapFrameType=303",
                 "UnknownVerificationType=304",
                 "InvalidCodeLength=305",
+                "UnknownTypePathKind=306",
                 "UnknownOpCode=400",
                 "UnexpectedOpCode=401",
                 "InvalidWideOpCode=402",
@@ -404,6 +405,18 @@ namespace IKVM.ByteCode.Tests
             int[] defined = [0x00, 0x01, .. Enumerable.Range(0x10, 8), .. Enumerable.Range(0x40, 12)];
             CheckTags(ByteCodeErrorCode.UnknownTypeAnnotationTarget, i => $"Unknown type annotation target type 0x{i:X2}.", defined, (ref r) => TypeAnnotationTarget.TryReadData(ref r, out _));
             CheckTags(ByteCodeErrorCode.UnknownTypeAnnotationTarget, i => $"Unknown type annotation target type 0x{i:X2}.", defined, (ref r) => { int size = 0; return TypeAnnotationTarget.TryMeasure(ref r, ref size); });
+        }
+
+        [TestMethod]
+        public void ShouldReportEveryUnknownTypePathKind()
+        {
+            var defined = Enumerable.Range(0, 4);
+            CheckTags(ByteCodeErrorCode.UnknownTypePathKind, i => $"Unknown type path kind {i}.", defined, (ref r) => TypePathComponent.TryRead(ref r, out _));
+            CheckTags(ByteCodeErrorCode.UnknownTypePathKind, i => $"Unknown type path kind {i}.", defined, (ref r) => { int size = 0; return TypePathComponent.TryMeasure(ref r, ref size); });
+
+            // one annotation of a field, with a path of two steps
+            Catch<InvalidClassException>(() => new Attribute(default, Data(0, 1, 0x13, 2, 0, 0, 4, 0, 0, 1, 0, 0)).AsRuntimeVisibleTypeAnnotations())
+                .Message.Should().Be("Unknown type path kind 4. (UnknownTypePathKind: attribute RuntimeVisibleTypeAnnotations, attribute offset 6)");
         }
 
         [TestMethod]
@@ -895,6 +908,11 @@ namespace IKVM.ByteCode.Tests
             var annotation = new TypeAnnotation(new TypeAnnotationTarget((TypeAnnotationTargetType)0x50, default), default, default, default);
             Check(ByteCodeErrorCode.UnknownTypeAnnotationTarget, 0x50, "Unknown type annotation target type 0x50. (UnknownTypeAnnotationTarget)", () => { var encoder = new TypeAnnotationTableEncoder(new BlobBuilder()); annotation.CopyTo(constants, constants, ref encoder); });
             Check(ByteCodeErrorCode.UnknownTypeAnnotationTarget, 0x50, "Unknown type annotation target type 0x50. (UnknownTypeAnnotationTarget)", () => { var encoder = new TypeAnnotationTableEncoder(new BlobBuilder()); annotation.WriteTo(ref encoder); });
+
+            var component = new TypePathComponent((TypePathKind)4, 0);
+            Check(ByteCodeErrorCode.UnknownTypePathKind, 4, "Unknown type path kind 4. (UnknownTypePathKind)", () => { var encoder = new TypePathEncoder(new BlobBuilder()); component.CopyTo(constants, constants, ref encoder); });
+            Check(ByteCodeErrorCode.UnknownTypePathKind, 4, "Unknown type path kind 4. (UnknownTypePathKind)", () => { var encoder = new TypePathEncoder(new BlobBuilder()); component.WriteTo(ref encoder); });
+
             Check(ByteCodeErrorCode.UnknownStackMapFrameType, 200, "Unknown stack map frame type 200. (UnknownStackMapFrameType)", () => { var encoder = new StackMapTableEncoder(new BlobBuilder()); new StackMapFrame(200, default).CopyTo(constants, constants, ref encoder); });
         }
 

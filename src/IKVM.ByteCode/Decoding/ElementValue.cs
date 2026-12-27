@@ -373,6 +373,8 @@ namespace IKVM.ByteCode.Decoding
                     encoder.Annotation(e => _annotation.Annotation.WriteTo(ref e));
                     break;
                 case ElementValueKind.Array:
+                    var _array = AsArray();
+                    encoder.Array(e => _array.WriteTo(ref e));
                     break;
             }
         }

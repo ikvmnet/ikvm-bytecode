@@ -9,7 +9,11 @@ namespace IKVM.ByteCode.Decoding
         public static bool TryMeasure(ref ClassFormatReader reader, ref int size)
         {
             size += ClassFormatReader.U1 + ClassFormatReader.U1;
-            if (reader.TryAdvance(ClassFormatReader.U1 + ClassFormatReader.U1) == false)
+            if (reader.TryReadU1(out byte kind) == false)
+                return false;
+            if ((TypePathKind)kind is > TypePathKind.TypeArgument)
+                throw ByteCodeErrors.UnknownTypePathKind(reader, kind);
+            if (reader.TryAdvance(ClassFormatReader.U1) == false)
                 return false;
 
             return true;
@@ -21,6 +25,8 @@ namespace IKVM.ByteCode.Decoding
 
             if (reader.TryReadU1(out byte kind) == false)
                 return false;
+            if ((TypePathKind)kind is > TypePathKind.TypeArgument)
+                throw ByteCodeErrors.UnknownTypePathKind(reader, kind);
             if (reader.TryReadU1(out byte argumentIndex) == false)
                 return false;
 
@@ -61,6 +67,7 @@ namespace IKVM.ByteCode.Decoding
         /// Writes this data class to the encoder.
         /// </summary>
         /// <param name="encoder">The encoder to write to.</param>
+        /// <exception cref="ByteCodeException"></exception>
         public readonly void WriteTo(ref TypePathEncoder encoder)
         {
             switch (Kind)
@@ -77,6 +84,8 @@ namespace IKVM.ByteCode.Decoding
                 case TypePathKind.Wildcard:
                     encoder.Wildcard();
                     break;
+                default:
+                    throw ByteCodeErrors.UnknownTypePathKind(Kind);
             }
         }
 

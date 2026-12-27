@@ -305,6 +305,33 @@ namespace IKVM.ByteCode
         }
 
         /// <summary>
+        /// A type path has a step with a kind that is not defined.
+        /// </summary>
+        /// <param name="reader">The reader, positioned after the kind.</param>
+        /// <param name="kind">The kind that was read.</param>
+        public static InvalidClassException UnknownTypePathKind(in ClassFormatReader reader, byte kind)
+        {
+            return UnknownTag(ByteCodeErrorCode.UnknownTypePathKind, GetUnknownTypePathKindMessage(kind), reader, kind);
+        }
+
+        /// <summary>
+        /// A type path has a step with a kind that is not defined.
+        /// </summary>
+        /// <param name="kind">The kind.</param>
+        public static InvalidClassException UnknownTypePathKind(TypePathKind kind)
+        {
+            return new InvalidClassException(ByteCodeErrorCode.UnknownTypePathKind, GetUnknownTypePathKindMessage((byte)kind))
+            {
+                Tag = (byte)kind,
+            };
+        }
+
+        static string GetUnknownTypePathKindMessage(byte kind)
+        {
+            return $"Unknown type path kind {kind}.";
+        }
+
+        /// <summary>
         /// A stack map frame has a frame type that is not defined.
         /// </summary>
         /// <param name="reader">The reader, positioned after the frame type.</param>

@@ -201,6 +201,16 @@ namespace IKVM.ByteCode.Decoding
             }
         }
 
+        /// <summary>
+        /// Writes this data class to the encoder.
+        /// </summary>
+        /// <param name="encoder">The encoder to write to.</param>
+        public readonly void WriteTo(ref ElementValueTableEncoder encoder)
+        {
+            foreach (var i in this)
+                encoder.ElementValue(e => i.WriteTo(ref e));
+        }
+
         readonly ElementValue[] _items;
         readonly bool _isNotNil = true;
 
