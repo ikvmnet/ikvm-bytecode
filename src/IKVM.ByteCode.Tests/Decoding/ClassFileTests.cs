@@ -136,6 +136,18 @@ namespace IKVM.ByteCode.Decoding.Tests
         }
 
         [TestMethod]
+        public void CanDisposeTwice()
+        {
+            var path = CreateFile(ReadTestClass());
+
+            var clazz = ClassFile.Read(path);
+            clazz.Dispose();
+            clazz.Dispose();
+
+            AssertReleased(path);
+        }
+
+        [TestMethod]
         public void ShouldReleaseFileOnBadMagic()
         {
             var path = CreateFile(new byte[35]);
@@ -230,6 +242,26 @@ namespace IKVM.ByteCode.Decoding.Tests
                 clazz.Constants.Get(clazz.This).Name.Should().Be("0");
 
             AssertReturned(stream.Buffers);
+        }
+
+        [TestMethod]
+        public void ShouldNotReturnBuffersTwice()
+        {
+            var stream = new PartialReadStream(ReadTestClass());
+            List<byte[]> Rent() => stream.Buffers.Select(_ => ArrayPool<byte>.Shared.Rent(PartialReadStream.BufferSize)).ToList();
+
+            var clazz = ClassFile.Read(stream, PartialReadStream.BufferSize);
+            clazz.Dispose();
+
+            // someone else can be using the buffers by the time of the second call, which must not offer them to others
+            var used = Rent();
+            clazz.Dispose();
+            var offered = Rent();
+
+            foreach (var buffer in used.Union(offered))
+                ArrayPool<byte>.Shared.Return(buffer);
+
+            offered.Intersect(used).Count().Should().Be(0);
         }
 
         [TestMethod]

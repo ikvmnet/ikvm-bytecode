@@ -476,7 +476,7 @@ namespace IKVM.ByteCode.Decoding
             }
         }
 
-        readonly IDisposable? _disposable;
+        IDisposable? _disposable;
 
         /// <summary>
         /// Gets the constants of the class file.
@@ -555,7 +555,8 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         public void Dispose()
         {
-            _disposable?.Dispose();
+            // a second call must not release this again, as others might be using it by then
+            Interlocked.Exchange(ref _disposable, null)?.Dispose();
             GC.SuppressFinalize(this);
         }
 
