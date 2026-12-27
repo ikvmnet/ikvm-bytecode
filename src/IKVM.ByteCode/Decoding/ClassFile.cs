@@ -196,6 +196,9 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(IMemoryOwner<byte> owner, out ClassFile? clazz)
         {
+            if (owner is null)
+                throw new ArgumentNullException(nameof(owner));
+
             return TryRead(owner.Memory, out clazz, owner);
         }
 

@@ -49,7 +49,7 @@ namespace IKVM.ByteCode.Encoding
         public LookupSwitchCodeEncoder Case(int key, LabelHandle label)
         {
             if (key < _lastKey)
-                throw new ArgumentOutOfRangeException("Key must be greater than previos key.", nameof(key));
+                throw new ArgumentOutOfRangeException(nameof(key), "Key must be greater than previous key.");
 
             _lastKey = key;
             _encoder.WriteInt32(key);

@@ -247,6 +247,17 @@ namespace IKVM.ByteCode.Tests.Encoding
         }
 
         [TestMethod]
+        public void ShouldThrowOnLookupSwitchKeyOutOfOrder()
+        {
+            var code = new CodeBuilder(new BlobBuilder());
+            var label = code.DefineLabel();
+
+            var e = FluentActions.Invoking(() => code.LookupSwitch(label, e => e.Case(2, label).Case(1, label))).Should().ThrowExactly<ArgumentOutOfRangeException>().Which;
+            e.ParamName.Should().Be("key");
+            e.Message.Should().StartWith("Key must be greater than previous key.");
+        }
+
+        [TestMethod]
         public void CanEncodeException()
         {
             var code = new BlobBuilder();

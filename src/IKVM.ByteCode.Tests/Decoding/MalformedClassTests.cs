@@ -234,6 +234,13 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         [TestMethod]
+        public void ShouldThrowOnMissingMemoryOwner()
+        {
+            FluentActions.Invoking(() => ClassFile.Read((IMemoryOwner<byte>)null)).Should().ThrowExactly<ArgumentNullException>().Which.ParamName.Should().Be("owner");
+            FluentActions.Invoking(() => ClassFile.TryRead((IMemoryOwner<byte>)null, out _)).Should().ThrowExactly<ArgumentNullException>().Which.ParamName.Should().Be("owner");
+        }
+
+        [TestMethod]
         public void ShouldReleaseMemoryWithClass()
         {
             var data = File.ReadAllBytes(ClassFileReader.GetPath(Samples[0]));

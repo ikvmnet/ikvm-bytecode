@@ -813,6 +813,30 @@ namespace IKVM.ByteCode.Tests
             }).ParamName.Should().Be("kind");
         }
 
+        [TestMethod]
+        public void ShouldThrowOnReadOfAppendFrameWithWrongType()
+        {
+            // JVMS 4.7.4
+            foreach (var frameType in Enumerable.Range(0, 256).Except([252, 253, 254]))
+            {
+                foreach (var read in new TryReadValue[]
+                {
+                    (ref r) => AppendStackMapFrame.TryRead(ref r, (byte)frameType, out _),
+                    (ref r) => { int size = 0; return AppendStackMapFrame.TryMeasure(ref r, (byte)frameType, ref size); },
+                })
+                {
+                    var e = Catch<ArgumentOutOfRangeException>(() =>
+                    {
+                        // the offset delta, and as many locals as there could be
+                        var reader = new ClassFormatReader(Data(0, 1, 0, 0, 0, 0));
+                        read(ref reader);
+                    });
+                    e.ParamName.Should().Be("frameType");
+                    e.Message.Should().StartWith($"Invalid frame type value {frameType} for APPEND.");
+                }
+            }
+        }
+
         #endregion
 
         #region Encoding
