@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -67,6 +68,45 @@ namespace IKVM.ByteCode.Tests.Decoding
         {
             var c = ReadClass();
             c.Constants.Where(i => i.Kind == ConstantKind.Methodref).Select(i => c.Constants.Read((MethodrefConstantHandle)i)).Should().Contain(i => c.Constants.Get(i.Class) == "java/lang/Object" && c.Constants.Get(c.Constants.Read(i.NameAndType).Name) == "<init>" && c.Constants.Get(c.Constants.Read(i.NameAndType).Descriptor) == "()V");
+        }
+
+        [TestMethod]
+        public void ShouldEnumerateSameConstantsAfterReset()
+        {
+            var c = ReadClass();
+            var all = c.Constants.ToList();
+            all.Should().HaveCount(c.Constants.Count);
+            all[0].Slot.Should().Be(1);
+
+            // wherever it is reset, including after a constant that takes two slots
+            var enumerator = c.Constants.GetEnumerator();
+            for (int i = 0; i <= all.Count; i++)
+            {
+                for (int j = 0; j < i; j++)
+                    enumerator.MoveNext().Should().BeTrue();
+
+                enumerator.Reset();
+
+                var again = new List<ConstantHandle>();
+                while (enumerator.MoveNext())
+                    again.Add(enumerator.Current);
+
+                again.Should().Equal(all);
+                enumerator.Reset();
+            }
+        }
+
+        [TestMethod]
+        public void ShouldOnlyDecodeUtf8ConstantOnce()
+        {
+            var c = ReadClass();
+            foreach (var i in c.Constants.Where(i => i.Kind == ConstantKind.Utf8))
+            {
+                var value = c.Constants.Read((Utf8ConstantHandle)i);
+                c.Constants.Read((Utf8ConstantHandle)i).Should().Be(value);
+                c.Constants.Read((Utf8ConstantHandle)i).Value.Should().BeSameAs(value.Value);
+                c.Constants.Get((Utf8ConstantHandle)i).Value.Should().BeSameAs(value.Value);
+            }
         }
 
     }
