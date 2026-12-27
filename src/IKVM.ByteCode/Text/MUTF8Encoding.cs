@@ -239,76 +239,6 @@ namespace IKVM.ByteCode.Text
 
 #endif
 
-        /// <summary>
-        /// Copied from UTF8.cpp in OpenJDK.
-        /// 
-        /// Takes a pointer to a character of a given modified UTF8 string and decodes the character into the pointer
-        /// given by value. Returns a pointer to the next character.
-        /// </summary>
-        /// <param name="str"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
-        static unsafe byte* Next(byte* str, char* value)
-        {
-            var ptr = str;
-            int length = -1; // bad length
-            int result = 0;
-
-            byte ch, ch2, ch3;
-            switch ((ch = ptr[0]) >> 4)
-            {
-                default:
-                    result = ch;
-                    length = 1;
-                    break;
-                case 0x8:
-                case 0x9:
-                case 0xA:
-                case 0xB:
-                case 0xF:
-                    // shouldn't happen
-                    break;
-                case 0xC:
-                case 0xD:
-                    /* 110xxxxx  10xxxxxx */
-                    if (((ch2 = ptr[1]) & 0xC0) == 0x80)
-                    {
-                        var high_five = ch & 0x1F;
-                        var low_six = ch2 & 0x3F;
-                        result = (high_five << 6) + low_six;
-                        length = 2;
-                        break;
-                    }
-                    break;
-                case 0xE:
-                    /* 1110xxxx 10xxxxxx 10xxxxxx */
-                    if (((ch2 = ptr[1]) & 0xC0) == 0x80)
-                    {
-                        if (((ch3 = ptr[2]) & 0xC0) == 0x80)
-                        {
-                            var high_four = ch & 0x0f;
-                            var mid_six = ch2 & 0x3f;
-                            var low_six = ch3 & 0x3f;
-                            result = (((high_four << 6) + mid_six) << 6) + low_six;
-                            length = 3;
-                        }
-                    }
-                    break;
-            }
-
-            if (length <= 0)
-            {
-                *value = (char)ptr[0]; // default bad result
-                return ptr + 1; // make progress somehow
-            }
-
-            *value = (char)result;
-
-            // The assert is correct but the .class file is wrong
-            // assert(UNICODE::utf8_size(result) == length, "checking reverse computation");
-            return ptr + length;
-        }
-
         /// <inheritdoc />
         public override unsafe int GetChars(byte* bytes, int byteCount, char* chars, int charCount)
         {
@@ -321,23 +251,67 @@ namespace IKVM.ByteCode.Text
             if (charCount < 0)
                 throw new ArgumentOutOfRangeException(nameof(byteCount));
 
-            var ptr = bytes;
+            // each character takes up at least a single byte
+            int length = Math.Min(byteCount, charCount);
             int index = 0;
 
             // ASCII case loop optimization
-            for (; index < charCount; index++)
+            for (; index < length; index++)
             {
                 byte ch;
-                if ((ch = ptr[0]) > 0x7F) break;
+                if ((ch = bytes[index]) > 0x7F)
+                    return index + GetMultiByteChars(bytes + index, bytes + byteCount, chars + index, chars + charCount);
+
                 chars[index] = (char)ch;
-                ptr++;
             }
 
-            // up until max char count is reached, advance over next character
-            for (; index < charCount; index++)
-                ptr = Next(ptr, &chars[index]);
-
             return index;
+        }
+
+        /// <summary>
+        /// Decodes characters of any size, until either the bytes or the space for characters runs out.
+        /// 
+        /// This follows UTF8.cpp in OpenJDK, where a byte that does not start a valid character becomes a character of its
+        /// own. The original relies on what follows the string to end the last character, which here can be anything, and
+        /// might not even be possible to read. So a character that is cut off by the end is not a valid one either.
+        /// </summary>
+        /// <param name="bytes">The start of the bytes.</param>
+        /// <param name="bytesEnd">The end of the bytes.</param>
+        /// <param name="chars">The start of the characters.</param>
+        /// <param name="charsEnd">The end of the characters.</param>
+        /// <returns>The number of characters.</returns>
+        static unsafe int GetMultiByteChars(byte* bytes, byte* bytesEnd, char* chars, char* charsEnd)
+        {
+            var next = chars;
+
+            while (bytes < bytesEnd && next < charsEnd)
+            {
+                int ch = bytes[0];
+                if (ch <= 0x7F)
+                {
+                    *next++ = (char)ch;
+                    bytes++;
+                }
+                else if ((ch & 0xE0) == 0xC0 && bytesEnd - bytes >= 2 && (bytes[1] & 0xC0) == 0x80)
+                {
+                    /* 110xxxxx 10xxxxxx */
+                    *next++ = (char)(((ch & 0x1F) << 6) | (bytes[1] & 0x3F));
+                    bytes += 2;
+                }
+                else if ((ch & 0xF0) == 0xE0 && bytesEnd - bytes >= 3 && (bytes[1] & 0xC0) == 0x80 && (bytes[2] & 0xC0) == 0x80)
+                {
+                    /* 1110xxxx 10xxxxxx 10xxxxxx */
+                    *next++ = (char)(((ch & 0x0F) << 12) | ((bytes[1] & 0x3F) << 6) | (bytes[2] & 0x3F));
+                    bytes += 3;
+                }
+                else
+                {
+                    *next++ = (char)ch;
+                    bytes++;
+                }
+            }
+
+            return (int)(next - chars);
         }
 
         /// <inheritdoc />
