@@ -40,6 +40,15 @@ namespace IKVM.ByteCode.Decoding
         public readonly ushort Slot = Slot;
 
         /// <summary>
+        /// Gets the variable that describes a copy of the code.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly LocalVariable Relocate(CodeOffsetMap offsets)
+        {
+            return new LocalVariable(offsets.GetU2(StartPc), offsets.GetLength(StartPc, Length), Name, Descriptor, Slot);
+        }
+
+        /// <summary>
         /// Copies this variable to the encoder.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>

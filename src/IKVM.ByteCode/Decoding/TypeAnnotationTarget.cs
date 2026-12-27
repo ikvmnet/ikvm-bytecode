@@ -1,6 +1,9 @@
 using System;
 using System.Buffers;
 
+using IKVM.ByteCode.Buffers;
+using IKVM.ByteCode.Encoding;
+
 namespace IKVM.ByteCode.Decoding
 {
 
@@ -244,6 +247,45 @@ namespace IKVM.ByteCode.Decoding
         /// Gets whether the instance is not nil.
         /// </summary>
         public readonly bool IsNotNil => _isNotNil;
+
+        /// <summary>
+        /// Gets the target that describes a copy of the code. Only targets within the code of a method refer to it.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly TypeAnnotationTarget Relocate(CodeOffsetMap offsets)
+        {
+            var builder = new BlobBuilder();
+
+            switch (Type)
+            {
+                case TypeAnnotationTargetType.LocalVar:
+                case TypeAnnotationTargetType.ResourceVariable:
+                    var encoder = new LocalVarTargetTableEncoder(builder);
+                    foreach (var i in AsLocalVarTarget())
+                        encoder.LocalVar(offsets.GetU2(i.Start), offsets.GetLength(i.Start, i.Length), i.Index);
+                    break;
+                case TypeAnnotationTargetType.InstanceOf:
+                case TypeAnnotationTargetType.New:
+                case TypeAnnotationTargetType.ConstructorReference:
+                case TypeAnnotationTargetType.MethodReference:
+                    new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2).GetBytes()).WriteU2(offsets.GetU2(AsOffsetTarget().Offset));
+                    break;
+                case TypeAnnotationTargetType.Cast:
+                case TypeAnnotationTargetType.ConstructorInvocationTypeArgument:
+                case TypeAnnotationTargetType.MethodInvocationTypeArgument:
+                case TypeAnnotationTargetType.ConstructorReferenceTypeArgument:
+                case TypeAnnotationTargetType.MethodReferenceTypeArgument:
+                    var target = AsTypeArgumentTarget();
+                    var writer = new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2 + ClassFormatWriter.U1).GetBytes());
+                    writer.WriteU2(offsets.GetU2(target.Offset));
+                    writer.WriteU1(target.TypeArgumentIndex);
+                    break;
+                default:
+                    return this;
+            }
+
+            return new TypeAnnotationTarget(Type, new ReadOnlySequence<byte>(builder.ToArray()));
+        }
 
         public TypeParameterTarget AsTypeParameterTarget()
         {

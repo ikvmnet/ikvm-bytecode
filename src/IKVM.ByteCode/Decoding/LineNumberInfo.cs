@@ -34,6 +34,15 @@ namespace IKVM.ByteCode.Decoding
         public readonly ushort LineNumber = LineNumber;
 
         /// <summary>
+        /// Gets the line number that describes a copy of the code.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly LineNumberInfo Relocate(CodeOffsetMap offsets)
+        {
+            return new LineNumberInfo(offsets.GetU2(StartPc), LineNumber);
+        }
+
+        /// <summary>
         /// Encodes this data class to the encoder.
         /// </summary>
         /// <param name="map">The stack map frame encoder.</param>

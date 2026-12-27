@@ -54,6 +54,15 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets the handler that describes a copy of the code.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly ExceptionHandler Relocate(CodeOffsetMap offsets)
+        {
+            return new ExceptionHandler(offsets.GetU2(StartOffset), offsets.GetU2(EndOffset), offsets.GetU2(HandlerOffset), CatchType);
+        }
+
+        /// <summary>
         /// Encodes this exception handler to the specified table, offsetting any relative code locations.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>

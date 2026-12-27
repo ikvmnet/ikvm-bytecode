@@ -108,15 +108,15 @@ namespace IKVM.ByteCode.Decoding
 
             // copy code to new blob
             var code = new BlobBuilder((int)Code.Length);
-            new CodeDecoder(Code).CopyTo(constantView, constantPool, new CodeBuilder(code));
+            new CodeDecoder(Code).CopyTo(constantView, constantPool, new CodeBuilder(code), out var offsets);
 
             // copy attribute table to new builder
             var attr = new AttributeTableBuilder(constantPool);
-            Attributes.CopyTo(constantView, constantPool, attr);
+            Attributes.CopyTo(constantView, constantPool, ref attr.Encoder, offsets);
 
             // add code attribute with copied values
             var excp = ExceptionTable;
-            encoder.Code(constantPool.Get(AttributeName.Code), MaxStack, MaxLocals, code, e => excp.CopyTo(constantView, constantPool, ref e, 0), attr);
+            encoder.Code(constantPool.Get(AttributeName.Code), MaxStack, MaxLocals, code, e => excp.CopyTo(constantView, constantPool, ref e, offsets), attr);
         }
 
     }

@@ -3447,623 +3447,624 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder"/>.
+        /// Copies this instruction to the specified <see cref="CodeBuilder"/>, as part of a copy in which the instructions have other offsets.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
+        internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, CodeOffsetMap offsets)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
             switch (OpCode)
             {
                 case OpCode.Nop:
-                    ((NopInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((NopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.AconstNull:
-                    ((AconstNullInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AconstNullInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.IconstM1:
-                    ((IconstM1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IconstM1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst0:
-                    ((Iconst0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst1:
-                    ((Iconst1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst2:
-                    ((Iconst2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst3:
-                    ((Iconst3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst4:
-                    ((Iconst4Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst4Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iconst5:
-                    ((Iconst5Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iconst5Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lconst0:
-                    ((Lconst0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lconst1:
-                    ((Lconst1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fconst0:
-                    ((Fconst0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fconst1:
-                    ((Fconst1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fconst2:
-                    ((Fconst2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dconst0:
-                    ((Dconst0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dconst1:
-                    ((Dconst1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Bipush:
-                    ((BipushInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((BipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Sipush:
-                    ((SipushInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((SipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ldc:
-                    ((LdcInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LdcInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.LdcW:
-                    ((LdcWInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LdcWInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ldc2W:
-                    ((Ldc2WInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Ldc2WInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iload:
-                    ((IloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lload:
-                    ((LloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fload:
-                    ((FloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dload:
-                    ((DloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aload:
-                    ((AloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iload0:
-                    ((Iload0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iload1:
-                    ((Iload1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iload2:
-                    ((Iload2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iload3:
-                    ((Iload3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Iload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lload0:
-                    ((Lload0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lload1:
-                    ((Lload1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lload2:
-                    ((Lload2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lload3:
-                    ((Lload3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fload0:
-                    ((Fload0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fload1:
-                    ((Fload1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fload2:
-                    ((Fload2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fload3:
-                    ((Fload3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dload0:
-                    ((Dload0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dload1:
-                    ((Dload1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dload2:
-                    ((Dload2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dload3:
-                    ((Dload3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aload0:
-                    ((Aload0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Aload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aload1:
-                    ((Aload1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Aload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aload2:
-                    ((Aload2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Aload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aload3:
-                    ((Aload3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Aload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iaload:
-                    ((IaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Laload:
-                    ((LaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Faload:
-                    ((FaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Daload:
-                    ((DaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aaload:
-                    ((AaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Baload:
-                    ((BaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((BaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Caload:
-                    ((CaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((CaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Saload:
-                    ((SaloadInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((SaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Istore:
-                    ((IstoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lstore:
-                    ((LstoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fstore:
-                    ((FstoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dstore:
-                    ((DstoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Astore:
-                    ((AstoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Istore0:
-                    ((Istore0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Istore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Istore1:
-                    ((Istore1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Istore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Istore2:
-                    ((Istore2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Istore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Istore3:
-                    ((Istore3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Istore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lstore0:
-                    ((Lstore0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lstore1:
-                    ((Lstore1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lstore2:
-                    ((Lstore2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lstore3:
-                    ((Lstore3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Lstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fstore0:
-                    ((Fstore0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fstore1:
-                    ((Fstore1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fstore2:
-                    ((Fstore2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fstore3:
-                    ((Fstore3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Fstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dstore0:
-                    ((Dstore0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dstore1:
-                    ((Dstore1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dstore2:
-                    ((Dstore2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dstore3:
-                    ((Dstore3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Astore0:
-                    ((Astore0Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Astore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Astore1:
-                    ((Astore1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Astore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Astore2:
-                    ((Astore2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Astore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Astore3:
-                    ((Astore3Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Astore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iastore:
-                    ((IastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lastore:
-                    ((LastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fastore:
-                    ((FastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dastore:
-                    ((DastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Aastore:
-                    ((AastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Bastore:
-                    ((BastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((BastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Castore:
-                    ((CastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((CastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Sastore:
-                    ((SastoreInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((SastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Pop:
-                    ((PopInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((PopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Pop2:
-                    ((Pop2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Pop2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dup:
-                    ((DupInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DupInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.DupX1:
-                    ((DupX1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DupX1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.DupX2:
-                    ((DupX2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DupX2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dup2:
-                    ((Dup2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dup2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dup2X1:
-                    ((Dup2X1Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dup2X1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dup2X2:
-                    ((Dup2X2Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((Dup2X2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Swap:
-                    ((SwapInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((SwapInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iadd:
-                    ((IaddInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ladd:
-                    ((LaddInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fadd:
-                    ((FaddInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dadd:
-                    ((DaddInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Isub:
-                    ((IsubInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lsub:
-                    ((LsubInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fsub:
-                    ((FsubInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dsub:
-                    ((DsubInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Imul:
-                    ((ImulInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((ImulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lmul:
-                    ((LmulInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fmul:
-                    ((FmulInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dmul:
-                    ((DmulInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Idiv:
-                    ((IdivInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ldiv:
-                    ((LdivInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fdiv:
-                    ((FdivInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ddiv:
-                    ((DdivInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Irem:
-                    ((IremInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lrem:
-                    ((LremInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Frem:
-                    ((FremInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Drem:
-                    ((DremInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ineg:
-                    ((InegInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lneg:
-                    ((LnegInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fneg:
-                    ((FnegInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dneg:
-                    ((DnegInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ishl:
-                    ((IshlInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lshl:
-                    ((LshlInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ishr:
-                    ((IshrInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lshr:
-                    ((LshrInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iushr:
-                    ((IushrInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lushr:
-                    ((LushrInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iand:
-                    ((IandInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Land:
-                    ((LandInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ior:
-                    ((IorInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lor:
-                    ((LorInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ixor:
-                    ((IxorInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lxor:
-                    ((LxorInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Iinc:
-                    ((IincInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IincInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2l:
-                    ((I2lInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2f:
-                    ((I2fInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2d:
-                    ((I2dInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.L2i:
-                    ((L2iInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((L2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.L2f:
-                    ((L2fInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((L2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.L2d:
-                    ((L2dInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((L2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.F2i:
-                    ((F2iInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((F2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.F2l:
-                    ((F2lInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((F2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.F2d:
-                    ((F2dInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((F2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.D2i:
-                    ((D2iInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((D2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.D2l:
-                    ((D2lInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((D2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.D2f:
-                    ((D2fInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((D2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2b:
-                    ((I2bInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2bInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2c:
-                    ((I2cInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2cInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.I2s:
-                    ((I2sInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((I2sInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lcmp:
-                    ((LcmpInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LcmpInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fcmpl:
-                    ((FcmplInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Fcmpg:
-                    ((FcmpgInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dcmpl:
-                    ((DcmplInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dcmpg:
-                    ((DcmpgInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Ifeq:
-                    ((IfeqInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfeqInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Ifne:
-                    ((IfneInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfneInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Iflt:
-                    ((IfltInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfltInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Ifge:
-                    ((IfgeInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfgeInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Ifgt:
-                    ((IfgtInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfgtInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Ifle:
-                    ((IfleInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfleInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmpeq:
-                    ((IfIcmpeqInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpeqInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmpne:
-                    ((IfIcmpneInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpneInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmplt:
-                    ((IfIcmpltInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpltInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmpge:
-                    ((IfIcmpgeInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpgeInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmpgt:
-                    ((IfIcmpgtInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpgtInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfIcmple:
-                    ((IfIcmpleInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfIcmpleInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfAcmpeq:
-                    ((IfAcmpeqInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfAcmpeqInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfAcmpne:
-                    ((IfAcmpneInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfAcmpneInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Goto:
-                    ((GotoInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((GotoInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Jsr:
-                    ((JsrInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((JsrInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.Ret:
-                    ((RetInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((RetInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.TableSwitch:
-                    ((TableSwitchInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((TableSwitchInstruction)this).CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.LookupSwitch:
-                    ((LookupSwitchInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LookupSwitchInstruction)this).CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.Ireturn:
-                    ((IreturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Lreturn:
-                    ((LreturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((LreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Freturn:
-                    ((FreturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((FreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Dreturn:
-                    ((DreturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((DreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Areturn:
-                    ((AreturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Return:
-                    ((ReturnInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((ReturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.GetStatic:
-                    ((GetStaticInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((GetStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.PutStatic:
-                    ((PutStaticInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((PutStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.GetField:
-                    ((GetFieldInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((GetFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.PutField:
-                    ((PutFieldInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((PutFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InvokeVirtual:
-                    ((InvokeVirtualInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InvokeVirtualInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InvokeSpecial:
-                    ((InvokeSpecialInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InvokeSpecialInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InvokeStatic:
-                    ((InvokeStaticInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InvokeStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InvokeInterface:
-                    ((InvokeInterfaceInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InvokeInterfaceInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InvokeDynamic:
-                    ((InvokeDynamicInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InvokeDynamicInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.New:
-                    ((NewInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((NewInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Newarray:
-                    ((NewarrayInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((NewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Anewarray:
-                    ((AnewarrayInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AnewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Arraylength:
-                    ((ArraylengthInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((ArraylengthInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Athrow:
-                    ((AthrowInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((AthrowInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Checkcast:
-                    ((CheckcastInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((CheckcastInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.InstanceOf:
-                    ((InstanceOfInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((InstanceOfInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.MonitorEnter:
-                    ((MonitorEnterInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((MonitorEnterInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.MonitorExit:
-                    ((MonitorExitInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((MonitorExitInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.Multianewarray:
-                    ((MultianewarrayInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((MultianewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
                     break;
                 case OpCode.IfNull:
-                    ((IfNullInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfNullInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.IfNonNull:
-                    ((IfNonNullInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((IfNonNullInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.GotoW:
-                    ((GotoWInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((GotoWInstruction)this).CopyTo(builder, offsets);
                     break;
                 case OpCode.JsrW:
-                    ((JsrWInstruction)this).CopyTo(constantView, constantPool, builder, offset);
+                    ((JsrWInstruction)this).CopyTo(builder, offsets);
                     break;
                 default:
                     throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
@@ -4158,7 +4159,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4256,7 +4257,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4354,7 +4355,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4452,7 +4453,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4550,7 +4551,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4648,7 +4649,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4746,7 +4747,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4844,7 +4845,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -4942,7 +4943,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5040,7 +5041,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5138,7 +5139,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5236,7 +5237,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5334,7 +5335,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5432,7 +5433,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5530,7 +5531,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5628,7 +5629,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5740,7 +5741,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5853,7 +5854,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -5960,21 +5961,21 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// This takes the form with an index of two bytes if the index of the constant does not fit in one.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ldc);
-            builder.WriteC1((ConstantHandle)constantPool.Get(constantView.Get(Constant)));
+            builder.WriteLdc(constantPool.Get(constantView.Get(Constant)));
         }
 
     }
@@ -6079,7 +6080,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -6192,7 +6193,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -6296,7 +6297,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new IloadInstruction(offset, local);
+                instruction = new IloadInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -6315,6 +6316,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -6324,14 +6330,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -6442,7 +6449,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new LloadInstruction(offset, local);
+                instruction = new LloadInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -6461,6 +6468,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -6470,14 +6482,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -6588,7 +6601,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new FloadInstruction(offset, local);
+                instruction = new FloadInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -6607,6 +6620,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -6616,14 +6634,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -6734,7 +6753,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new DloadInstruction(offset, local);
+                instruction = new DloadInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -6753,6 +6772,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -6762,14 +6786,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -6880,7 +6905,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new AloadInstruction(offset, local);
+                instruction = new AloadInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -6899,6 +6924,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -6908,14 +6938,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -7021,7 +7052,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7119,7 +7150,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7217,7 +7248,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7315,7 +7346,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7413,7 +7444,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7511,7 +7542,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7609,7 +7640,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7707,7 +7738,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7805,7 +7836,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -7903,7 +7934,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8001,7 +8032,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8099,7 +8130,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8197,7 +8228,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8295,7 +8326,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8393,7 +8424,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8491,7 +8522,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8589,7 +8620,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8687,7 +8718,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8785,7 +8816,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8883,7 +8914,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -8981,7 +9012,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9079,7 +9110,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9177,7 +9208,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9275,7 +9306,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9373,7 +9404,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9471,7 +9502,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9569,7 +9600,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9667,7 +9698,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -9770,7 +9801,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new IstoreInstruction(offset, local);
+                instruction = new IstoreInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -9789,6 +9820,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -9798,14 +9834,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -9916,7 +9953,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new LstoreInstruction(offset, local);
+                instruction = new LstoreInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -9935,6 +9972,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -9944,14 +9986,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -10062,7 +10105,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new FstoreInstruction(offset, local);
+                instruction = new FstoreInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -10081,6 +10124,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -10090,14 +10138,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -10208,7 +10257,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new DstoreInstruction(offset, local);
+                instruction = new DstoreInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -10227,6 +10276,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -10236,14 +10290,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -10354,7 +10409,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new AstoreInstruction(offset, local);
+                instruction = new AstoreInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -10373,6 +10428,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -10382,14 +10442,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -10495,7 +10556,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -10593,7 +10654,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -10691,7 +10752,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -10789,7 +10850,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -10887,7 +10948,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -10985,7 +11046,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11083,7 +11144,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11181,7 +11242,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11279,7 +11340,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11377,7 +11438,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11475,7 +11536,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11573,7 +11634,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11671,7 +11732,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11769,7 +11830,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11867,7 +11928,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -11965,7 +12026,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12063,7 +12124,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12161,7 +12222,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12259,7 +12320,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12357,7 +12418,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12455,7 +12516,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12553,7 +12614,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12651,7 +12712,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12749,7 +12810,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12847,7 +12908,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -12945,7 +13006,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13043,7 +13104,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13141,7 +13202,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13239,7 +13300,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13337,7 +13398,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13435,7 +13496,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13533,7 +13594,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13631,7 +13692,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13729,7 +13790,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13827,7 +13888,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -13925,7 +13986,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14023,7 +14084,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14121,7 +14182,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14219,7 +14280,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14317,7 +14378,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14415,7 +14476,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14513,7 +14574,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14611,7 +14672,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14709,7 +14770,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14807,7 +14868,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -14905,7 +14966,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15003,7 +15064,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15101,7 +15162,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15199,7 +15260,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15297,7 +15358,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15395,7 +15456,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15493,7 +15554,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15591,7 +15652,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15689,7 +15750,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15787,7 +15848,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15885,7 +15946,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -15983,7 +16044,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16081,7 +16142,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16179,7 +16240,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16277,7 +16338,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16375,7 +16436,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16473,7 +16534,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16571,7 +16632,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16669,7 +16730,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16767,7 +16828,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16865,7 +16926,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -16963,7 +17024,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17061,7 +17122,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17159,7 +17220,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17257,7 +17318,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17355,7 +17416,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17453,7 +17514,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17551,7 +17612,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17667,7 +17728,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadS2(ref reader, out var value) == false)
                     return false;
 
-                instruction = new IincInstruction(offset, local, value);
+                instruction = new IincInstruction(offset, local, value) { IsWide = true };
             }
             else
             {
@@ -17695,6 +17756,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg2: Value
         /// </summary>
         public readonly short Value = Value;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -17704,14 +17770,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -17822,7 +17889,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -17920,7 +17987,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18018,7 +18085,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18116,7 +18183,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18214,7 +18281,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18312,7 +18379,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18410,7 +18477,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18508,7 +18575,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18606,7 +18673,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18704,7 +18771,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18802,7 +18869,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18900,7 +18967,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -18998,7 +19065,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19096,7 +19163,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19194,7 +19261,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19292,7 +19359,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19390,7 +19457,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19488,7 +19555,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19586,7 +19653,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19684,7 +19751,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19790,13 +19857,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19804,7 +19872,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifeq);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Ifeq);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifeq, Offset, Target));
         }
 
     }
@@ -19903,13 +19984,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -19917,7 +19999,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifne, Offset, Target));
         }
 
     }
@@ -20016,13 +20111,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20030,7 +20126,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Iflt);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Iflt);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Iflt, Offset, Target));
         }
 
     }
@@ -20129,13 +20238,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20143,7 +20253,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifge, Offset, Target));
         }
 
     }
@@ -20242,13 +20365,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20256,7 +20380,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifgt);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Ifgt);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifgt, Offset, Target));
         }
 
     }
@@ -20355,13 +20492,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20369,7 +20507,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifle, Offset, Target));
         }
 
     }
@@ -20468,13 +20619,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20482,7 +20634,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpeq);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpeq);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpeq, Offset, Target));
         }
 
     }
@@ -20581,13 +20746,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20595,7 +20761,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpne, Offset, Target));
         }
 
     }
@@ -20694,13 +20873,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20708,7 +20888,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmplt);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmplt);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmplt, Offset, Target));
         }
 
     }
@@ -20807,13 +21000,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20821,7 +21015,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpge, Offset, Target));
         }
 
     }
@@ -20920,13 +21127,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -20934,7 +21142,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpgt);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpgt);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpgt, Offset, Target));
         }
 
     }
@@ -21033,13 +21254,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21047,7 +21269,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmple, Offset, Target));
         }
 
     }
@@ -21146,13 +21381,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21160,7 +21396,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpeq);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpeq);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpeq, Offset, Target));
         }
 
     }
@@ -21259,13 +21508,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21273,7 +21523,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpne, Offset, Target));
         }
 
     }
@@ -21372,13 +21635,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21386,7 +21650,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Goto);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Goto);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Goto, Offset, Target));
         }
 
     }
@@ -21485,13 +21762,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21499,7 +21777,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Jsr);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.Jsr);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Jsr, Offset, Target));
         }
 
     }
@@ -21595,7 +21886,7 @@ namespace IKVM.ByteCode.Decoding
                 if (Instruction.TryReadL2(ref reader, out var local) == false)
                     return false;
 
-                instruction = new RetInstruction(offset, local);
+                instruction = new RetInstruction(offset, local) { IsWide = true };
             }
             else
             {
@@ -21614,6 +21905,11 @@ namespace IKVM.ByteCode.Decoding
         /// arg1: Local
         /// </summary>
         public readonly ushort Local = Local;
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
@@ -21623,14 +21919,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
             if (Local > byte.MaxValue || Local < byte.MinValue)
                 wide = true;
@@ -21736,7 +22033,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21834,7 +22131,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -21932,7 +22229,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22030,7 +22327,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22128,7 +22425,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22226,7 +22523,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22338,7 +22635,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22451,7 +22748,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22564,7 +22861,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22677,7 +22974,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22790,7 +23087,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -22903,7 +23200,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23016,7 +23313,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23157,7 +23454,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23300,7 +23597,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23415,7 +23712,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23528,7 +23825,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23641,7 +23938,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23740,7 +24037,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23838,7 +24135,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -23950,7 +24247,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24063,7 +24360,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24162,7 +24459,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24260,7 +24557,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24386,7 +24683,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24494,13 +24791,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24508,7 +24806,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfNull);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfNull);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNull, Offset, Target));
         }
 
     }
@@ -24607,13 +24918,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24621,7 +24933,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfNonNull);
-            builder.WriteJ2((short)(Target + offset));
+            builder.WriteJ2((short)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.IfNonNull);
+            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNonNull, Offset, Target));
         }
 
     }
@@ -24720,13 +25045,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24734,7 +25060,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.GotoW);
-            builder.WriteJ4((int)(Target + offset));
+            builder.WriteJ4((int)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.GotoW);
+            builder.WriteJ4(offsets.GetTarget(Offset, Target));
         }
 
     }
@@ -24833,13 +25172,14 @@ namespace IKVM.ByteCode.Decoding
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -24847,7 +25187,20 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
-            builder.WriteJ4((int)(Target + offset));
+            builder.WriteJ4((int)Target);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
+            builder.WriteJ4(offsets.GetTarget(Offset, Target));
         }
 
     }

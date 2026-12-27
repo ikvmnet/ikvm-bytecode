@@ -30,6 +30,26 @@ Constant pool entries are not resolved automatically. Obtain a `*ConstantHandle`
 
 Each decoding structure supports `CopyTo` (re-emits to an encoder with constant remapping via `IConstantHandleMap`) and `WriteTo` (raw emit, assuming constants are already present in the target).
 
+### Copying code
+
+A `Code` attribute can be copied like any other. Code can also be copied behind other code, for example to insert instructions at the start of a method. Its instructions then have other offsets, and some even have another size: `ldc` becomes `ldc_w` if the index of its constant no longer fits in one byte, and the padding of a switch depends on its offset. Jumps still lead to the same instructions, but everything else that refers to the code has to be copied with the offsets that `CodeDecoder` returns:
+
+```csharp
+CodeAttribute code = attribute.AsCode();
+
+var body = new BlobBuilder();
+var builder = new CodeBuilder(body).Nop();
+new CodeDecoder(code.Code).CopyTo(clazz.Constants, constants, builder, out CodeOffsetMap offsets);
+
+// line numbers, local variables, stack map frames and type annotations
+var nested = new AttributeTableBuilder(constants);
+code.Attributes.CopyTo(clazz.Constants, constants, ref nested.Encoder, offsets);
+
+attributes.Code(code.MaxStack, code.MaxLocals, body, e => code.ExceptionTable.CopyTo(clazz.Constants, constants, ref e, offsets), nested);
+```
+
+Code that no longer fits in a method, or a jump that no longer reaches its target, is reported by a `ByteCodeException`.
+
 ## Errors
 
 Malformed data is reported by a `ByteCodeException`: either an `InvalidClassException` for class file data, or an `InvalidCodeException` for bytecode. The `ErrorCode` property identifies the reason. Where they are known, other properties describe the location, such as the offset, attribute name, constant pool index or opcode.

@@ -395,6 +395,19 @@ namespace IKVM.ByteCode.Encoding
         }
 
         /// <summary>
+        /// Encodes an <c>ldc</c> instruction, or <c>ldc_w</c> if the index of the constant does not fit in one byte.
+        /// </summary>
+        /// <param name="handle"></param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void WriteLdc(ConstantHandle handle)
+        {
+            if (handle.Slot <= byte.MaxValue)
+                Ldc(handle);
+            else
+                LdcW(handle);
+        }
+
+        /// <summary>
         /// Encodes a 16 bit sized target offset argument.
         /// </summary>
         /// <param name="target"></param>

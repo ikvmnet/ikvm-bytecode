@@ -83,16 +83,17 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
 }
 #>
         /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder"/>.
+        /// Copies this instruction to the specified <see cref="CodeBuilder"/>, as part of a copy in which the instructions have other offsets.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
+        internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, CodeOffsetMap offsets)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
@@ -109,7 +110,26 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     var args = i.Value.Args ?? [];
 #>
                 case OpCode.<#= name #>:
-                    ((<#= name #>Instruction)this).CopyTo(constantView, constantPool, builder, offset);
+<#
+    if (inst is "tableswitch" or "lookupswitch")
+    {
+#>
+                    ((<#= name #>Instruction)this).CopyTo(builder, Offset, offsets);
+<#
+    }
+    else if (Util.HasBranchTarget(args))
+    {
+#>
+                    ((<#= name #>Instruction)this).CopyTo(builder, offsets);
+<#
+    }
+    else
+    {
+#>
+                    ((<#= name #>Instruction)this).CopyTo(constantView, constantPool, builder, 0);
+<#
+    }
+#>
                     break;
 <#
 }
@@ -290,7 +310,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         }
 #>
 
-                instruction = new <#= name #>Instruction(<#= BuildNewArgList(args) #>);
+                instruction = new <#= name #>Instruction(<#= BuildNewArgList(args) #>) { IsWide = true };
             }
             else
             {
@@ -348,17 +368,42 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         public readonly <#= Util.GetDecoderTypeName(Util.GetRealType(arg, true)) #> <#= arg.Name #> = <#= arg.Name #>;
 <#
         }
+
+    if (Util.HasWide(args))
+    {
+#>
+
+        /// <summary>
+        /// Gets whether the instruction has the 'wide' prefix applied, which it can have without needing it.
+        /// </summary>
+        public bool IsWide { get; init; }
+<#
+    }
 #>
         
         /// <summary>
         /// Copies this instruction to the specified <see cref="CodeBuilder" />.
+<#
+    if (Util.HasBranchTarget(args))
+    {
+#>
+        /// The target remains at the same distance, which is wrong if an instruction in between changes its size. Use <see cref="CodeDecoder" /> to copy more than one instruction.
+<#
+    }
+    else if (Util.HasShortConstant(args))
+    {
+#>
+        /// This takes the form with an index of two bytes if the index of the constant does not fit in one.
+<#
+    }
+#>
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView"></param>
         /// <param name="constantPool"></param>
         /// <param name="builder"></param>
-        /// <param name="offset"></param>
+        /// <param name="offset">Has no effect, since the target of a jump is relative to the jump itself.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
@@ -369,7 +414,8 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     if (Util.HasWide(args))
     {
 #>
-            var wide = false;
+            // a prefix that is not needed is kept, since the size of the instruction would change without it
+            var wide = IsWide;
 
 <#
         for (int j = 0; j < args.Length; j++)
@@ -391,7 +437,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         {
             var arg = args[j];
 #>
-                builder.<#= Util.GetCopyToWriteArgMethodCall(arg, true, "constantView", "constantPool", "offset") #>;
+                builder.<#= Util.GetCopyToWriteArgMethodCall(arg, true, "constantView", "constantPool") #>;
 <#
         }
 #>
@@ -404,11 +450,17 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         {
             var arg = args[j];
 #>
-                builder.<#= Util.GetCopyToWriteArgMethodCall(arg, false, "constantView", "constantPool", "offset") #>;
+                builder.<#= Util.GetCopyToWriteArgMethodCall(arg, false, "constantView", "constantPool") #>;
 <#
         }
 #>
             }
+<#
+    }
+    else if (Util.HasShortConstant(args))
+    {
+#>
+            builder.WriteLdc(constantPool.Get(constantView.Get(<#= args[0].Name #>)));
 <#
     }
     else
@@ -420,7 +472,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         {
             var arg = args[j];
 #>
-            builder.<#= Util.GetCopyToWriteArgMethodCall(arg, false, "constantView", "constantPool", "offset") #>;
+            builder.<#= Util.GetCopyToWriteArgMethodCall(arg, false, "constantView", "constantPool") #>;
 <#
         }
 #>
@@ -428,6 +480,33 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     }
 #>
         }
+<#
+    if (Util.HasBranchTarget(args))
+    {
+#>
+
+        /// <summary>
+        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder"></param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
+        {
+            builder.OpCode(IKVM.ByteCode.OpCode.<#= name #>);
+<#
+        foreach (var arg in args)
+        {
+#>
+            builder.<#= Util.GetCopyToWriteTargetMethodCall(name, arg, "offsets") #>;
+<#
+        }
+#>
+        }
+<#
+    }
+#>
 
     }
 

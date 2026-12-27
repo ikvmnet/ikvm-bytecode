@@ -149,7 +149,8 @@ namespace IKVM.ByteCode.Decoding
         public readonly Enumerator GetEnumerator() => new Enumerator(_items);
 
         /// <summary>
-        /// Copies the exception handles to the specified encoder, offsetting any relative code locations.
+        /// Copies the exception handles to the specified encoder, offsetting any relative code locations. This is only correct if
+        /// every instruction has the same size as before, which is not certain if they were copied by <see cref="CodeDecoder"/>.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
@@ -163,6 +164,23 @@ namespace IKVM.ByteCode.Decoding
         {
             foreach (var i in this)
                 i.CopyTo(constantView, constantPool, ref encoder, offset);
+        }
+
+        /// <summary>
+        /// Copies the exception handlers to the specified encoder, for a copy of the code.
+        /// </summary>
+        /// <typeparam name="TConstantView"></typeparam>
+        /// <typeparam name="TConstantPool"></typeparam>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        public readonly void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref ExceptionTableEncoder encoder, CodeOffsetMap offsets)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            foreach (var i in this)
+                i.Relocate(offsets).CopyTo(constantView, constantPool, ref encoder, 0);
         }
 
         /// <inheritdoc />

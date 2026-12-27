@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Buffers.Binary;
 
 using IKVM.ByteCode.Encoding;
 
@@ -311,6 +312,21 @@ namespace IKVM.ByteCode.Decoding
                 throw ByteCodeErrors.UnexpectedEndOfData(nameof(UninitializedVariableInfo));
 
             return value;
+        }
+
+        /// <summary>
+        /// Gets the info that describes a copy of the code. Only an object that is not initialized refers to it, by the offset of
+        /// the instruction that created the object.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly VerificationTypeInfo Relocate(CodeOffsetMap offsets)
+        {
+            if (Kind != VerificationTypeInfoKind.Uninitialized)
+                return this;
+
+            var data = new byte[ClassFormatReader.U2];
+            BinaryPrimitives.WriteUInt16BigEndian(data, offsets.GetU2(AsUninitialized().Offset));
+            return new VerificationTypeInfo(Kind, new ReadOnlySequence<byte>(data));
         }
 
         /// <summary>

@@ -235,6 +235,77 @@ namespace IKVM.ByteCode.Decoding
                 throw ByteCodeErrors.UnknownStackMapFrameType(FrameType);
         }
 
+        /// <summary>
+        /// Gets the offset delta of the frame, which the first two kinds hold in their type.
+        /// </summary>
+        internal readonly ushort GetOffsetDelta()
+        {
+            switch (FrameType)
+            {
+                case <= 63:
+                    return FrameType;
+                case <= 127:
+                    return (ushort)(FrameType - 64);
+                case <= 246:
+                    throw ByteCodeErrors.UnknownStackMapFrameType(FrameType);
+                default:
+                    // follows the type in every other kind
+                    var reader = new ClassFormatReader(Data);
+                    return reader.TryReadU2(out ushort offsetDelta) ? offsetDelta : throw ByteCodeErrors.UnexpectedEndOfData(nameof(StackMapFrame));
+            }
+        }
+
+        /// <summary>
+        /// Copies this frame to the encoder, for a copy of the code.
+        /// </summary>
+        /// <typeparam name="TConstantView"></typeparam>
+        /// <typeparam name="TConstantPool"></typeparam>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        /// <param name="offsetDelta">The offset delta of the frame in the copy.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref StackMapTableEncoder encoder, ushort offsetDelta, CodeOffsetMap offsets)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            switch (FrameType)
+            {
+                case <= 63 when offsetDelta <= 63:
+                    new SameStackMapFrame((byte)offsetDelta).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case <= 63:
+                    // the offset delta no longer fits in the type
+                    new SameExtendedStackMapFrame(251, offsetDelta).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case <= 127 when offsetDelta <= 63:
+                    new SameLocalsOneStackMapFrame((byte)(64 + offsetDelta), AsSameLocalsOneStackMap().Stack.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case <= 127:
+                    // the offset delta no longer fits in the type
+                    new SameLocalsOneExtendedStackMapFrame(247, offsetDelta, AsSameLocalsOneStackMap().Stack.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case 247:
+                    new SameLocalsOneExtendedStackMapFrame(FrameType, offsetDelta, AsSameLocalsOneExtendedStackMap().Stack.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case >= 248 and <= 250:
+                    new ChopStackMapFrame(FrameType, offsetDelta).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case 251:
+                    new SameExtendedStackMapFrame(FrameType, offsetDelta).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case >= 252 and <= 254:
+                    new AppendStackMapFrame(FrameType, offsetDelta, AsAppendStackMap().Locals.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case 255:
+                    var full = AsFullStackMap();
+                    new FullStackMapFrame(FrameType, offsetDelta, full.Locals.Relocate(offsets), full.Stack.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                default:
+                    throw ByteCodeErrors.UnknownStackMapFrameType(FrameType);
+            }
+        }
+
     }
 
 }
