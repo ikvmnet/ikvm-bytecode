@@ -242,12 +242,13 @@ namespace IKVM.ByteCode.Decoding
         /// Attempts to peek at the next opcode.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
         /// <param name="opcode">The opcode.</param>
         /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryPeekOpCode(ref SequenceReader<byte> reader, out OpCode opcode, out bool wide)
+        internal static bool TryPeekOpCode(ref SequenceReader<byte> reader, int offset, out OpCode opcode, out bool wide)
         {
             opcode = default;
             wide = false;
@@ -262,7 +263,7 @@ namespace IKVM.ByteCode.Decoding
 
             opcode = (OpCode)opcodeByte;
             if (opcode.IsValid() == false)
-                throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed} is not known.");
+                throw ByteCodeErrors.UnknownOpCode(opcode, offset);
 
             // opcode is first byte, if it's WIDE, we need to actually read ahead and then rewind
             if (opcode == OpCode.Wide)
@@ -277,11 +278,13 @@ namespace IKVM.ByteCode.Decoding
 
                 // read next opcode, which is modified opcode; wide alone is no instruction
                 if (reader.TryRead(out opcodeByte) == false)
-                    throw new InvalidCodeException("End of data reached before completion of instruction.");
+                    throw ByteCodeErrors.UnexpectedEndOfInstruction(opcode, offset);
 
                 opcode = (OpCode)opcodeByte;
                 if (opcode.IsValid() == false)
-                    throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
+                    throw ByteCodeErrors.UnknownOpCode(opcode, offset);
+                if (opcode == OpCode.Wide)
+                    throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
                 reader.Rewind(reader.Consumed - position);
             }
@@ -293,12 +296,13 @@ namespace IKVM.ByteCode.Decoding
         /// Attempts to peek at the next opcode.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
         /// <param name="opcode">The opcode.</param>
         /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryReadOpCode(ref SequenceReader<byte> reader, out OpCode opcode, out bool wide)
+        internal static bool TryReadOpCode(ref SequenceReader<byte> reader, int offset, out OpCode opcode, out bool wide)
         {
             opcode = default;
             wide = false;
@@ -313,7 +317,7 @@ namespace IKVM.ByteCode.Decoding
 
             opcode = (OpCode)opcodeByte;
             if (opcode.IsValid() == false)
-                throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
+                throw ByteCodeErrors.UnknownOpCode(opcode, offset);
 
             // opcode is first byte, if it's WIDE, we need to actually read ahead and then rewind
             if (opcode == OpCode.Wide)
@@ -322,15 +326,15 @@ namespace IKVM.ByteCode.Decoding
                 var position = reader.Position;
                 wide = true;
 
-                // read next opcode, which is modified opcode; wide alone is no instruction
+                // read next opcode, which is modified opcode; wide alone is cut off, like an instruction without its operands
                 if (reader.TryRead(out opcodeByte) == false)
-                    throw new InvalidCodeException("End of data reached before completion of instruction.");
+                    return false;
 
                 opcode = (OpCode)opcodeByte;
                 if (opcode.IsValid() == false)
-                    throw new InvalidCodeException($"OpCode {opcodeByte:X2} at current position {reader.Consumed - 1} is not known.");
+                    throw ByteCodeErrors.UnknownOpCode(opcode, offset);
                 if (opcode == OpCode.Wide)
-                    throw new InvalidCodeException($"A 'wide' opcode prefix cannot follow a previous 'wide' opcode prefix.");
+                    throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
                 opcode = (OpCode)opcodeByte;
             }
@@ -367,12 +371,12 @@ namespace IKVM.ByteCode.Decoding
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
             // peek at the opcode so we can determine which instruction to dispatch to
-            if (TryPeekOpCode(ref reader, out var opcode, out var wide) == false)
+            if (TryPeekOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             // dispatch to instruction
             if (TryMeasureInstruction(ref reader, opcode, offset, ref size) == false)
-                throw new InvalidCodeException("End of data reached before completion of instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(opcode, offset);
 
             return true;
         }
@@ -405,7 +409,7 @@ namespace IKVM.ByteCode.Decoding
             instruction = default;
 
             // peek at the opcode information to include it in the output instruction
-            if (TryPeekOpCode(ref reader, out var opcode, out var wide) == false)
+            if (TryPeekOpCode(ref reader, position, out var opcode, out var wide) == false)
                 return false;
 
             // first measure the size of the instruction
@@ -431,15 +435,8 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static Instruction Read(ref SequenceReader<byte> reader)
         {
-            // if we don't have an opcode, we have no instruction to read, so return nil
-            if (TryPeekOpCode(ref reader, out _, out _) == false)
-                return default;
-
-            // we did have an opcode, so attempt to read the remainder, but fail if end reached
-            if (TryRead(ref reader, out var instruction) == false)
-                throw new InvalidCodeException("End of data reached before completion of instruction.");
-
-            return instruction;
+            // if we don't have any data, we have no instruction to read, so return nil
+            return TryRead(ref reader, out var instruction) ? instruction : default;
         }
 
         readonly bool _isNotNil = true;

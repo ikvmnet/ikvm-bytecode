@@ -54,6 +54,29 @@ namespace IKVM.ByteCode.Tests.Text
         }
 
         [TestMethod]
+        public void CanDecodeBytesWithoutCharacter()
+        {
+            // these are only valid after the first byte of a character
+            MUTF8Encoding.GetMUTF8(48).GetString(new byte[] { 0b10000000, 0b10111111 }).Should().BeEmpty();
+        }
+
+#if NETFRAMEWORK
+
+        /// <summary>
+        /// On other frameworks the base class handles this, which does not report it.
+        /// </summary>
+        [TestMethod]
+        public void ShouldThrowOnDecodeWithoutRoom()
+        {
+            var e = MUTF8Encoding.GetMUTF8(48);
+            var bytes = e.GetBytes("ABC");
+            FluentActions.Invoking(() => e.GetChars(bytes, 0, 3, null, 0)).Should().ThrowExactly<ArgumentNullException>().Which.ParamName.Should().Be("chars");
+            FluentActions.Invoking(() => e.GetChars(bytes, 0, 3, new char[2], 2)).Should().ThrowExactly<ArgumentNullException>().Which.ParamName.Should().Be("chars");
+        }
+
+#endif
+
+        [TestMethod]
         public void CanEncodeNull()
         {
             MUTF8Encoding.GetMUTF8(48).GetBytes("\0").Should().HaveCount(2);

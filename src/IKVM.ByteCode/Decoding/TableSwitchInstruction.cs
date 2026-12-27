@@ -31,14 +31,14 @@ namespace IKVM.ByteCode.Decoding
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.TableSwitch)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.TableSwitch, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // advance by opcode size
             size += 1;
@@ -67,12 +67,14 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             if (low > high)
-                throw new InvalidCodeException("Low cannot be greater than high.");
-            if (high > 16384L + low)
-                throw new InvalidCodeException("High exceeds maximum size.");
+                throw ByteCodeErrors.InvalidSwitchRange(low, high, offset);
+
+            var count = (long)high - low + 1;
+            if (count > TableSwitchCaseTable.MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.TableSwitch, count, offset);
 
             // size of resulting table
-            if (TableSwitchCaseTable.TryMeasure(ref reader, high - low + 1, ref size) == false)
+            if (TableSwitchCaseTable.TryMeasure(ref reader, (int)count, ref size) == false)
                 return false;
 
             return true;
@@ -107,14 +109,14 @@ namespace IKVM.ByteCode.Decoding
 
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.TableSwitch)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.TableSwitch, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // table structure is always aligned to 4 bytes from the offset of this instruction
             int size = 1;
@@ -138,12 +140,14 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             if (low > high)
-                throw new InvalidCodeException("Low cannot be greater than high.");
-            if (high > 16384L + low)
-                throw new InvalidCodeException("High exceeds maximum size.");
+                throw ByteCodeErrors.InvalidSwitchRange(low, high, offset);
+
+            var count = (long)high - low + 1;
+            if (count > TableSwitchCaseTable.MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.TableSwitch, count, offset);
 
             // low value is always 4 bytes
-            if (TableSwitchCaseTable.TryRead(ref reader, high - low + 1, out var cases) == false)
+            if (TableSwitchCaseTable.TryRead(ref reader, (int)count, out var cases) == false)
                 return false;
 
             instruction = new TableSwitchInstruction(defaultTarget, low, high, cases);

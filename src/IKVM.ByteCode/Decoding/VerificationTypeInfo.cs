@@ -66,7 +66,7 @@ namespace IKVM.ByteCode.Decoding
                 VerificationTypeInfoKind.UninitializedThis => UninitializedThisVariableInfo.TryMeasure(ref reader, ref size),
                 VerificationTypeInfoKind.Object => ObjectVariableInfo.TryMeasure(ref reader, ref size),
                 VerificationTypeInfoKind.Uninitialized => UninitializedVariableInfo.TryMeasure(ref reader, ref size),
-                _ => throw new ByteCodeException($"Invalid verification info tag: '{kind}'."),
+                _ => throw ByteCodeErrors.UnknownVerificationType(reader, (byte)kind),
             };
         }
 
@@ -88,7 +88,7 @@ namespace IKVM.ByteCode.Decoding
                 VerificationTypeInfoKind.UninitializedThis => TryReadUninitializedThisVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
                 VerificationTypeInfoKind.Object => TryReadObjectVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
                 VerificationTypeInfoKind.Uninitialized => TryReadUninitializedVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                _ => throw new ByteCodeException($"Invalid verification info tag: '{kind}'."),
+                _ => throw ByteCodeErrors.UnknownVerificationType(reader, kind),
             };
         }
 
@@ -212,7 +212,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (TopVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Top.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(TopVariableInfo));
 
             return value;
         }
@@ -224,7 +224,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (IntegerVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Integer.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(IntegerVariableInfo));
 
             return value;
         }
@@ -236,7 +236,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (FloatVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Float.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(FloatVariableInfo));
 
             return value;
         }
@@ -248,7 +248,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (DoubleVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Double.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(DoubleVariableInfo));
 
             return value;
         }
@@ -260,7 +260,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (LongVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Long.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(LongVariableInfo));
 
             return value;
         }
@@ -272,7 +272,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (NullVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Null.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(NullVariableInfo));
 
             return value;
         }
@@ -284,7 +284,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (UninitializedThisVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to UninitializedThis.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(UninitializedThisVariableInfo));
 
             return value;
         }
@@ -296,7 +296,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (ObjectVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Object.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ObjectVariableInfo));
 
             return value;
         }
@@ -308,7 +308,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (UninitializedVariableInfo.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting VerificationTypeInfo of kind {Kind} to Uninitialized.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(UninitializedVariableInfo));
 
             return value;
         }

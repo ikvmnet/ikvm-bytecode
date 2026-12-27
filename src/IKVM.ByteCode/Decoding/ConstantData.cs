@@ -10,9 +10,11 @@ namespace IKVM.ByteCode.Decoding
         /// Attempts to read the constant at the current position. Returns the the number of index positions to skip.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="index">The index of the constant within the constant pool.</param>
         /// <param name="size">The number of bytes read.</param>
+        /// <param name="skip">The number of additional index positions taken up by the constant.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref ClassFormatReader reader, ref int size, out int skip)
+        internal static bool TryMeasure(ref ClassFormatReader reader, int index, ref int size, out int skip)
         {
             skip = 0;
 
@@ -39,7 +41,7 @@ namespace IKVM.ByteCode.Decoding
                 ConstantKind.InvokeDynamic => TryMeasureConstantInvokeDynamic(ref reader, ref size, out skip),
                 ConstantKind.Module => TryMeasureConstantModule(ref reader, ref size, out skip),
                 ConstantKind.Package => TryMeasureConstantPackage(ref reader, ref size, out skip),
-                _ => throw new ByteCodeException($"Constant kind is nil."),
+                _ => throw ByteCodeErrors.UnknownConstantTag(reader, kind, index),
             };
         }
 
@@ -188,6 +190,19 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         public static bool TryRead(ref ClassFormatReader reader, out ConstantData constant, out int skip)
         {
+            return TryRead(ref reader, null, out constant, out skip);
+        }
+
+        /// <summary>
+        /// Attempts to read the constant at the current position. Returns the the number of index positions to skip.
+        /// </summary>
+        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="index">The index of the constant within the constant pool, if known.</param>
+        /// <param name="constant">The decoded constant.</param>
+        /// <param name="skip">The number of bytes to skip.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        internal static bool TryRead(ref ClassFormatReader reader, int? index, out ConstantData constant, out int skip)
+        {
             constant = default;
             skip = 0;
 
@@ -213,7 +228,7 @@ namespace IKVM.ByteCode.Decoding
                 ConstantKind.InvokeDynamic => TryReadConstantInvokeDynamic(ref reader, out constant, out skip),
                 ConstantKind.Module => TryReadConstantModule(ref reader, out constant, out skip),
                 ConstantKind.Package => TryReadConstantPackage(ref reader, out constant, out skip),
-                _ => throw new ByteCodeException($"Constant kind is nil."),
+                _ => throw ByteCodeErrors.UnknownConstantTag(reader, kind, index),
             };
         }
 

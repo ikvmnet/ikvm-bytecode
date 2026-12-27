@@ -1,4 +1,6 @@
-﻿namespace IKVM.ByteCode
+﻿using System;
+
+namespace IKVM.ByteCode
 {
 
     /// <summary>
@@ -12,8 +14,12 @@
         /// <summary>
         /// Explicitly converts a generic <see cref="ConstantHandle"/> to a <see cref="RefConstantHandle"/>.
         /// </summary>
+        /// <exception cref="InvalidCastException">Thrown when the handle kind is not <see cref="ConstantKind.Fieldref"/>, <see cref="ConstantKind.Methodref"/>, or <see cref="ConstantKind.InterfaceMethodref"/>.</exception>
         public static explicit operator RefConstantHandle(ConstantHandle handle)
         {
+            if (handle.Kind is not ConstantKind.Fieldref and not ConstantKind.Methodref and not ConstantKind.InterfaceMethodref and not ConstantKind.Unknown)
+                throw new InvalidCastException($"ConstantHandle of Kind {handle.Kind} cannot be cast to Fieldref, Methodref or InterfaceMethodref.");
+
             return new RefConstantHandle(handle.Kind, handle.Slot);
         }
 

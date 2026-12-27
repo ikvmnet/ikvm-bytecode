@@ -77,7 +77,7 @@ namespace IKVM.ByteCode.Decoding
             TypeAnnotationTargetType.MethodInvocationTypeArgument => TypeArgumentTarget.TryMeasure(ref reader, ref size),
             TypeAnnotationTargetType.ConstructorReferenceTypeArgument => TypeArgumentTarget.TryMeasure(ref reader, ref size),
             TypeAnnotationTargetType.MethodReferenceTypeArgument => TypeArgumentTarget.TryMeasure(ref reader, ref size),
-            _ => throw new ByteCodeException($"Invalid target tag: '{(char)kind}'."),
+            _ => throw ByteCodeErrors.UnknownTypeAnnotationTarget(reader, (byte)kind),
         };
 
         /// <summary>
@@ -117,7 +117,7 @@ namespace IKVM.ByteCode.Decoding
                 TypeAnnotationTargetType.MethodInvocationTypeArgument => TryReadTypeArgumentTargetData(ref reader, (TypeAnnotationTargetType)kind, out data),
                 TypeAnnotationTargetType.ConstructorReferenceTypeArgument => TryReadTypeArgumentTargetData(ref reader, (TypeAnnotationTargetType)kind, out data),
                 TypeAnnotationTargetType.MethodReferenceTypeArgument => TryReadTypeArgumentTargetData(ref reader, (TypeAnnotationTargetType)kind, out data),
-                _ => false,
+                _ => throw ByteCodeErrors.UnknownTypeAnnotationTarget(reader, kind),
             };
         }
 
@@ -252,7 +252,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (TypeParameterTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to TypeParameterTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(TypeParameterTarget));
 
             return value;
         }
@@ -260,11 +260,11 @@ namespace IKVM.ByteCode.Decoding
         public SuperTypeTarget AsSuperTypeTarget()
         {
             if (Type is not TypeAnnotationTargetType.ClassExtends)
-                throw new InvalidCastException($"Cannot cast TypeAnnotationTarget of type {Type} to TypeParameterTarget.");
+                throw new InvalidCastException($"Cannot cast TypeAnnotationTarget of type {Type} to SuperTypeTarget.");
 
             var reader = new ClassFormatReader(Data);
             if (SuperTypeTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to TypeParameterTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(SuperTypeTarget));
 
             return value;
         }
@@ -276,7 +276,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (TypeParameterBoundTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to TypeParameterBoundTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(TypeParameterBoundTarget));
 
             return value;
         }
@@ -288,7 +288,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (EmptyTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to EmptyTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(EmptyTarget));
 
             return value;
         }
@@ -300,7 +300,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (FormalParameterTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to FormalParameterTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(FormalParameterTarget));
 
             return value;
         }
@@ -312,7 +312,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (ThrowsTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to ThrowsTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ThrowsTarget));
 
             return value;
         }
@@ -324,7 +324,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (LocalVarTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to LocalVarTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(LocalVarTarget));
 
             return value;
         }
@@ -336,7 +336,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (CatchTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to CatchTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(CatchTarget));
 
             return value;
         }
@@ -348,7 +348,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (OffsetTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to OffsetTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(OffsetTarget));
 
             return value;
         }
@@ -360,7 +360,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (TypeArgumentTarget.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting target of kind {Type} to TypeArgumentTarget.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(TypeArgumentTarget));
 
             return value;
         }

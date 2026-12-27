@@ -34,14 +34,14 @@ namespace IKVM.ByteCode.Decoding
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.LookupSwitch)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LookupSwitch, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // advance by opcode size
             size += 1;
@@ -60,7 +60,7 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             // npairs is always 4 bytes
-            if (LookupSwitchCaseTable.TryMeasure(ref reader, ref size) == false)
+            if (LookupSwitchCaseTable.TryMeasure(ref reader, offset, ref size) == false)
                 return false;
 
             return true;
@@ -94,14 +94,14 @@ namespace IKVM.ByteCode.Decoding
 
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.LookupSwitch)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LookupSwitch, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // table structure is always aligned to 4 bytes from the offset of this instruction
             int size = 1;
@@ -117,7 +117,7 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             // read matches into a table
-            if (LookupSwitchCaseTable.TryRead(ref reader, out var matches) == false)
+            if (LookupSwitchCaseTable.TryRead(ref reader, offset, out var matches) == false)
                 return false;
 
             instruction = new LookupSwitchInstruction(defaultTarget, matches);

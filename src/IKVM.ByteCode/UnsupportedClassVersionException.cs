@@ -15,7 +15,7 @@
         /// </summary>
         /// <param name="version"></param>
         internal UnsupportedClassVersionException(ClassFormatVersion version) :
-            base($"Unsupported class version {version}.")
+            base(ByteCodeErrorCode.UnsupportedClassVersion, $"Unsupported class version {version}. The latest supported version is {ClassFormatVersion.Latest}.")
         {
             this.version = version;
         }

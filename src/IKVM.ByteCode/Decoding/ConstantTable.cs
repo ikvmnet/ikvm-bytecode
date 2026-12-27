@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace IKVM.ByteCode.Decoding
 {
@@ -77,7 +78,7 @@ namespace IKVM.ByteCode.Decoding
 
             for (int i = 1; i < count; i++)
             {
-                if (ConstantData.TryMeasure(ref reader, ref size, out var skip) == false)
+                if (ConstantData.TryMeasure(ref reader, i, ref size, out var skip) == false)
                     return false;
 
                 i += skip;
@@ -104,7 +105,7 @@ namespace IKVM.ByteCode.Decoding
             var total = 0;
             for (int i = 1; i < count; i++)
             {
-                if (ConstantData.TryRead(ref reader, out var data, out var skip) == false)
+                if (ConstantData.TryRead(ref reader, i, out var data, out var skip) == false)
                     return false;
 
                 items[i] = data;
@@ -154,7 +155,69 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="handle">The constant handle.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        readonly ref readonly ConstantData ReadData(ConstantHandle handle) => ref _items[handle.Slot];
+        /// <exception cref="InvalidClassException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] // not every runtime inlines a method that throws by itself
+        readonly ref readonly ConstantData ReadData(ConstantHandle handle)
+        {
+            if (handle.Slot >= _items.Length)
+                throw ByteCodeErrors.InvalidConstantIndex(handle.Slot, null);
+
+            return ref _items[handle.Slot];
+        }
+
+        /// <summary>
+        /// Gets the untyped constant at the given slot, which is required to be of the given kind.
+        /// </summary>
+        /// <param name="slot">The constant slot.</param>
+        /// <param name="kind">The required kind of the constant.</param>
+        /// <returns>The untyped constant.</returns>
+        /// <exception cref="InvalidClassException"></exception>
+        readonly ref readonly ConstantData ReadData(ushort slot, ConstantKind kind)
+        {
+            if (FindKind(slot) != kind)
+                throw GetKindError(slot, kind);
+
+            return ref _items[slot];
+        }
+
+        /// <summary>
+        /// Gets the kind of the constant at the given slot, or <see cref="ConstantKind.Unknown"/> if the slot does not hold
+        /// a constant. This includes the slots that follow a long or double.
+        /// </summary>
+        /// <param name="slot">The constant slot.</param>
+        /// <returns>The kind of the constant.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        readonly ConstantKind FindKind(ushort slot)
+        {
+            return slot < _items.Length ? _items[slot].Kind : ConstantKind.Unknown;
+        }
+
+        /// <summary>
+        /// Gets the kind of the constant for the given handle, which is required to match the kind of the handle, if it has one.
+        /// </summary>
+        /// <param name="handle">The constant handle.</param>
+        /// <returns>The kind of the constant.</returns>
+        /// <exception cref="InvalidClassException"></exception>
+        readonly ConstantKind GetRequiredKind(ConstantHandle handle)
+        {
+            var kind = FindKind(handle.Slot);
+            if (kind == ConstantKind.Unknown || (handle.Kind != ConstantKind.Unknown && handle.Kind != kind))
+                throw GetKindError(handle.Slot, handle.Kind != ConstantKind.Unknown ? handle.Kind : null);
+
+            return kind;
+        }
+
+        /// <summary>
+        /// Gets the error for a slot which does not hold a constant of the required kind.
+        /// </summary>
+        /// <param name="slot">The constant slot.</param>
+        /// <param name="expected">The required kind of the constant, or <see langword="null"/> if any kind is permitted.</param>
+        /// <returns>The error.</returns>
+        readonly InvalidClassException GetKindError(ushort slot, ConstantKind? expected)
+        {
+            var actual = FindKind(slot);
+            return expected is { } kind && actual != ConstantKind.Unknown ? ByteCodeErrors.ConstantKindMismatch(slot, kind, actual) : ByteCodeErrors.InvalidConstantIndex(slot, expected);
+        }
 
         /// <summary>
         /// Gets the number of constants.
@@ -203,11 +266,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public readonly Constant Get(ConstantHandle handle)
         {
-            var kind = Read(handle).Kind;
-            if (handle.Kind != ConstantKind.Unknown && handle.Kind != kind)
-                throw new ArgumentException("Incompatible constant handle kind.");
-
-            return kind switch
+            return GetRequiredKind(handle) switch
             {
                 ConstantKind.Utf8 => Get((Utf8ConstantHandle)handle),
                 ConstantKind.Integer => Get((IntegerConstantHandle)handle),
@@ -226,7 +285,7 @@ namespace IKVM.ByteCode.Decoding
                 ConstantKind.InvokeDynamic => Get((InvokeDynamicConstantHandle)handle),
                 ConstantKind.Module => Get((ModuleConstantHandle)handle),
                 ConstantKind.Package => Get((PackageConstantHandle)handle),
-                _ => throw new ArgumentException("Unknown ConstantHandle kind."),
+                _ => throw ByteCodeErrors.InvalidConstantIndex(handle.Slot, null),
             };
         }
 
@@ -242,18 +301,16 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Utf8);
+
             // we cache UTF8 values
             var cached = _utf8Cache[handle.Slot];
             if (cached.Value != null)
                 return cached;
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Utf8)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Utf8 constant.");
-
             var reader = new ClassFormatReader(constant.Data);
             if (Utf8ConstantData.TryRead(ref reader, out var value, _version.Major) == false)
-                throw new InvalidClassException($"Failed to read Utf8 constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Utf8);
 
             return value;
         }
@@ -284,13 +341,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Integer)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not an Integer constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Integer);
 
             var reader = new ClassFormatReader(constant.Data);
             if (IntegerConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Integer constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Integer);
 
             return value;
         }
@@ -319,13 +374,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Float)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Float constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Float);
 
             var reader = new ClassFormatReader(constant.Data);
             if (FloatConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Float constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Float);
 
             return value;
         }
@@ -354,13 +407,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Long)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Long constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Long);
 
             var reader = new ClassFormatReader(constant.Data);
             if (LongConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Long constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Long);
 
             return value;
         }
@@ -389,13 +440,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Double)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Double constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Double);
 
             var reader = new ClassFormatReader(constant.Data);
             if (DoubleConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Double constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Double);
 
             return value;
         }
@@ -424,13 +473,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Class)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Class constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Class);
 
             var reader = new ClassFormatReader(constant.Data);
             if (ClassConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Class constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Class);
 
             return value;
         }
@@ -447,7 +494,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Name.IsNil)
-                throw new InvalidClassException("Nil name on ClassConstant.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Class, "name", ConstantKind.Utf8);
 
             var nameValue = Read(value.Name);
             return new ClassConstant(nameValue.Value);
@@ -463,13 +510,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.String)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a String constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.String);
 
             var reader = new ClassFormatReader(constant.Data);
             if (StringConstantData.TryReadStringConstant(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read String constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.String);
 
             return value;
         }
@@ -486,7 +531,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Value.IsNil)
-                throw new InvalidClassException("Nil Value on StringConstant.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.String, "value", ConstantKind.Utf8);
 
             var nameValue = Read(value.Value);
             return new StringConstant(nameValue.Value);
@@ -502,7 +547,7 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 return default;
 
-            var kind = ReadData(handle).Kind;
+            var kind = GetRequiredKind(handle);
             if (kind == ConstantKind.Fieldref)
                 return Get((FieldrefConstantHandle)handle);
             if (kind == ConstantKind.Methodref)
@@ -510,7 +555,7 @@ namespace IKVM.ByteCode.Decoding
             if (kind == ConstantKind.InterfaceMethodref)
                 return Get((InterfaceMethodrefConstantHandle)handle);
 
-            throw new InvalidClassException("Unexpected Kind on RefConstant.");
+            throw ByteCodeErrors.RefConstantKindMismatch(handle.Index, kind);
         }
 
         /// <summary>
@@ -523,13 +568,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Fieldref)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Fieldref constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Fieldref);
 
             var reader = new ClassFormatReader(constant.Data);
             if (FieldrefConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Fieldref constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Fieldref);
 
             return value;
         }
@@ -546,9 +589,9 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Class.IsNil)
-                throw new InvalidClassException("Nil Class on Fieldref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Fieldref, "class", ConstantKind.Class);
             if (value.NameAndType.IsNil)
-                throw new InvalidClassException("Nil NameAndType on Fieldref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Fieldref, "name and type", ConstantKind.NameAndType);
 
             var clazz = Get(value.Class);
             var nameAndType = Get(value.NameAndType);
@@ -565,13 +608,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Methodref)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a Methodref constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Methodref);
 
             var reader = new ClassFormatReader(constant.Data);
             if (MethodrefConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read Methodref constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Methodref);
 
             return value;
         }
@@ -588,9 +629,9 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Class.IsNil)
-                throw new InvalidClassException("Nil Class on Methodref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Methodref, "class", ConstantKind.Class);
             if (value.NameAndType.IsNil)
-                throw new InvalidClassException("Nil NameAndType on Methodref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Methodref, "name and type", ConstantKind.NameAndType);
 
             var clazz = Get(value.Class);
             var nameAndType = Get(value.NameAndType);
@@ -607,13 +648,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.InterfaceMethodref)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a InterfaceMethodref constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.InterfaceMethodref);
 
             var reader = new ClassFormatReader(constant.Data);
             if (InterfaceMethodrefConstantData.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read InterfaceMethodref constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.InterfaceMethodref);
 
             return value;
         }
@@ -630,9 +669,9 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Class.IsNil)
-                throw new InvalidClassException("Nil Class on Methodref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.InterfaceMethodref, "class", ConstantKind.Class);
             if (value.NameAndType.IsNil)
-                throw new InvalidClassException("Nil NameAndType on Methodref.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.InterfaceMethodref, "name and type", ConstantKind.NameAndType);
 
             var clazz = Get(value.Class);
             var nameAndType = Get(value.NameAndType);
@@ -649,13 +688,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.NameAndType)
-                throw new InvalidClassException($"Constant at index {handle.Slot} is not a NameAndType constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.NameAndType);
 
             var reader = new ClassFormatReader(constant.Data);
             if (NameAndTypeConstantData.TryReadNameAndTypeConstant(ref reader, out var value) == false)
-                throw new InvalidClassException($"Failed to read NameAndType constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.NameAndType);
 
             return value;
         }
@@ -672,9 +709,9 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Name.IsNil)
-                throw new InvalidClassException("Nil Name on NameAndType.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.NameAndType, "name", ConstantKind.Utf8);
             if (value.Descriptor.IsNil)
-                throw new InvalidClassException("Nil Descriptor on NameAndType.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.NameAndType, "descriptor", ConstantKind.Utf8);
 
             var name = Get(value.Name);
             var descriptor = Get(value.Descriptor);
@@ -691,13 +728,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.MethodHandle)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a MethodHandle constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.MethodHandle);
 
             var reader = new ClassFormatReader(constant.Data);
             if (MethodHandleConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read MethodHandle constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.MethodHandle);
 
             return value;
         }
@@ -713,54 +748,33 @@ namespace IKVM.ByteCode.Decoding
                 return default;
 
             var value = Read(handle);
+            if (value.Kind is < MethodHandleKind.GetField or > MethodHandleKind.InvokeInterface)
+                throw ByteCodeErrors.UnknownMethodHandleKind(handle.Slot, (byte)value.Kind);
             if (value.Reference.IsNil)
-                throw new InvalidClassException("Nil Reference on MethodHandle.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.MethodHandle, "reference", ByteCodeErrors.GetMethodHandleReferenceKind(value.Kind));
 
-            var constant = Get(value.Reference);
-
-            if (value.Kind is MethodHandleKind.GetField or MethodHandleKind.GetStatic or MethodHandleKind.PutField or MethodHandleKind.PutStatic)
+            // check what the method handle refers to before reading it, so that the error is about the method handle
+            var referenceKind = FindKind(value.Reference.Index);
+            switch (referenceKind)
             {
-                if (constant.Kind is ConstantKind.Fieldref)
-                {
-                    var fieldref = (FieldrefConstant)constant;
-                    return new MethodHandleConstant(value.Kind, constant.Kind, fieldref.ClassName, fieldref.Name, fieldref.Descriptor);
-                }
+                case ConstantKind.Unknown:
+                    throw ByteCodeErrors.InvalidConstantIndex(value.Reference.Index, ByteCodeErrors.GetMethodHandleReferenceKind(value.Kind));
+
+                case ConstantKind.Fieldref when value.Kind is MethodHandleKind.GetField or MethodHandleKind.GetStatic or MethodHandleKind.PutField or MethodHandleKind.PutStatic:
+                    var fieldref = Get((FieldrefConstantHandle)value.Reference);
+                    return new MethodHandleConstant(value.Kind, referenceKind, fieldref.ClassName, fieldref.Name, fieldref.Descriptor);
+
+                case ConstantKind.Methodref when value.Kind is MethodHandleKind.InvokeVirtual or MethodHandleKind.NewInvokeSpecial or MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial:
+                    var methodref = Get((MethodrefConstantHandle)value.Reference);
+                    return new MethodHandleConstant(value.Kind, referenceKind, methodref.ClassName, methodref.Name, methodref.Descriptor);
+
+                case ConstantKind.InterfaceMethodref when value.Kind is MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial or MethodHandleKind.InvokeInterface:
+                    var interfaceMethodref = Get((InterfaceMethodrefConstantHandle)value.Reference);
+                    return new MethodHandleConstant(value.Kind, referenceKind, interfaceMethodref.ClassName, interfaceMethodref.Name, interfaceMethodref.Descriptor);
+
+                default:
+                    throw ByteCodeErrors.InvalidMethodHandleReference(handle.Slot, value.Kind, referenceKind);
             }
-
-            if (value.Kind is MethodHandleKind.InvokeVirtual or MethodHandleKind.NewInvokeSpecial)
-            {
-                if (constant.Kind is ConstantKind.Methodref)
-                {
-                    var methodref = (MethodrefConstant)constant;
-                    return new MethodHandleConstant(value.Kind, constant.Kind, methodref.ClassName, methodref.Name, methodref.Descriptor);
-                }
-            }
-
-            if (value.Kind is MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial)
-            {
-                if (constant.Kind is ConstantKind.Methodref)
-                {
-                    var methodref = (MethodrefConstant)constant;
-                    return new MethodHandleConstant(value.Kind, constant.Kind, methodref.ClassName, methodref.Name, methodref.Descriptor);
-                }
-
-                if (constant.Kind is ConstantKind.InterfaceMethodref)
-                {
-                    var methodref = (InterfaceMethodrefConstant)constant;
-                    return new MethodHandleConstant(value.Kind, constant.Kind, methodref.ClassName, methodref.Name, methodref.Descriptor);
-                }
-            }
-
-            if (value.Kind is MethodHandleKind.InvokeInterface)
-            {
-                if (constant.Kind is ConstantKind.InterfaceMethodref)
-                {
-                    var methodref = (InterfaceMethodrefConstant)constant;
-                    return new MethodHandleConstant(value.Kind, constant.Kind, methodref.ClassName, methodref.Name, methodref.Descriptor);
-                }
-            }
-
-            throw new InvalidClassException($"MethodHandle {handle} of kind {value.Kind} cannot reference constant of kind {constant.Kind}.");
         }
 
         /// <summary>
@@ -773,13 +787,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.MethodType)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a MethodType constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.MethodType);
 
             var reader = new ClassFormatReader(constant.Data);
             if (MethodTypeConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read MethodType constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.MethodType);
 
             return value;
         }
@@ -796,7 +808,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Descriptor.IsNil)
-                throw new InvalidClassException("Nil Descriptor on MethodType.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.MethodType, "descriptor", ConstantKind.Utf8);
 
             var descriptor = Get(value.Descriptor);
             return new MethodTypeConstant(descriptor.Value);
@@ -812,13 +824,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Dynamic)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a Dynamic constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Dynamic);
 
             var reader = new ClassFormatReader(constant.Data);
             if (DynamicConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read Dynamic constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Dynamic);
 
             return value;
         }
@@ -835,7 +845,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.NameAndType.IsNil)
-                throw new InvalidClassException("Nil NameAndType on Dynamic.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Dynamic, "name and type", ConstantKind.NameAndType);
 
             var nameAndType = Get(value.NameAndType);
             return new DynamicConstant(value.BootstrapMethodAttributeIndex, nameAndType.Name, nameAndType.Descriptor);
@@ -851,13 +861,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.InvokeDynamic)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a InvokeDynamic constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.InvokeDynamic);
 
             var reader = new ClassFormatReader(constant.Data);
             if (InvokeDynamicConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read InvokeDynamic constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.InvokeDynamic);
 
             return value;
         }
@@ -874,7 +882,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.NameAndType.IsNil)
-                throw new InvalidClassException("Nil NameAndType on InvokeDynamic.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.InvokeDynamic, "name and type", ConstantKind.NameAndType);
 
             var nameAndType = Get(value.NameAndType);
             return new InvokeDynamicConstant(value.BootstrapMethodAttributeIndex, nameAndType.Name, nameAndType.Descriptor);
@@ -890,13 +898,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Module)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a Module constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Module);
 
             var reader = new ClassFormatReader(constant.Data);
             if (ModuleConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read Module constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Module);
 
             return value;
         }
@@ -913,7 +919,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Name.IsNil)
-                throw new InvalidClassException("Nil Name on Module.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Module, "name", ConstantKind.Utf8);
 
             var name = Get(value.Name);
             return new ModuleConstant(name.Value);
@@ -929,13 +935,11 @@ namespace IKVM.ByteCode.Decoding
             if (handle.IsNil)
                 throw new ArgumentNullException(nameof(handle));
 
-            var constant = _items[handle.Slot];
-            if (constant.Kind != ConstantKind.Package)
-                throw new ByteCodeException($"Constant at index {handle.Slot} is not a Package constant.");
+            ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Package);
 
             var reader = new ClassFormatReader(constant.Data);
             if (PackageConstantData.TryRead(ref reader, out var value) == false)
-                throw new ByteCodeException($"Failed to read Package constant at index {handle.Slot}.");
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Package);
 
             return value;
         }
@@ -952,7 +956,7 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             if (value.Name.IsNil)
-                throw new InvalidClassException("Nil Name on Package.");
+                throw ByteCodeErrors.NilConstantReference(handle.Slot, ConstantKind.Package, "name", ConstantKind.Utf8);
 
             var name = Get(value.Name);
             return new PackageConstant(name.Value);
@@ -1010,7 +1014,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Utf8);
         }
 
         readonly IntegerConstantHandle IConstantPool.Get(in IntegerConstant value)
@@ -1029,7 +1033,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Integer);
         }
 
         readonly FloatConstantHandle IConstantPool.Get(in FloatConstant value)
@@ -1048,7 +1052,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Float);
         }
 
         readonly LongConstantHandle IConstantPool.Get(in LongConstant value)
@@ -1067,7 +1071,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Long);
         }
 
         readonly DoubleConstantHandle IConstantPool.Get(in DoubleConstant value)
@@ -1086,7 +1090,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Double);
         }
 
         readonly ClassConstantHandle IConstantPool.Get(in ClassConstant value)
@@ -1105,7 +1109,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Class);
         }
 
         readonly StringConstantHandle IConstantPool.Get(in StringConstant value)
@@ -1124,7 +1128,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.String);
         }
 
         readonly FieldrefConstantHandle IConstantPool.Get(in FieldrefConstant value)
@@ -1143,7 +1147,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Fieldref);
         }
 
         readonly MethodrefConstantHandle IConstantPool.Get(in MethodrefConstant value)
@@ -1162,7 +1166,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Methodref);
         }
 
         readonly InterfaceMethodrefConstantHandle IConstantPool.Get(in InterfaceMethodrefConstant value)
@@ -1181,7 +1185,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.InterfaceMethodref);
         }
 
         readonly NameAndTypeConstantHandle IConstantPool.Get(in NameAndTypeConstant value)
@@ -1200,7 +1204,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.NameAndType);
         }
 
         readonly MethodHandleConstantHandle IConstantPool.Get(in MethodHandleConstant value)
@@ -1219,7 +1223,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.MethodHandle);
         }
 
         readonly MethodTypeConstantHandle IConstantPool.Get(in MethodTypeConstant value)
@@ -1238,7 +1242,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.MethodType);
         }
 
         readonly DynamicConstantHandle IConstantPool.Get(in DynamicConstant value)
@@ -1257,7 +1261,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Dynamic);
         }
 
         readonly InvokeDynamicConstantHandle IConstantPool.Get(in InvokeDynamicConstant value)
@@ -1276,7 +1280,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.InvokeDynamic);
         }
 
         readonly ModuleConstantHandle IConstantPool.Get(in ModuleConstant value)
@@ -1295,7 +1299,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Module);
         }
 
         readonly PackageConstantHandle IConstantPool.Get(in PackageConstant value)
@@ -1314,7 +1318,7 @@ namespace IKVM.ByteCode.Decoding
                 }
             }
 
-            throw new ByteCodeException("Unknown constant for value.");
+            throw ByteCodeErrors.ConstantNotFound(ConstantKind.Package);
         }
 
         #endregion

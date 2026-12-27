@@ -21,9 +21,9 @@ foreach (var i in File.ReadAllLines(Host.ResolvePath(Path.Combine("..", "Attribu
 
         public <#= name #>Attribute As<#= name #>()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.<#= name #>);
             if (<#= name #>Attribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.<#= name #>)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -35,7 +35,11 @@ foreach (var i in File.ReadAllLines(Host.ResolvePath(Path.Combine("..", "Attribu
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            switch (constantView.Get(Name).Value)
+            var name = constantView.Get(Name);
+            if (name.IsNil)
+                throw ByteCodeErrors.InvalidConstantIndex(Name.Slot, ConstantKind.Utf8);
+
+            switch (name.Value)
             {
 <#
 foreach (var i in File.ReadAllLines(Host.ResolvePath(Path.Combine("..", "Attribute.txt"))))
@@ -49,7 +53,7 @@ foreach (var i in File.ReadAllLines(Host.ResolvePath(Path.Combine("..", "Attribu
 }
 #>
                 default:
-                    throw new ByteCodeException("Cannot encode unknown attribute. Attribute layout is unknown.");
+                    throw ByteCodeErrors.UnknownAttribute(name.Value);
             }
         }
 

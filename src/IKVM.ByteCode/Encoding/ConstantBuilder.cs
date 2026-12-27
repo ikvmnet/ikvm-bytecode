@@ -843,10 +843,13 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle AddMethodHandle(MethodHandleKind kind, ConstantKind referenceKind, string? clazz, string? name, string? descriptor)
         {
+            if (kind is < MethodHandleKind.GetField or > MethodHandleKind.InvokeInterface)
+                throw ByteCodeErrors.UnknownMethodHandleKind(kind);
+
             if (referenceKind is ConstantKind.Fieldref)
             {
                 if (kind is not MethodHandleKind.GetField and not MethodHandleKind.GetStatic and not MethodHandleKind.PutField and not MethodHandleKind.PutStatic)
-                    throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference field.");
+                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
 
                 return AddMethodHandle(kind, GetOrAddFieldref(clazz, name, descriptor));
             }
@@ -856,12 +859,12 @@ namespace IKVM.ByteCode.Encoding
                 if (_version.Major >= 52)
                 {
                     if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial)
-                        throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
                 }
                 else
                 {
                     if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial)
-                        throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
                 }
 
                 return AddMethodHandle(kind, GetOrAddMethodref(clazz, name, descriptor));
@@ -870,7 +873,7 @@ namespace IKVM.ByteCode.Encoding
             if (referenceKind is ConstantKind.InterfaceMethodref)
             {
                 if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial and not MethodHandleKind.InvokeInterface)
-                    throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
 
                 return AddMethodHandle(kind, GetOrAddInterfaceMethodref(clazz, name, descriptor));
             }
@@ -901,10 +904,13 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle GetOrAddMethodHandle(MethodHandleKind kind, ConstantKind referenceKind, string? clazz, string? name, string? descriptor)
         {
+            if (kind is < MethodHandleKind.GetField or > MethodHandleKind.InvokeInterface)
+                throw ByteCodeErrors.UnknownMethodHandleKind(kind);
+
             if (referenceKind is ConstantKind.Fieldref)
             {
                 if (kind is not MethodHandleKind.GetField and not MethodHandleKind.GetStatic and not MethodHandleKind.PutField and not MethodHandleKind.PutStatic)
-                    throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference field.");
+                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
 
                 return GetOrAddMethodHandle(kind, GetOrAddFieldref(clazz, name, descriptor));
             }
@@ -914,12 +920,12 @@ namespace IKVM.ByteCode.Encoding
                 if (_version.Major >= 52)
                 {
                     if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial)
-                        throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
                 }
                 else
                 {
                     if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial)
-                        throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
                 }
 
                 return GetOrAddMethodHandle(kind, GetOrAddMethodref(clazz, name, descriptor));
@@ -928,7 +934,7 @@ namespace IKVM.ByteCode.Encoding
             if (referenceKind is ConstantKind.InterfaceMethodref)
             {
                 if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial and not MethodHandleKind.InvokeInterface)
-                    throw new ByteCodeException($"MethodHandle of kind {kind} cannot reference method.");
+                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
 
                 return GetOrAddMethodHandle(kind, GetOrAddInterfaceMethodref(clazz, name, descriptor));
             }

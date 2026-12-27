@@ -190,15 +190,20 @@ namespace IKVM.ByteCode.Tests.Decoding
         [DataRow(new byte[] { 0x00, 0xC4 }, DisplayName = "wide alone")]
         public void ShouldThrowWhenLastInstructionIsIncomplete(byte[] code)
         {
-            FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().WithMessage("End of data reached before completion of instruction.");
+            var e = FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().Which;
+            e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
+            e.Offset.Should().Be(1);
         }
 
         [TestMethod]
-        [DataRow(new byte[] { 0x00, 0xCB }, "OpCode CB at current position 1 is not known.")]
-        [DataRow(new byte[] { 0x00, 0xC4, 0xCB }, "OpCode CB at current position 2 is not known.")]
-        public void ShouldNameUnknownOpCodeAndItsPosition(byte[] code, string message)
+        [DataRow(new byte[] { 0x00, 0xCB })]
+        [DataRow(new byte[] { 0x00, 0xC4, 0xCB })]
+        public void ShouldReportUnknownOpCodeAndOffsetOfInstruction(byte[] code)
         {
-            FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().WithMessage(message);
+            var e = FluentActions.Invoking(() => ReadAll(code)).Should().Throw<InvalidCodeException>().Which;
+            e.ErrorCode.Should().Be(ByteCodeErrorCode.UnknownOpCode);
+            e.OpCode.Should().Be((OpCode)0xCB);
+            e.Offset.Should().Be(1);
         }
 
         static int ReadAll(byte[] code)

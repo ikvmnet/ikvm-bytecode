@@ -13,9 +13,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ConstantValueAttribute AsConstantValue()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ConstantValue);
             if (ConstantValueAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ConstantValue)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -24,9 +24,9 @@ namespace IKVM.ByteCode.Decoding
 
         public CodeAttribute AsCode()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Code);
             if (CodeAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Code)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -35,9 +35,9 @@ namespace IKVM.ByteCode.Decoding
 
         public StackMapTableAttribute AsStackMapTable()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.StackMapTable);
             if (StackMapTableAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.StackMapTable)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -46,9 +46,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ExceptionsAttribute AsExceptions()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Exceptions);
             if (ExceptionsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Exceptions)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -57,9 +57,9 @@ namespace IKVM.ByteCode.Decoding
 
         public InnerClassesAttribute AsInnerClasses()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.InnerClasses);
             if (InnerClassesAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.InnerClasses)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -68,9 +68,9 @@ namespace IKVM.ByteCode.Decoding
 
         public EnclosingMethodAttribute AsEnclosingMethod()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.EnclosingMethod);
             if (EnclosingMethodAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.EnclosingMethod)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -79,9 +79,9 @@ namespace IKVM.ByteCode.Decoding
 
         public SyntheticAttribute AsSynthetic()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Synthetic);
             if (SyntheticAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Synthetic)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -90,9 +90,9 @@ namespace IKVM.ByteCode.Decoding
 
         public SignatureAttribute AsSignature()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Signature);
             if (SignatureAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Signature)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -101,9 +101,9 @@ namespace IKVM.ByteCode.Decoding
 
         public SourceFileAttribute AsSourceFile()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.SourceFile);
             if (SourceFileAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.SourceFile)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -112,9 +112,9 @@ namespace IKVM.ByteCode.Decoding
 
         public SourceDebugExtensionAttribute AsSourceDebugExtension()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.SourceDebugExtension);
             if (SourceDebugExtensionAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.SourceDebugExtension)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -123,9 +123,9 @@ namespace IKVM.ByteCode.Decoding
 
         public LineNumberTableAttribute AsLineNumberTable()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.LineNumberTable);
             if (LineNumberTableAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.LineNumberTable)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -134,9 +134,9 @@ namespace IKVM.ByteCode.Decoding
 
         public LocalVariableTableAttribute AsLocalVariableTable()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTable);
             if (LocalVariableTableAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.LocalVariableTable)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -145,9 +145,9 @@ namespace IKVM.ByteCode.Decoding
 
         public LocalVariableTypeTableAttribute AsLocalVariableTypeTable()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTypeTable);
             if (LocalVariableTypeTableAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.LocalVariableTypeTable)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -156,9 +156,9 @@ namespace IKVM.ByteCode.Decoding
 
         public DeprecatedAttribute AsDeprecated()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Deprecated);
             if (DeprecatedAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Deprecated)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -167,9 +167,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleAnnotationsAttribute AsRuntimeVisibleAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleAnnotations);
             if (RuntimeVisibleAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeVisibleAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -178,9 +178,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleAnnotationsAttribute AsRuntimeInvisibleAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleAnnotations);
             if (RuntimeInvisibleAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeInvisibleAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -189,9 +189,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleParameterAnnotationsAttribute AsRuntimeVisibleParameterAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleParameterAnnotations);
             if (RuntimeVisibleParameterAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeVisibleParameterAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -200,9 +200,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleParameterAnnotationsAttribute AsRuntimeInvisibleParameterAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleParameterAnnotations);
             if (RuntimeInvisibleParameterAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeInvisibleParameterAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -211,9 +211,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleTypeAnnotationsAttribute AsRuntimeVisibleTypeAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleTypeAnnotations);
             if (RuntimeVisibleTypeAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeVisibleTypeAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -222,9 +222,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleTypeAnnotationsAttribute AsRuntimeInvisibleTypeAnnotations()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleTypeAnnotations);
             if (RuntimeInvisibleTypeAnnotationsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.RuntimeInvisibleTypeAnnotations)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -233,9 +233,9 @@ namespace IKVM.ByteCode.Decoding
 
         public AnnotationDefaultAttribute AsAnnotationDefault()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.AnnotationDefault);
             if (AnnotationDefaultAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.AnnotationDefault)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -244,9 +244,9 @@ namespace IKVM.ByteCode.Decoding
 
         public BootstrapMethodsAttribute AsBootstrapMethods()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.BootstrapMethods);
             if (BootstrapMethodsAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.BootstrapMethods)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -255,9 +255,9 @@ namespace IKVM.ByteCode.Decoding
 
         public MethodParametersAttribute AsMethodParameters()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.MethodParameters);
             if (MethodParametersAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.MethodParameters)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -266,9 +266,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleAttribute AsModule()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Module);
             if (ModuleAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Module)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -277,9 +277,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModulePackagesAttribute AsModulePackages()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ModulePackages);
             if (ModulePackagesAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ModulePackages)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -288,9 +288,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleMainClassAttribute AsModuleMainClass()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleMainClass);
             if (ModuleMainClassAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ModuleMainClass)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -299,9 +299,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleTargetAttribute AsModuleTarget()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleTarget);
             if (ModuleTargetAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ModuleTarget)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -310,9 +310,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleHashesAttribute AsModuleHashes()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleHashes);
             if (ModuleHashesAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ModuleHashes)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -321,9 +321,9 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleResolutionAttribute AsModuleResolution()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleResolution);
             if (ModuleResolutionAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.ModuleResolution)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -332,9 +332,9 @@ namespace IKVM.ByteCode.Decoding
 
         public NestHostAttribute AsNestHost()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.NestHost);
             if (NestHostAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.NestHost)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -343,9 +343,9 @@ namespace IKVM.ByteCode.Decoding
 
         public NestMembersAttribute AsNestMembers()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.NestMembers);
             if (NestMembersAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.NestMembers)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -354,9 +354,9 @@ namespace IKVM.ByteCode.Decoding
 
         public RecordAttribute AsRecord()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.Record);
             if (RecordAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.Record)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -365,9 +365,9 @@ namespace IKVM.ByteCode.Decoding
 
         public PermittedSubclassesAttribute AsPermittedSubclasses()
         {
-            var reader = new ClassFormatReader(Data);
+            var reader = new ClassFormatReader(Data, AttributeName.PermittedSubclasses);
             if (PermittedSubclassesAttribute.TryRead(ref reader, out var value) == false)
-                throw new InvalidClassException($"End of data reached casting Attribute to {nameof(AttributeName.PermittedSubclasses)}.");
+                throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
             return value;
         }
@@ -376,7 +376,11 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            switch (constantView.Get(Name).Value)
+            var name = constantView.Get(Name);
+            if (name.IsNil)
+                throw ByteCodeErrors.InvalidConstantIndex(Name.Slot, ConstantKind.Utf8);
+
+            switch (name.Value)
             {
                 case AttributeName.ConstantValue:
                     ((ConstantValueAttribute)this).CopyTo(constantView, constantPool, ref encoder);
@@ -478,7 +482,7 @@ namespace IKVM.ByteCode.Decoding
                     ((PermittedSubclassesAttribute)this).CopyTo(constantView, constantPool, ref encoder);
                     break;
                 default:
-                    throw new ByteCodeException("Cannot encode unknown attribute. Attribute layout is unknown.");
+                    throw ByteCodeErrors.UnknownAttribute(name.Value);
             }
         }
 

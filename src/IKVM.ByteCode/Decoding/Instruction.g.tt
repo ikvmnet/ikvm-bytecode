@@ -50,7 +50,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
 }
 #>
                 default:
-                    throw new InvalidCodeException("Unsupported or unexpected instruction.");
+                    throw ByteCodeErrors.UnexpectedOpCode(opcode, offset);
             }
         }
 
@@ -74,7 +74,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to '<#= name #>'.");
 
             if (<#= name #>Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -115,7 +115,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
 }
 #>
                 default:
-                    throw new InvalidCodeException("Unsupported or unexpected instruction.");
+                    throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
             }
         }
     
@@ -166,11 +166,11 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.<#= name #>)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.<#= name #>, opcode, offset);
 
 <#
     if (Util.HasWide(args))
@@ -216,7 +216,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     {
 #>
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -265,11 +265,11 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.<#= name #>)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.<#= name #>, opcode, offset);
 
 <#
     if (Util.HasWide(args))
@@ -315,7 +315,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     {
 #>
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 <#
         for (int j = 0; j < args.Length; j++)
         {

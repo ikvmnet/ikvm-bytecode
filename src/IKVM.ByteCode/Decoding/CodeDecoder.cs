@@ -101,12 +101,17 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="constantPool">The constant pool to copy constants into.</param>
         /// <param name="builder">The encoder builder.</param>
         /// <exception cref="ArgumentNullException"></exception>
+        /// <exception cref="ByteCodeException"></exception>
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
             if (builder is null)
                 throw new ArgumentNullException(nameof(builder));
+
+            // the code of a method cannot be longer than this (JVMS 4.7.3), but what has been read already is not copied
+            if (Remaining > ushort.MaxValue)
+                throw ByteCodeErrors.InvalidCodeLength(Length);
 
             var offset = builder.Offset;
             foreach (var instruction in this)

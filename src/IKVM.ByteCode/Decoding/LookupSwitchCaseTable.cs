@@ -37,7 +37,7 @@ namespace IKVM.ByteCode.Decoding
                 {
                     var reader = new SequenceReader<byte>(_data.Slice(_index * 8, 8));
                     if (LookupSwitchCase.TryRead(ref reader, out var match) == false)
-                        throw new InvalidCodeException("Unexpected end of memory while reading a LookupSwitchMatch.");
+                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.LookupSwitch);
 
                     return match;
                 }
@@ -70,19 +70,25 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// The most cases that fit in the code of a method. Each is 8 bytes, and there are at least 12 before the first.
+        /// </summary>
+        const int MaxCount = (ushort.MaxValue - 12) / 8;
+
+        /// <summary>
         /// Attepmpts to measure the structure.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
         /// <param name="size">The number of bytes read.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, ref int size)
+        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
             size += 4;
             if (reader.TryReadBigEndian(out int npairs) == false)
                 return false;
 
-            if (npairs < 0 || npairs > 16384)
-                throw new InvalidCodeException("Number of conditions in lookupswitch is out of range.");
+            if (npairs is < 0 or > MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
 
             var pairsSize = npairs * 8;
             size += pairsSize;
@@ -96,17 +102,18 @@ namespace IKVM.ByteCode.Decoding
         /// Attempts to read the structure.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
         /// <param name="matches">The lookup switch case table.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, out LookupSwitchCaseTable matches)
+        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LookupSwitchCaseTable matches)
         {
             matches = default;
 
             if (reader.TryReadBigEndian(out int npairs) == false)
                 return false;
 
-            if (npairs < 0 || npairs > 16384)
-                throw new InvalidCodeException("Number of conditions in lookupswitch is out of range.");
+            if (npairs is < 0 or > MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
 
             var pairsSize = npairs * 8;
             if (reader.TryReadExact(pairsSize, out var items) == false)
@@ -151,7 +158,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new SequenceReader<byte>(_data.Slice(index * 8, 8));
             if (LookupSwitchCase.TryRead(ref reader, out var match) == false)
-                throw new InvalidCodeException("Unexpected end of memory while reading a LookupSwitchMatch.");
+                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.LookupSwitch);
 
             return match;
         }
