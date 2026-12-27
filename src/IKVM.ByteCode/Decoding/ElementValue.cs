@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 
+using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -72,6 +73,20 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         static bool TryMeasureValue(ref ClassFormatReader reader, ElementValueKind kind, ref int size) => kind switch
         {
+            ElementValueKind.Annotation or ElementValueKind.Array => TryMeasureNested(ref reader, kind, ref size),
+            _ => TryMeasureLeaf(ref reader, kind, ref size),
+        };
+
+        /// <summary>
+        /// Attempts to measure the size of an element value which cannot hold others.
+        /// </summary>
+        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="kind">The kind of the element value.</param>
+        /// <param name="size">The number of bytes read.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="InvalidClassException"></exception>
+        static bool TryMeasureLeaf(ref ClassFormatReader reader, ElementValueKind kind, ref int size) => kind switch
+        {
             ElementValueKind.Byte => ConstantElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Char => ConstantElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Double => ConstantElementValue.TryMeasure(ref reader, ref size),
@@ -83,10 +98,61 @@ namespace IKVM.ByteCode.Decoding
             ElementValueKind.String => ConstantElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Enum => EnumElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Class => ClassElementValue.TryMeasure(ref reader, ref size),
-            ElementValueKind.Annotation => AnnotationElementValue.TryMeasure(ref reader, ref size),
-            ElementValueKind.Array => ArrayElementValue.TryMeasure(ref reader, ref size),
             _ => throw ByteCodeErrors.UnknownElementValueTag(reader, (byte)kind),
         };
+
+        /// <summary>
+        /// Attempts to measure the size of an array or annotation, including all of the values nested in it.
+        /// </summary>
+        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from, positioned after the tag.</param>
+        /// <param name="kind">The kind of the element value.</param>
+        /// <param name="size">The number of bytes read.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="InvalidClassException"></exception>
+        internal static bool TryMeasureNested(ref ClassFormatReader reader, ElementValueKind kind, ref int size)
+        {
+            var nesting = new ElementValueNesting(stackalloc ElementValueNesting.Level[ElementValueNesting.MaxDepth]);
+
+            while (true)
+            {
+                if (kind is ElementValueKind.Annotation or ElementValueKind.Array)
+                {
+                    ref var level = ref nesting.Enter(reader, kind);
+
+                    if (kind is ElementValueKind.Annotation)
+                    {
+                        // type of the annotation
+                        size += ClassFormatReader.U2;
+                        if (reader.TryAdvance(ClassFormatReader.U2) == false)
+                            return false;
+                    }
+
+                    size += ClassFormatReader.U2;
+                    if (reader.TryReadU2(out level.Remaining) == false)
+                        return false;
+                }
+                else if (TryMeasureLeaf(ref reader, kind, ref size) == false)
+                {
+                    return false;
+                }
+
+                if (nesting.MoveNext(out bool isNamed) == false)
+                    return true;
+
+                if (isNamed)
+                {
+                    size += ClassFormatReader.U2;
+                    if (reader.TryAdvance(ClassFormatReader.U2) == false)
+                        return false;
+                }
+
+                size += ClassFormatReader.U1;
+                if (reader.TryReadU1(out byte next) == false)
+                    return false;
+
+                kind = (ElementValueKind)next;
+            }
+        }
 
         /// <summary>
         /// Attempts to read the data for the element value.
@@ -103,22 +169,35 @@ namespace IKVM.ByteCode.Decoding
 
             return (ElementValueKind)kind switch
             {
-                ElementValueKind.Byte => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Char => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Double => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Float => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Integer => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Long => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Short => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Boolean => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.String => TryReadConstantData(ref reader, (ElementValueKind)kind, out data),
-                ElementValueKind.Enum => TryReadEnumData(ref reader, out data),
-                ElementValueKind.Class => TryReadClassData(ref reader, out data),
                 ElementValueKind.Annotation => TryReadAnnotationData(ref reader, out data),
                 ElementValueKind.Array => TryReadArrayData(ref reader, out data),
-                _ => throw ByteCodeErrors.UnknownElementValueTag(reader, kind),
+                _ => TryReadLeaf(ref reader, (ElementValueKind)kind, out data),
             };
         }
+
+        /// <summary>
+        /// Attempts to read the data of an element value which cannot hold others.
+        /// </summary>
+        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from, positioned after the tag.</param>
+        /// <param name="kind">The kind of the element value.</param>
+        /// <param name="data">The raw data buffer.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="InvalidClassException"></exception>
+        static bool TryReadLeaf(ref ClassFormatReader reader, ElementValueKind kind, out ElementValue data) => kind switch
+        {
+            ElementValueKind.Byte => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Char => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Double => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Float => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Integer => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Long => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Short => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Boolean => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.String => TryReadConstantData(ref reader, kind, out data),
+            ElementValueKind.Enum => TryReadEnumData(ref reader, out data),
+            ElementValueKind.Class => TryReadClassData(ref reader, out data),
+            _ => throw ByteCodeErrors.UnknownElementValueTag(reader, (byte)kind),
+        };
 
         static bool TryReadConstantData(ref ClassFormatReader reader, ElementValueKind kind, out ElementValue data)
         {
@@ -259,6 +338,22 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
+            if (Kind is ElementValueKind.Annotation or ElementValueKind.Array)
+                CopyNestedTo(constantView, constantPool, encoder.BeginValue());
+            else
+                CopyLeafTo(constantView, constantPool, ref encoder);
+        }
+
+        /// <summary>
+        /// Copies an element value which cannot hold others.
+        /// </summary>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        readonly void CopyLeafTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref ElementValueEncoder encoder)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
             switch (Kind)
             {
                 case ElementValueKind.Byte:
@@ -305,14 +400,67 @@ namespace IKVM.ByteCode.Decoding
                     var _class = AsClass();
                     encoder.Class(constantPool.Get(constantView.Get(_class.Class)));
                     break;
-                case ElementValueKind.Annotation:
-                    var _annotation = AsAnnotation();
-                    encoder.Annotation(e => _annotation.Annotation.CopyTo(constantView, constantPool, ref e));
-                    break;
-                case ElementValueKind.Array:
-                    var _array = AsArray();
-                    encoder.Array(e => _array.CopyTo(constantView, constantPool, ref e));
-                    break;
+            }
+        }
+
+        /// <summary>
+        /// Copies an array or annotation, including all of the values nested in it.
+        /// </summary>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="builder">The builder to write to.</param>
+        readonly void CopyNestedTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, BlobBuilder builder)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            var nesting = new ElementValueNesting(stackalloc ElementValueNesting.Level[ElementValueNesting.MaxDepth]);
+            var reader = new ClassFormatReader(Data);
+            var kind = Kind;
+
+            // copies the name of an element, or the type of an annotation
+            void CopyUtf8(ref ClassFormatReader reader)
+            {
+                if (reader.TryReadU2(out ushort index) == false)
+                    throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
+
+                var handle = constantPool.Get(constantView.Get(new Utf8ConstantHandle(index)));
+                new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2).GetBytes()).WriteU2(handle.Slot);
+            }
+
+            while (true)
+            {
+                if (kind is ElementValueKind.Annotation or ElementValueKind.Array)
+                {
+                    ref var level = ref nesting.Enter(reader, kind);
+                    new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U1).GetBytes()).WriteU1((byte)kind);
+
+                    if (kind is ElementValueKind.Annotation)
+                        CopyUtf8(ref reader);
+
+                    if (reader.TryReadU2(out level.Remaining) == false)
+                        throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
+
+                    new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2).GetBytes()).WriteU2(level.Remaining);
+                }
+                else
+                {
+                    if (TryReadLeaf(ref reader, kind, out var value) == false)
+                        throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
+
+                    var encoder = new ElementValueEncoder(builder);
+                    value.CopyLeafTo(constantView, constantPool, ref encoder);
+                }
+
+                if (nesting.MoveNext(out bool isNamed) == false)
+                    return;
+
+                if (isNamed)
+                    CopyUtf8(ref reader);
+
+                if (reader.TryReadU1(out byte next) == false)
+                    throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
+
+                kind = (ElementValueKind)next;
             }
         }
 
@@ -369,12 +517,16 @@ namespace IKVM.ByteCode.Decoding
                     encoder.Class((_class.Class));
                     break;
                 case ElementValueKind.Annotation:
-                    var _annotation = AsAnnotation();
-                    encoder.Annotation(e => _annotation.Annotation.WriteTo(ref e));
-                    break;
                 case ElementValueKind.Array:
-                    var _array = AsArray();
-                    encoder.Array(e => _array.WriteTo(ref e));
+                    // the constants keep their index, and so does everything nested in the value, so the data stays the same
+                    var reader = new ClassFormatReader(Data);
+                    int size = 0;
+                    if (TryMeasureNested(ref reader, Kind, ref size) == false)
+                        throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
+
+                    var builder = encoder.BeginValue();
+                    builder.WriteBytes((byte)Kind, 1);
+                    builder.WriteBytes(Data.Slice(0, size));
                     break;
             }
         }

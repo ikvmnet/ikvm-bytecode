@@ -19,6 +19,7 @@ namespace IKVM.ByteCode.Decoding
         SequenceReader<byte> _reader;
         readonly ByteCodeOffsetOrigin _origin;
         readonly string? _attributeName;
+        readonly byte _nesting;
 
         /// <summary>
         /// Initializes a new instance.
@@ -55,10 +56,17 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="sequence">The buffer sequence containing the content of the attribute.</param>
         /// <param name="attributeName">The name of the attribute, which is reported by errors.</param>
-        internal ClassFormatReader(ReadOnlySequence<byte> sequence, string attributeName) :
+        /// <param name="nesting">The number of attributes that the attribute is nested in.</param>
+        /// <exception cref="InvalidClassException"></exception>
+        internal ClassFormatReader(ReadOnlySequence<byte> sequence, string attributeName, byte nesting) :
             this(sequence, ByteCodeOffsetOrigin.Attribute)
         {
+            if (nesting > Attribute.MaxNesting)
+                throw ByteCodeErrors.AttributeNestingTooDeep(attributeName);
+
+            // what is in the attribute is nested in it as well
             _attributeName = attributeName;
+            _nesting = (byte)(nesting + 1);
         }
 
         /// <summary>
@@ -70,6 +78,11 @@ namespace IKVM.ByteCode.Decoding
         /// Gets the name of the attribute being read, if the reader was created for one.
         /// </summary>
         internal readonly string? AttributeName => _attributeName;
+
+        /// <summary>
+        /// Gets the number of attributes that the data in the reader is nested in, as far as that is known.
+        /// </summary>
+        internal readonly byte Nesting => _nesting;
 
         /// <summary>
         /// Gets the count of bytes in the reader.

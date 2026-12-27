@@ -286,6 +286,20 @@ namespace IKVM.ByteCode
         }
 
         /// <summary>
+        /// An attribute is nested in too many others.
+        /// </summary>
+        /// <param name="attributeName">The name of the attribute.</param>
+        public static InvalidClassException AttributeNestingTooDeep(string attributeName)
+        {
+            return new InvalidClassException(ByteCodeErrorCode.NestingTooDeep, $"Attribute is nested in more than {Attribute.MaxNesting} others.")
+            {
+                AttributeName = attributeName,
+                Offset = 0,
+                OffsetOrigin = ByteCodeOffsetOrigin.Attribute,
+            };
+        }
+
+        /// <summary>
         /// An element value has a tag that is not defined.
         /// </summary>
         /// <param name="reader">The reader, positioned after the tag.</param>
@@ -293,6 +307,20 @@ namespace IKVM.ByteCode
         public static InvalidClassException UnknownElementValueTag(in ClassFormatReader reader, byte tag)
         {
             return UnknownTag(ByteCodeErrorCode.UnknownElementValueTag, $"Unknown element value tag 0x{tag:X2}.", reader, tag);
+        }
+
+        /// <summary>
+        /// An array or annotation is nested in too many others.
+        /// </summary>
+        /// <param name="reader">The reader, positioned after the tag of the array or annotation.</param>
+        public static InvalidClassException ElementValueNestingTooDeep(in ClassFormatReader reader)
+        {
+            return new InvalidClassException(ByteCodeErrorCode.NestingTooDeep, $"Element values are nested more than {ElementValueNesting.MaxDepth} levels deep.")
+            {
+                AttributeName = reader.AttributeName,
+                Offset = reader.Consumed - ClassFormatReader.U1,
+                OffsetOrigin = reader.Origin,
+            };
         }
 
         /// <summary>

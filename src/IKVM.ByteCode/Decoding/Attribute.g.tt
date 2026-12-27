@@ -21,7 +21,7 @@ foreach (var i in File.ReadAllLines(Host.ResolvePath(Path.Combine("..", "Attribu
 
         public <#= name #>Attribute As<#= name #>()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.<#= name #>);
+            var reader = new ClassFormatReader(Data, AttributeName.<#= name #>, _nesting);
             if (<#= name #>Attribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 

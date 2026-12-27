@@ -19,10 +19,7 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         public static bool TryMeasure(ref ClassFormatReader reader, ref int size)
         {
-            if (Annotation.TryMeasure(ref reader, ref size) == false)
-                return false;
-
-            return true;
+            return ElementValue.TryMeasureNested(ref reader, ElementValueKind.Annotation, ref size);
         }
 
         /// <summary>
