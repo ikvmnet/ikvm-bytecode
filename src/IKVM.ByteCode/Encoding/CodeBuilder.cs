@@ -271,7 +271,7 @@ namespace IKVM.ByteCode.Encoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void WriteSByte(sbyte value)
         {
-            _builder.WriteBytes((byte)value, 1);
+            WriteByte((byte)value);
         }
 
         /// <summary>
