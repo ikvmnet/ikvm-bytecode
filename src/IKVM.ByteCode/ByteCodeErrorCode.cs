@@ -56,8 +56,8 @@
         NilConstantReference = 203,
 
         /// <summary>
-        /// A method handle refers to a kind of constant that is not permitted for the kind of method handle. See
-        /// JVMS §4.4.8.
+        /// A method handle refers to a kind of constant that is not permitted for the kind of method handle, or not in
+        /// the version of the class file. See JVMS §4.4.8.
         /// </summary>
         InvalidMethodHandleReference = 204,
 

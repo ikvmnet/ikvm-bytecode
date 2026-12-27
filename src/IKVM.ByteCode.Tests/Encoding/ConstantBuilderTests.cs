@@ -247,6 +247,71 @@ namespace IKVM.ByteCode.Tests.Encoding
             lv.Should().Be(l);
         }
 
+        [TestMethod]
+        [DataRow((ushort)51)]
+        [DataRow((ushort)52)]
+        public void ShouldOnlyEncodeMethodHandleWithPermittedReference(ushort majorVersion)
+        {
+            // JVMS 4.4.8
+            bool IsPermitted(MethodHandleKind kind, ConstantKind referenceKind) => kind switch
+            {
+                MethodHandleKind.GetField or MethodHandleKind.GetStatic or MethodHandleKind.PutField or MethodHandleKind.PutStatic => referenceKind == ConstantKind.Fieldref,
+                MethodHandleKind.InvokeVirtual or MethodHandleKind.NewInvokeSpecial => referenceKind == ConstantKind.Methodref,
+                MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial => referenceKind == ConstantKind.Methodref || (referenceKind == ConstantKind.InterfaceMethodref && majorVersion >= 52),
+                MethodHandleKind.InvokeInterface => referenceKind == ConstantKind.InterfaceMethodref,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+            };
+
+            static RefConstantHandle AddReference(ConstantBuilder builder, ConstantKind kind) => kind switch
+            {
+                ConstantKind.Fieldref => builder.GetOrAddFieldref("A", "m", "()V"),
+                ConstantKind.Methodref => builder.GetOrAddMethodref("A", "m", "()V"),
+                _ => builder.GetOrAddInterfaceMethodref("A", "m", "()V"),
+            };
+
+            foreach (MethodHandleKind kind in Enum.GetValues(typeof(MethodHandleKind)))
+            {
+                foreach (var referenceKind in new[] { ConstantKind.Fieldref, ConstantKind.Methodref, ConstantKind.InterfaceMethodref })
+                {
+                    void Check(Func<ConstantBuilder, MethodHandleConstantHandle> add, bool withReference)
+                    {
+                        var version = new ClassFormatVersion(majorVersion, 0);
+                        var builder = new ConstantBuilder(version);
+                        if (withReference)
+                            AddReference(builder, referenceKind);
+
+                        if (IsPermitted(kind, referenceKind) == false)
+                        {
+                            var count = builder.Count;
+                            FluentActions.Invoking(() => add(builder)).Should().ThrowExactly<ByteCodeException>($"{kind} cannot refer to {referenceKind} in version {version}").Which.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidMethodHandleReference);
+                            builder.Count.Should().Be(count);
+                            return;
+                        }
+
+                        var handle = add(builder);
+                        var blob = new BlobBuilder();
+                        builder.Serialize(blob);
+                        var reader = new ClassFormatReader(blob.ToArray());
+                        ConstantTable.TryRead(version, ref reader, out var constants).Should().BeTrue();
+                        constants.Get(handle).Should().Be(new MethodHandleConstant(kind, referenceKind, "A", "m", "()V"));
+                    }
+
+                    Check(i => i.AddMethodHandle(kind, referenceKind, "A", "m", "()V"), false);
+                    Check(i => i.GetOrAddMethodHandle(kind, referenceKind, "A", "m", "()V"), false);
+                    Check(i => i.AddMethodHandle(kind, AddReference(i, referenceKind)), true);
+                    Check(i => i.GetOrAddMethodHandle(kind, AddReference(i, referenceKind)), true);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void CanEncodeMethodHandleWithReferenceOfUnknownKind()
+        {
+            // cannot be checked, since the handle does not say what it refers to
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            builder.AddMethodHandle(MethodHandleKind.InvokeVirtual, new RefConstantHandle(ConstantKind.Unknown, 9)).Slot.Should().Be(1);
+        }
+
     }
 
 }

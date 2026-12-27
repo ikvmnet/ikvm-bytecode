@@ -919,6 +919,8 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         [DataRow(MethodHandleKind.GetField, ConstantKind.Methodref, ConstantKind.Fieldref)]
         [DataRow(MethodHandleKind.GetField, ConstantKind.InterfaceMethodref, ConstantKind.Fieldref)]
+        [DataRow(MethodHandleKind.InvokeVirtual, ConstantKind.InterfaceMethodref, ConstantKind.Methodref)]
+        [DataRow(MethodHandleKind.NewInvokeSpecial, ConstantKind.InterfaceMethodref, ConstantKind.Methodref)]
         [DataRow(MethodHandleKind.InvokeStatic, ConstantKind.Fieldref, null)]
         [DataRow(MethodHandleKind.InvokeInterface, ConstantKind.Fieldref, ConstantKind.InterfaceMethodref)]
         [DataRow(MethodHandleKind.InvokeInterface, ConstantKind.Methodref, ConstantKind.InterfaceMethodref)]
@@ -932,11 +934,23 @@ namespace IKVM.ByteCode.Tests
                 {
                     var e = Catch<ByteCodeException>(add);
                     e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidMethodHandleReference);
-                    e.ExpectedConstantKind.Should().Be(expected);
+                    e.ExpectedConstantKind.Should().Be(version.Major < 52 ? expected ?? ConstantKind.Methodref : expected);
                     e.ActualConstantKind.Should().Be(actual);
                     e.Message.Should().Be($"Method handle of kind {kind} cannot refer to constant of kind {actual}. (InvalidMethodHandleReference)");
                 }
             }
+        }
+
+        [TestMethod]
+        [DataRow(MethodHandleKind.InvokeStatic)]
+        [DataRow(MethodHandleKind.InvokeSpecial)]
+        public void ShouldReportMethodHandleReferenceThatRequiresLaterVersionOnEncode(MethodHandleKind kind)
+        {
+            var e = Catch<ByteCodeException>(() => new ConstantBuilder(new ClassFormatVersion(51, 0)).AddMethodHandle(kind, ConstantKind.InterfaceMethodref, "A", "m", "()V"));
+            e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidMethodHandleReference);
+            e.ExpectedConstantKind.Should().Be(ConstantKind.Methodref);
+            e.ActualConstantKind.Should().Be(ConstantKind.InterfaceMethodref);
+            e.Message.Should().Be($"Method handle of kind {kind} cannot refer to constant of kind InterfaceMethodref before class version 52. (InvalidMethodHandleReference)");
         }
 
         [TestMethod]
