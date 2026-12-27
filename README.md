@@ -28,7 +28,7 @@ foreach (var method in clazz.Methods)
 
 Constant pool entries are not resolved automatically. Obtain a `*ConstantHandle` from any data structure, then look it up via `ClassFile.Constants`.
 
-Each decoding structure supports `CopyTo` (re-emits to an encoder with constant remapping via `IConstantHandleMap`) and `WriteTo` (raw emit, assuming constants are already present in the target).
+Most decoding structures support `CopyTo`, which re-emits them to an encoder. It resolves constants through an `IConstantView`, such as `ClassFile.Constants`, and gets the handles to write from an `IConstantPool`, such as a `ConstantBuilder`. Attributes and annotations also support `WriteTo` (raw emit, assuming constants are already present in the target).
 
 ### Copying code
 
@@ -122,4 +122,4 @@ builder.Serialize(blob);
 File.WriteAllBytes("MyClass.class", blob.ToArray());
 ```
 
-For lower-level encoding, individual encoder structures (e.g. `MethodEncoder`, `AttributeTableEncoder`) can be used directly, passed by `ref` between methods.
+For lower-level encoding, individual encoder structures (e.g. `AttributeTableEncoder`, `StackMapTableEncoder`) can be used directly, passed by `ref` between methods.
