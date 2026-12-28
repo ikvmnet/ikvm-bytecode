@@ -15,7 +15,7 @@
         /// </summary>
         /// <param name="magic"></param>
         internal InvalidClassMagicException(uint magic) :
-            base($"Invalid class magic value {magic}.")
+            base(ByteCodeErrorCode.BadMagic, $"Expected class magic value 0x{Decoding.ClassFile.MAGIC:X8} but found 0x{magic:X8}.")
         {
             this.magic = magic;
         }

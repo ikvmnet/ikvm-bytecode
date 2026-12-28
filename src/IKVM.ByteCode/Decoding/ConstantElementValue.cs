@@ -1,3 +1,4 @@
+using System;
 using System.Buffers;
 
 namespace IKVM.ByteCode.Decoding
@@ -64,7 +65,7 @@ namespace IKVM.ByteCode.Decoding
                 ElementValueKind.Short => ConstantKind.Integer,
                 ElementValueKind.Boolean => ConstantKind.Integer,
                 ElementValueKind.String => ConstantKind.Utf8,
-                _ => throw new ByteCodeException("Invalid attempt to read non-constant element value kind as constant."),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Element value kind is not a constant."),
             };
 
             value = new ConstantElementValue(kind, new ConstantHandle(constantKind, valueIndex));

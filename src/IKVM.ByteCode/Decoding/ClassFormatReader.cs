@@ -17,6 +17,8 @@ namespace IKVM.ByteCode.Decoding
         public const int U4 = 4;
 
         SequenceReader<byte> _reader;
+        readonly ByteCodeOffsetOrigin _origin;
+        readonly string? _attributeName;
 
         /// <summary>
         /// Initializes a new instance.
@@ -36,6 +38,38 @@ namespace IKVM.ByteCode.Decoding
         {
             _reader = new SequenceReader<byte>(sequence);
         }
+
+        /// <summary>
+        /// Initializes a new instance.
+        /// </summary>
+        /// <param name="sequence">The buffer sequence containing class file data.</param>
+        /// <param name="origin">What the start of the sequence represents, which is reported by errors.</param>
+        internal ClassFormatReader(ReadOnlySequence<byte> sequence, ByteCodeOffsetOrigin origin) :
+            this(sequence)
+        {
+            _origin = origin;
+        }
+
+        /// <summary>
+        /// Initializes a new instance that reads the content of an attribute.
+        /// </summary>
+        /// <param name="sequence">The buffer sequence containing the content of the attribute.</param>
+        /// <param name="attributeName">The name of the attribute, which is reported by errors.</param>
+        internal ClassFormatReader(ReadOnlySequence<byte> sequence, string attributeName) :
+            this(sequence, ByteCodeOffsetOrigin.Attribute)
+        {
+            _attributeName = attributeName;
+        }
+
+        /// <summary>
+        /// Gets what the start of the data in the reader represents.
+        /// </summary>
+        internal readonly ByteCodeOffsetOrigin Origin => _origin;
+
+        /// <summary>
+        /// Gets the name of the attribute being read, if the reader was created for one.
+        /// </summary>
+        internal readonly string? AttributeName => _attributeName;
 
         /// <summary>
         /// Gets the count of bytes in the reader.

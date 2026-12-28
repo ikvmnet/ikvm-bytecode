@@ -427,7 +427,7 @@ namespace IKVM.ByteCode.Decoding
                 case OpCode.JsrW:
                     return JsrWInstruction.TryMeasure(ref reader, offset, ref size);
                 default:
-                    throw new InvalidCodeException("Unsupported or unexpected instruction.");
+                    throw ByteCodeErrors.UnexpectedOpCode(opcode, offset);
             }
         }
 
@@ -441,7 +441,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Nop'.");
 
             if (NopInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -456,7 +456,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'AconstNull'.");
 
             if (AconstNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -471,7 +471,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IconstM1'.");
 
             if (IconstM1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -486,7 +486,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst0'.");
 
             if (Iconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -501,7 +501,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst1'.");
 
             if (Iconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -516,7 +516,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst2'.");
 
             if (Iconst2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -531,7 +531,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst3'.");
 
             if (Iconst3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -546,7 +546,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst4'.");
 
             if (Iconst4Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -561,7 +561,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst5'.");
 
             if (Iconst5Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -576,7 +576,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lconst0'.");
 
             if (Lconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -591,7 +591,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lconst1'.");
 
             if (Lconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -606,7 +606,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst0'.");
 
             if (Fconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -621,7 +621,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst1'.");
 
             if (Fconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -636,7 +636,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst2'.");
 
             if (Fconst2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -651,7 +651,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dconst0'.");
 
             if (Dconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -666,7 +666,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dconst1'.");
 
             if (Dconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -681,7 +681,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Bipush'.");
 
             if (BipushInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -696,7 +696,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Sipush'.");
 
             if (SipushInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -711,7 +711,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldc'.");
 
             if (LdcInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -726,7 +726,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'LdcW'.");
 
             if (LdcWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -741,7 +741,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldc2W'.");
 
             if (Ldc2WInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -756,7 +756,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload'.");
 
             if (IloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -771,7 +771,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload'.");
 
             if (LloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -786,7 +786,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload'.");
 
             if (FloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -801,7 +801,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload'.");
 
             if (DloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -816,7 +816,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload'.");
 
             if (AloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -831,7 +831,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload0'.");
 
             if (Iload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -846,7 +846,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload1'.");
 
             if (Iload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -861,7 +861,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload2'.");
 
             if (Iload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -876,7 +876,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload3'.");
 
             if (Iload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -891,7 +891,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload0'.");
 
             if (Lload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -906,7 +906,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload1'.");
 
             if (Lload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -921,7 +921,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload2'.");
 
             if (Lload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -936,7 +936,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload3'.");
 
             if (Lload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -951,7 +951,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload0'.");
 
             if (Fload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -966,7 +966,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload1'.");
 
             if (Fload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -981,7 +981,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload2'.");
 
             if (Fload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -996,7 +996,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload3'.");
 
             if (Fload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1011,7 +1011,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload0'.");
 
             if (Dload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1026,7 +1026,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload1'.");
 
             if (Dload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1041,7 +1041,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload2'.");
 
             if (Dload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1056,7 +1056,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload3'.");
 
             if (Dload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1071,7 +1071,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload0'.");
 
             if (Aload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1086,7 +1086,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload1'.");
 
             if (Aload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1101,7 +1101,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload2'.");
 
             if (Aload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1116,7 +1116,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload3'.");
 
             if (Aload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1131,7 +1131,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iaload'.");
 
             if (IaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1146,7 +1146,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Laload'.");
 
             if (LaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1161,7 +1161,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Faload'.");
 
             if (FaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1176,7 +1176,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Daload'.");
 
             if (DaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1191,7 +1191,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aaload'.");
 
             if (AaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1206,7 +1206,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Baload'.");
 
             if (BaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1221,7 +1221,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Caload'.");
 
             if (CaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1236,7 +1236,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Saload'.");
 
             if (SaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1251,7 +1251,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore'.");
 
             if (IstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1266,7 +1266,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore'.");
 
             if (LstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1281,7 +1281,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore'.");
 
             if (FstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1296,7 +1296,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore'.");
 
             if (DstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1311,7 +1311,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore'.");
 
             if (AstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1326,7 +1326,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore0'.");
 
             if (Istore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1341,7 +1341,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore1'.");
 
             if (Istore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1356,7 +1356,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore2'.");
 
             if (Istore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1371,7 +1371,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore3'.");
 
             if (Istore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1386,7 +1386,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore0'.");
 
             if (Lstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1401,7 +1401,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore1'.");
 
             if (Lstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1416,7 +1416,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore2'.");
 
             if (Lstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1431,7 +1431,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore3'.");
 
             if (Lstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1446,7 +1446,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore0'.");
 
             if (Fstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1461,7 +1461,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore1'.");
 
             if (Fstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1476,7 +1476,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore2'.");
 
             if (Fstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1491,7 +1491,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore3'.");
 
             if (Fstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1506,7 +1506,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore0'.");
 
             if (Dstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1521,7 +1521,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore1'.");
 
             if (Dstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1536,7 +1536,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore2'.");
 
             if (Dstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1551,7 +1551,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore3'.");
 
             if (Dstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1566,7 +1566,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore0'.");
 
             if (Astore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1581,7 +1581,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore1'.");
 
             if (Astore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1596,7 +1596,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore2'.");
 
             if (Astore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1611,7 +1611,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore3'.");
 
             if (Astore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1626,7 +1626,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iastore'.");
 
             if (IastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1641,7 +1641,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lastore'.");
 
             if (LastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1656,7 +1656,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fastore'.");
 
             if (FastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1671,7 +1671,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dastore'.");
 
             if (DastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1686,7 +1686,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aastore'.");
 
             if (AastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1701,7 +1701,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Bastore'.");
 
             if (BastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1716,7 +1716,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Castore'.");
 
             if (CastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1731,7 +1731,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Sastore'.");
 
             if (SastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1746,7 +1746,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Pop'.");
 
             if (PopInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1761,7 +1761,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Pop2'.");
 
             if (Pop2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1776,7 +1776,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup'.");
 
             if (DupInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1791,7 +1791,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'DupX1'.");
 
             if (DupX1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1806,7 +1806,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'DupX2'.");
 
             if (DupX2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1821,7 +1821,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2'.");
 
             if (Dup2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1836,7 +1836,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2X1'.");
 
             if (Dup2X1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1851,7 +1851,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2X2'.");
 
             if (Dup2X2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1866,7 +1866,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Swap'.");
 
             if (SwapInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1881,7 +1881,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iadd'.");
 
             if (IaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1896,7 +1896,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ladd'.");
 
             if (LaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1911,7 +1911,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fadd'.");
 
             if (FaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1926,7 +1926,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dadd'.");
 
             if (DaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1941,7 +1941,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Isub'.");
 
             if (IsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1956,7 +1956,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lsub'.");
 
             if (LsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1971,7 +1971,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fsub'.");
 
             if (FsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -1986,7 +1986,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dsub'.");
 
             if (DsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2001,7 +2001,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Imul'.");
 
             if (ImulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2016,7 +2016,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lmul'.");
 
             if (LmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2031,7 +2031,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fmul'.");
 
             if (FmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2046,7 +2046,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dmul'.");
 
             if (DmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2061,7 +2061,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Idiv'.");
 
             if (IdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2076,7 +2076,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldiv'.");
 
             if (LdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2091,7 +2091,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fdiv'.");
 
             if (FdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2106,7 +2106,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ddiv'.");
 
             if (DdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2121,7 +2121,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Irem'.");
 
             if (IremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2136,7 +2136,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lrem'.");
 
             if (LremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2151,7 +2151,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Frem'.");
 
             if (FremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2166,7 +2166,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Drem'.");
 
             if (DremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2181,7 +2181,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ineg'.");
 
             if (InegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2196,7 +2196,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lneg'.");
 
             if (LnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2211,7 +2211,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fneg'.");
 
             if (FnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2226,7 +2226,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dneg'.");
 
             if (DnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2241,7 +2241,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ishl'.");
 
             if (IshlInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2256,7 +2256,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lshl'.");
 
             if (LshlInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2271,7 +2271,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ishr'.");
 
             if (IshrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2286,7 +2286,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lshr'.");
 
             if (LshrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2301,7 +2301,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iushr'.");
 
             if (IushrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2316,7 +2316,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lushr'.");
 
             if (LushrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2331,7 +2331,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iand'.");
 
             if (IandInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2346,7 +2346,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Land'.");
 
             if (LandInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2361,7 +2361,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ior'.");
 
             if (IorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2376,7 +2376,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lor'.");
 
             if (LorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2391,7 +2391,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ixor'.");
 
             if (IxorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2406,7 +2406,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lxor'.");
 
             if (LxorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2421,7 +2421,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iinc'.");
 
             if (IincInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2436,7 +2436,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2l'.");
 
             if (I2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2451,7 +2451,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2f'.");
 
             if (I2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2466,7 +2466,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2d'.");
 
             if (I2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2481,7 +2481,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2i'.");
 
             if (L2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2496,7 +2496,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2f'.");
 
             if (L2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2511,7 +2511,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2d'.");
 
             if (L2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2526,7 +2526,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2i'.");
 
             if (F2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2541,7 +2541,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2l'.");
 
             if (F2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2556,7 +2556,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2d'.");
 
             if (F2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2571,7 +2571,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2i'.");
 
             if (D2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2586,7 +2586,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2l'.");
 
             if (D2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2601,7 +2601,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2f'.");
 
             if (D2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2616,7 +2616,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2b'.");
 
             if (I2bInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2631,7 +2631,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2c'.");
 
             if (I2cInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2646,7 +2646,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2s'.");
 
             if (I2sInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2661,7 +2661,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lcmp'.");
 
             if (LcmpInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2676,7 +2676,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fcmpl'.");
 
             if (FcmplInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2691,7 +2691,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fcmpg'.");
 
             if (FcmpgInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2706,7 +2706,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dcmpl'.");
 
             if (DcmplInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2721,7 +2721,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dcmpg'.");
 
             if (DcmpgInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2736,7 +2736,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifeq'.");
 
             if (IfeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2751,7 +2751,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifne'.");
 
             if (IfneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2766,7 +2766,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iflt'.");
 
             if (IfltInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2781,7 +2781,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifge'.");
 
             if (IfgeInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2796,7 +2796,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifgt'.");
 
             if (IfgtInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2811,7 +2811,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifle'.");
 
             if (IfleInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2826,7 +2826,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpeq'.");
 
             if (IfIcmpeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2841,7 +2841,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpne'.");
 
             if (IfIcmpneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2856,7 +2856,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmplt'.");
 
             if (IfIcmpltInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2871,7 +2871,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpge'.");
 
             if (IfIcmpgeInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2886,7 +2886,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpgt'.");
 
             if (IfIcmpgtInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2901,7 +2901,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmple'.");
 
             if (IfIcmpleInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2916,7 +2916,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfAcmpeq'.");
 
             if (IfAcmpeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2931,7 +2931,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfAcmpne'.");
 
             if (IfAcmpneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2946,7 +2946,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Goto'.");
 
             if (GotoInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2961,7 +2961,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Jsr'.");
 
             if (JsrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2976,7 +2976,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ret'.");
 
             if (RetInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -2991,7 +2991,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'TableSwitch'.");
 
             if (TableSwitchInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3006,7 +3006,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'LookupSwitch'.");
 
             if (LookupSwitchInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3021,7 +3021,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ireturn'.");
 
             if (IreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3036,7 +3036,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lreturn'.");
 
             if (LreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3051,7 +3051,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Freturn'.");
 
             if (FreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3066,7 +3066,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dreturn'.");
 
             if (DreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3081,7 +3081,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Areturn'.");
 
             if (AreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3096,7 +3096,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Return'.");
 
             if (ReturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3111,7 +3111,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GetStatic'.");
 
             if (GetStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3126,7 +3126,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'PutStatic'.");
 
             if (PutStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3141,7 +3141,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GetField'.");
 
             if (GetFieldInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3156,7 +3156,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'PutField'.");
 
             if (PutFieldInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3171,7 +3171,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeVirtual'.");
 
             if (InvokeVirtualInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3186,7 +3186,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeSpecial'.");
 
             if (InvokeSpecialInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3201,7 +3201,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeStatic'.");
 
             if (InvokeStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3216,7 +3216,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeInterface'.");
 
             if (InvokeInterfaceInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3231,7 +3231,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeDynamic'.");
 
             if (InvokeDynamicInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3246,7 +3246,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'New'.");
 
             if (NewInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3261,7 +3261,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Newarray'.");
 
             if (NewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3276,7 +3276,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Anewarray'.");
 
             if (AnewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3291,7 +3291,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Arraylength'.");
 
             if (ArraylengthInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3306,7 +3306,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Athrow'.");
 
             if (AthrowInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3321,7 +3321,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Checkcast'.");
 
             if (CheckcastInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3336,7 +3336,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InstanceOf'.");
 
             if (InstanceOfInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3351,7 +3351,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'MonitorEnter'.");
 
             if (MonitorEnterInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3366,7 +3366,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'MonitorExit'.");
 
             if (MonitorExitInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3381,7 +3381,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Multianewarray'.");
 
             if (MultianewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3396,7 +3396,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfNull'.");
 
             if (IfNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3411,7 +3411,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfNonNull'.");
 
             if (IfNonNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3426,7 +3426,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GotoW'.");
 
             if (GotoWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -3441,7 +3441,7 @@ namespace IKVM.ByteCode.Decoding
                 throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'JsrW'.");
 
             if (JsrWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw new InvalidCodeException("Unexpected end of data trying to read instruction.");
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
 
             return instruction;
         }
@@ -4066,7 +4066,7 @@ namespace IKVM.ByteCode.Decoding
                     ((JsrWInstruction)this).CopyTo(constantView, constantPool, builder, offset);
                     break;
                 default:
-                    throw new InvalidCodeException("Unsupported or unexpected instruction.");
+                    throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
             }
         }
     
@@ -4095,14 +4095,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Nop)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Nop, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4136,14 +4136,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Nop)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Nop, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new NopInstruction(offset);
 
@@ -4193,14 +4193,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.AconstNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.AconstNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4234,14 +4234,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.AconstNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.AconstNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new AconstNullInstruction(offset);
 
@@ -4291,14 +4291,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IconstM1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IconstM1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4332,14 +4332,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IconstM1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IconstM1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IconstM1Instruction(offset);
 
@@ -4389,14 +4389,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4430,14 +4430,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst0Instruction(offset);
 
@@ -4487,14 +4487,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4528,14 +4528,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst1Instruction(offset);
 
@@ -4585,14 +4585,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4626,14 +4626,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst2Instruction(offset);
 
@@ -4683,14 +4683,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4724,14 +4724,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst3Instruction(offset);
 
@@ -4781,14 +4781,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst4)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst4, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4822,14 +4822,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst4)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst4, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst4Instruction(offset);
 
@@ -4879,14 +4879,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst5)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst5, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -4920,14 +4920,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iconst5)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst5, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iconst5Instruction(offset);
 
@@ -4977,14 +4977,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5018,14 +5018,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lconst0Instruction(offset);
 
@@ -5075,14 +5075,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5116,14 +5116,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lconst1Instruction(offset);
 
@@ -5173,14 +5173,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5214,14 +5214,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fconst0Instruction(offset);
 
@@ -5271,14 +5271,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5312,14 +5312,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fconst1Instruction(offset);
 
@@ -5369,14 +5369,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5410,14 +5410,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fconst2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fconst2Instruction(offset);
 
@@ -5467,14 +5467,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5508,14 +5508,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dconst0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dconst0Instruction(offset);
 
@@ -5565,14 +5565,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5606,14 +5606,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dconst1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dconst1Instruction(offset);
 
@@ -5664,14 +5664,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Bipush)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bipush, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5709,14 +5709,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Bipush)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bipush, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Value
             if (Instruction.TryReadS1(ref reader, out var value) == false)
@@ -5777,14 +5777,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Sipush)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sipush, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5822,14 +5822,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Sipush)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sipush, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Value
             if (Instruction.TryReadS2(ref reader, out var value) == false)
@@ -5890,14 +5890,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldc)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -5935,14 +5935,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldc)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Constant
             if (Instruction.TryReadC1(ref reader, out var constant) == false)
@@ -6003,14 +6003,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.LdcW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LdcW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -6048,14 +6048,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.LdcW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LdcW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Constant
             if (Instruction.TryReadC2(ref reader, out var constant) == false)
@@ -6116,14 +6116,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldc2W)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc2W, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -6161,14 +6161,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldc2W)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc2W, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Constant
             if (Instruction.TryReadC2(ref reader, out var constant) == false)
@@ -6229,11 +6229,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload, opcode, offset);
 
             if (wide)
             {
@@ -6283,11 +6283,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload, opcode, offset);
 
             if (wide)
             {
@@ -6375,11 +6375,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload, opcode, offset);
 
             if (wide)
             {
@@ -6429,11 +6429,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload, opcode, offset);
 
             if (wide)
             {
@@ -6521,11 +6521,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload, opcode, offset);
 
             if (wide)
             {
@@ -6575,11 +6575,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload, opcode, offset);
 
             if (wide)
             {
@@ -6667,11 +6667,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload, opcode, offset);
 
             if (wide)
             {
@@ -6721,11 +6721,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload, opcode, offset);
 
             if (wide)
             {
@@ -6813,11 +6813,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload, opcode, offset);
 
             if (wide)
             {
@@ -6867,11 +6867,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload, opcode, offset);
 
             if (wide)
             {
@@ -6958,14 +6958,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -6999,14 +6999,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iload0Instruction(offset);
 
@@ -7056,14 +7056,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7097,14 +7097,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iload1Instruction(offset);
 
@@ -7154,14 +7154,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7195,14 +7195,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iload2Instruction(offset);
 
@@ -7252,14 +7252,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7293,14 +7293,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Iload3Instruction(offset);
 
@@ -7350,14 +7350,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7391,14 +7391,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lload0Instruction(offset);
 
@@ -7448,14 +7448,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7489,14 +7489,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lload1Instruction(offset);
 
@@ -7546,14 +7546,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7587,14 +7587,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lload2Instruction(offset);
 
@@ -7644,14 +7644,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7685,14 +7685,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lload3Instruction(offset);
 
@@ -7742,14 +7742,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7783,14 +7783,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fload0Instruction(offset);
 
@@ -7840,14 +7840,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7881,14 +7881,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fload1Instruction(offset);
 
@@ -7938,14 +7938,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -7979,14 +7979,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fload2Instruction(offset);
 
@@ -8036,14 +8036,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8077,14 +8077,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fload3Instruction(offset);
 
@@ -8134,14 +8134,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8175,14 +8175,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dload0Instruction(offset);
 
@@ -8232,14 +8232,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8273,14 +8273,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dload1Instruction(offset);
 
@@ -8330,14 +8330,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8371,14 +8371,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dload2Instruction(offset);
 
@@ -8428,14 +8428,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8469,14 +8469,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dload3Instruction(offset);
 
@@ -8526,14 +8526,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8567,14 +8567,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Aload0Instruction(offset);
 
@@ -8624,14 +8624,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8665,14 +8665,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Aload1Instruction(offset);
 
@@ -8722,14 +8722,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8763,14 +8763,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Aload2Instruction(offset);
 
@@ -8820,14 +8820,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8861,14 +8861,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aload3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Aload3Instruction(offset);
 
@@ -8918,14 +8918,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iaload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iaload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -8959,14 +8959,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iaload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iaload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IaloadInstruction(offset);
 
@@ -9016,14 +9016,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Laload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Laload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9057,14 +9057,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Laload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Laload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LaloadInstruction(offset);
 
@@ -9114,14 +9114,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Faload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Faload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9155,14 +9155,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Faload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Faload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FaloadInstruction(offset);
 
@@ -9212,14 +9212,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Daload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Daload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9253,14 +9253,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Daload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Daload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DaloadInstruction(offset);
 
@@ -9310,14 +9310,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aaload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aaload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9351,14 +9351,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aaload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aaload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new AaloadInstruction(offset);
 
@@ -9408,14 +9408,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Baload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Baload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9449,14 +9449,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Baload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Baload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new BaloadInstruction(offset);
 
@@ -9506,14 +9506,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Caload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Caload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9547,14 +9547,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Caload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Caload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new CaloadInstruction(offset);
 
@@ -9604,14 +9604,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Saload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Saload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -9645,14 +9645,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Saload)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Saload, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new SaloadInstruction(offset);
 
@@ -9703,11 +9703,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore, opcode, offset);
 
             if (wide)
             {
@@ -9757,11 +9757,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore, opcode, offset);
 
             if (wide)
             {
@@ -9849,11 +9849,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore, opcode, offset);
 
             if (wide)
             {
@@ -9903,11 +9903,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore, opcode, offset);
 
             if (wide)
             {
@@ -9995,11 +9995,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore, opcode, offset);
 
             if (wide)
             {
@@ -10049,11 +10049,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore, opcode, offset);
 
             if (wide)
             {
@@ -10141,11 +10141,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore, opcode, offset);
 
             if (wide)
             {
@@ -10195,11 +10195,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore, opcode, offset);
 
             if (wide)
             {
@@ -10287,11 +10287,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore, opcode, offset);
 
             if (wide)
             {
@@ -10341,11 +10341,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore, opcode, offset);
 
             if (wide)
             {
@@ -10432,14 +10432,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10473,14 +10473,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Istore0Instruction(offset);
 
@@ -10530,14 +10530,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10571,14 +10571,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Istore1Instruction(offset);
 
@@ -10628,14 +10628,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10669,14 +10669,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Istore2Instruction(offset);
 
@@ -10726,14 +10726,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10767,14 +10767,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Istore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Istore3Instruction(offset);
 
@@ -10824,14 +10824,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10865,14 +10865,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lstore0Instruction(offset);
 
@@ -10922,14 +10922,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -10963,14 +10963,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lstore1Instruction(offset);
 
@@ -11020,14 +11020,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11061,14 +11061,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lstore2Instruction(offset);
 
@@ -11118,14 +11118,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11159,14 +11159,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Lstore3Instruction(offset);
 
@@ -11216,14 +11216,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11257,14 +11257,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fstore0Instruction(offset);
 
@@ -11314,14 +11314,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11355,14 +11355,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fstore1Instruction(offset);
 
@@ -11412,14 +11412,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11453,14 +11453,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fstore2Instruction(offset);
 
@@ -11510,14 +11510,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11551,14 +11551,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Fstore3Instruction(offset);
 
@@ -11608,14 +11608,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11649,14 +11649,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dstore0Instruction(offset);
 
@@ -11706,14 +11706,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11747,14 +11747,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dstore1Instruction(offset);
 
@@ -11804,14 +11804,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11845,14 +11845,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dstore2Instruction(offset);
 
@@ -11902,14 +11902,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -11943,14 +11943,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dstore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dstore3Instruction(offset);
 
@@ -12000,14 +12000,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12041,14 +12041,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore0)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore0, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Astore0Instruction(offset);
 
@@ -12098,14 +12098,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12139,14 +12139,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Astore1Instruction(offset);
 
@@ -12196,14 +12196,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12237,14 +12237,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Astore2Instruction(offset);
 
@@ -12294,14 +12294,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12335,14 +12335,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Astore3)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore3, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Astore3Instruction(offset);
 
@@ -12392,14 +12392,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12433,14 +12433,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IastoreInstruction(offset);
 
@@ -12490,14 +12490,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12531,14 +12531,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LastoreInstruction(offset);
 
@@ -12588,14 +12588,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12629,14 +12629,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FastoreInstruction(offset);
 
@@ -12686,14 +12686,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12727,14 +12727,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DastoreInstruction(offset);
 
@@ -12784,14 +12784,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12825,14 +12825,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Aastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new AastoreInstruction(offset);
 
@@ -12882,14 +12882,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Bastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -12923,14 +12923,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Bastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new BastoreInstruction(offset);
 
@@ -12980,14 +12980,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Castore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Castore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13021,14 +13021,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Castore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Castore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new CastoreInstruction(offset);
 
@@ -13078,14 +13078,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Sastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13119,14 +13119,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Sastore)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sastore, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new SastoreInstruction(offset);
 
@@ -13176,14 +13176,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Pop)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13217,14 +13217,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Pop)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new PopInstruction(offset);
 
@@ -13274,14 +13274,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Pop2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13315,14 +13315,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Pop2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Pop2Instruction(offset);
 
@@ -13372,14 +13372,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13413,14 +13413,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DupInstruction(offset);
 
@@ -13470,14 +13470,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.DupX1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13511,14 +13511,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.DupX1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DupX1Instruction(offset);
 
@@ -13568,14 +13568,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.DupX2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13609,14 +13609,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.DupX2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DupX2Instruction(offset);
 
@@ -13666,14 +13666,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13707,14 +13707,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dup2Instruction(offset);
 
@@ -13764,14 +13764,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2X1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13805,14 +13805,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2X1)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X1, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dup2X1Instruction(offset);
 
@@ -13862,14 +13862,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2X2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -13903,14 +13903,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dup2X2)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X2, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new Dup2X2Instruction(offset);
 
@@ -13960,14 +13960,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Swap)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Swap, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14001,14 +14001,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Swap)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Swap, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new SwapInstruction(offset);
 
@@ -14058,14 +14058,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14099,14 +14099,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IaddInstruction(offset);
 
@@ -14156,14 +14156,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ladd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ladd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14197,14 +14197,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ladd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ladd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LaddInstruction(offset);
 
@@ -14254,14 +14254,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14295,14 +14295,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FaddInstruction(offset);
 
@@ -14352,14 +14352,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14393,14 +14393,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dadd)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dadd, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DaddInstruction(offset);
 
@@ -14450,14 +14450,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Isub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Isub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14491,14 +14491,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Isub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Isub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IsubInstruction(offset);
 
@@ -14548,14 +14548,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14589,14 +14589,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LsubInstruction(offset);
 
@@ -14646,14 +14646,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14687,14 +14687,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FsubInstruction(offset);
 
@@ -14744,14 +14744,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14785,14 +14785,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dsub)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dsub, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DsubInstruction(offset);
 
@@ -14842,14 +14842,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Imul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Imul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14883,14 +14883,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Imul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Imul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new ImulInstruction(offset);
 
@@ -14940,14 +14940,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -14981,14 +14981,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LmulInstruction(offset);
 
@@ -15038,14 +15038,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15079,14 +15079,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FmulInstruction(offset);
 
@@ -15136,14 +15136,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15177,14 +15177,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dmul)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dmul, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DmulInstruction(offset);
 
@@ -15234,14 +15234,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Idiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Idiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15275,14 +15275,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Idiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Idiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IdivInstruction(offset);
 
@@ -15332,14 +15332,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15373,14 +15373,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ldiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LdivInstruction(offset);
 
@@ -15430,14 +15430,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fdiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fdiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15471,14 +15471,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fdiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fdiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FdivInstruction(offset);
 
@@ -15528,14 +15528,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ddiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ddiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15569,14 +15569,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ddiv)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ddiv, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DdivInstruction(offset);
 
@@ -15626,14 +15626,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Irem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Irem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15667,14 +15667,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Irem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Irem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IremInstruction(offset);
 
@@ -15724,14 +15724,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lrem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lrem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15765,14 +15765,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lrem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lrem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LremInstruction(offset);
 
@@ -15822,14 +15822,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Frem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Frem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15863,14 +15863,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Frem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Frem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FremInstruction(offset);
 
@@ -15920,14 +15920,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Drem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Drem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -15961,14 +15961,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Drem)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Drem, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DremInstruction(offset);
 
@@ -16018,14 +16018,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ineg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ineg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16059,14 +16059,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ineg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ineg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new InegInstruction(offset);
 
@@ -16116,14 +16116,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16157,14 +16157,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LnegInstruction(offset);
 
@@ -16214,14 +16214,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16255,14 +16255,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FnegInstruction(offset);
 
@@ -16312,14 +16312,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16353,14 +16353,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dneg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dneg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DnegInstruction(offset);
 
@@ -16410,14 +16410,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ishl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16451,14 +16451,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ishl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IshlInstruction(offset);
 
@@ -16508,14 +16508,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lshl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16549,14 +16549,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lshl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LshlInstruction(offset);
 
@@ -16606,14 +16606,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ishr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16647,14 +16647,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ishr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IshrInstruction(offset);
 
@@ -16704,14 +16704,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lshr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16745,14 +16745,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lshr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LshrInstruction(offset);
 
@@ -16802,14 +16802,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iushr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iushr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16843,14 +16843,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iushr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iushr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IushrInstruction(offset);
 
@@ -16900,14 +16900,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lushr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lushr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -16941,14 +16941,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lushr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lushr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LushrInstruction(offset);
 
@@ -16998,14 +16998,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iand)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iand, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17039,14 +17039,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iand)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iand, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IandInstruction(offset);
 
@@ -17096,14 +17096,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Land)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Land, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17137,14 +17137,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Land)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Land, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LandInstruction(offset);
 
@@ -17194,14 +17194,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ior)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ior, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17235,14 +17235,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ior)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ior, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IorInstruction(offset);
 
@@ -17292,14 +17292,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17333,14 +17333,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LorInstruction(offset);
 
@@ -17390,14 +17390,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ixor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ixor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17431,14 +17431,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ixor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ixor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IxorInstruction(offset);
 
@@ -17488,14 +17488,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lxor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lxor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17529,14 +17529,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lxor)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lxor, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LxorInstruction(offset);
 
@@ -17588,11 +17588,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iinc)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iinc, opcode, offset);
 
             if (wide)
             {
@@ -17650,11 +17650,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iinc)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iinc, opcode, offset);
 
             if (wide)
             {
@@ -17759,14 +17759,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17800,14 +17800,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2lInstruction(offset);
 
@@ -17857,14 +17857,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17898,14 +17898,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2fInstruction(offset);
 
@@ -17955,14 +17955,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -17996,14 +17996,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2dInstruction(offset);
 
@@ -18053,14 +18053,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18094,14 +18094,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new L2iInstruction(offset);
 
@@ -18151,14 +18151,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18192,14 +18192,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new L2fInstruction(offset);
 
@@ -18249,14 +18249,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18290,14 +18290,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.L2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new L2dInstruction(offset);
 
@@ -18347,14 +18347,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18388,14 +18388,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new F2iInstruction(offset);
 
@@ -18445,14 +18445,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18486,14 +18486,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new F2lInstruction(offset);
 
@@ -18543,14 +18543,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18584,14 +18584,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.F2d)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2d, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new F2dInstruction(offset);
 
@@ -18641,14 +18641,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18682,14 +18682,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2i)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2i, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new D2iInstruction(offset);
 
@@ -18739,14 +18739,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18780,14 +18780,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2l)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2l, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new D2lInstruction(offset);
 
@@ -18837,14 +18837,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18878,14 +18878,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.D2f)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2f, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new D2fInstruction(offset);
 
@@ -18935,14 +18935,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2b)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2b, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -18976,14 +18976,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2b)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2b, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2bInstruction(offset);
 
@@ -19033,14 +19033,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2c)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2c, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19074,14 +19074,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2c)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2c, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2cInstruction(offset);
 
@@ -19131,14 +19131,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2s)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2s, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19172,14 +19172,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.I2s)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2s, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new I2sInstruction(offset);
 
@@ -19229,14 +19229,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lcmp)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lcmp, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19270,14 +19270,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lcmp)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lcmp, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LcmpInstruction(offset);
 
@@ -19327,14 +19327,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fcmpl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19368,14 +19368,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fcmpl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FcmplInstruction(offset);
 
@@ -19425,14 +19425,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fcmpg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19466,14 +19466,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Fcmpg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FcmpgInstruction(offset);
 
@@ -19523,14 +19523,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dcmpl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19564,14 +19564,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dcmpl)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpl, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DcmplInstruction(offset);
 
@@ -19621,14 +19621,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dcmpg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19662,14 +19662,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dcmpg)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpg, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DcmpgInstruction(offset);
 
@@ -19720,14 +19720,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19765,14 +19765,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -19833,14 +19833,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19878,14 +19878,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -19946,14 +19946,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iflt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iflt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -19991,14 +19991,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Iflt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iflt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20059,14 +20059,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifge)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifge, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20104,14 +20104,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifge)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifge, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20172,14 +20172,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifgt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifgt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20217,14 +20217,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifgt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifgt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20285,14 +20285,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifle)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifle, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20330,14 +20330,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ifle)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifle, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20398,14 +20398,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20443,14 +20443,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20511,14 +20511,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20556,14 +20556,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20624,14 +20624,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmplt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmplt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20669,14 +20669,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmplt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmplt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20737,14 +20737,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpge)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpge, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20782,14 +20782,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpge)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpge, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20850,14 +20850,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpgt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpgt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -20895,14 +20895,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmpgt)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpgt, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -20963,14 +20963,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmple)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmple, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21008,14 +21008,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfIcmple)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmple, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -21076,14 +21076,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfAcmpeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21121,14 +21121,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfAcmpeq)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpeq, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -21189,14 +21189,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfAcmpne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21234,14 +21234,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfAcmpne)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpne, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -21302,14 +21302,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Goto)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Goto, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21347,14 +21347,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Goto)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Goto, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -21415,14 +21415,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Jsr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Jsr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21460,14 +21460,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Jsr)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Jsr, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -21528,11 +21528,11 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ret)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ret, opcode, offset);
 
             if (wide)
             {
@@ -21582,11 +21582,11 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ret)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ret, opcode, offset);
 
             if (wide)
             {
@@ -21673,14 +21673,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ireturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ireturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21714,14 +21714,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Ireturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ireturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new IreturnInstruction(offset);
 
@@ -21771,14 +21771,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lreturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lreturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21812,14 +21812,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Lreturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lreturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new LreturnInstruction(offset);
 
@@ -21869,14 +21869,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Freturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Freturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -21910,14 +21910,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Freturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Freturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new FreturnInstruction(offset);
 
@@ -21967,14 +21967,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dreturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dreturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22008,14 +22008,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Dreturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dreturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new DreturnInstruction(offset);
 
@@ -22065,14 +22065,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Areturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Areturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22106,14 +22106,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Areturn)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Areturn, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new AreturnInstruction(offset);
 
@@ -22163,14 +22163,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Return)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Return, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22204,14 +22204,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Return)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Return, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new ReturnInstruction(offset);
 
@@ -22262,14 +22262,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GetStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22307,14 +22307,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GetStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Field
             if (Instruction.TryReadC2(ref reader, out var field) == false)
@@ -22375,14 +22375,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.PutStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22420,14 +22420,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.PutStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Field
             if (Instruction.TryReadC2(ref reader, out var field) == false)
@@ -22488,14 +22488,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GetField)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetField, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22533,14 +22533,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GetField)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetField, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Field
             if (Instruction.TryReadC2(ref reader, out var field) == false)
@@ -22601,14 +22601,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.PutField)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutField, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22646,14 +22646,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.PutField)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutField, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Field
             if (Instruction.TryReadC2(ref reader, out var field) == false)
@@ -22714,14 +22714,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeVirtual)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeVirtual, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22759,14 +22759,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeVirtual)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeVirtual, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Method
             if (Instruction.TryReadC2(ref reader, out var method) == false)
@@ -22827,14 +22827,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeSpecial)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeSpecial, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22872,14 +22872,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeSpecial)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeSpecial, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Method
             if (Instruction.TryReadC2(ref reader, out var method) == false)
@@ -22940,14 +22940,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -22985,14 +22985,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeStatic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeStatic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Method
             if (Instruction.TryReadC2(ref reader, out var method) == false)
@@ -23055,14 +23055,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeInterface)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeInterface, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23108,14 +23108,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeInterface)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeInterface, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Method
             if (Instruction.TryReadC2(ref reader, out var method) == false)
@@ -23198,14 +23198,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeDynamic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeDynamic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23251,14 +23251,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InvokeDynamic)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeDynamic, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Method
             if (Instruction.TryReadC2(ref reader, out var method) == false)
@@ -23339,14 +23339,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.New)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.New, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23384,14 +23384,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.New)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.New, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Constant
             if (Instruction.TryReadC2(ref reader, out var constant) == false)
@@ -23452,14 +23452,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Newarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Newarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23497,14 +23497,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Newarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Newarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Value
             if (Instruction.TryReadU1(ref reader, out var value) == false)
@@ -23565,14 +23565,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Anewarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Anewarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23610,14 +23610,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Anewarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Anewarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Constant
             if (Instruction.TryReadC2(ref reader, out var constant) == false)
@@ -23677,14 +23677,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Arraylength)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Arraylength, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23718,14 +23718,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Arraylength)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Arraylength, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new ArraylengthInstruction(offset);
 
@@ -23775,14 +23775,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Athrow)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Athrow, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23816,14 +23816,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Athrow)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Athrow, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new AthrowInstruction(offset);
 
@@ -23874,14 +23874,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Checkcast)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Checkcast, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -23919,14 +23919,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Checkcast)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Checkcast, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Type
             if (Instruction.TryReadC2(ref reader, out var type) == false)
@@ -23987,14 +23987,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InstanceOf)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InstanceOf, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24032,14 +24032,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.InstanceOf)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InstanceOf, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Type
             if (Instruction.TryReadC2(ref reader, out var type) == false)
@@ -24099,14 +24099,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.MonitorEnter)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorEnter, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24140,14 +24140,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.MonitorEnter)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorEnter, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new MonitorEnterInstruction(offset);
 
@@ -24197,14 +24197,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.MonitorExit)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorExit, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24238,14 +24238,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.MonitorExit)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorExit, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             instruction = new MonitorExitInstruction(offset);
 
@@ -24297,14 +24297,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Multianewarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Multianewarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24346,14 +24346,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.Multianewarray)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Multianewarray, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Type
             if (Instruction.TryReadC2(ref reader, out var type) == false)
@@ -24424,14 +24424,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24469,14 +24469,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -24537,14 +24537,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfNonNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNonNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24582,14 +24582,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.IfNonNull)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNonNull, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ2(ref reader, out var target) == false)
@@ -24650,14 +24650,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GotoW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GotoW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24695,14 +24695,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.GotoW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GotoW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ4(ref reader, out var target) == false)
@@ -24763,14 +24763,14 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
         {
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.JsrW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.JsrW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
             
             // advance by opcode size
             size += 1;
@@ -24808,14 +24808,14 @@ namespace IKVM.ByteCode.Decoding
         {
             instruction = default;
 
-            if (Instruction.TryReadOpCode(ref reader, out var opcode, out var wide) == false)
+            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
                 return false;
 
             if (opcode != OpCode.JsrW)
-                throw new InvalidCodeException($"Unexpected opcode '{opcode:X}' at {reader.Position}.");
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode.JsrW, opcode, offset);
 
             if (wide)
-                throw new InvalidCodeException("OpCode does not support wide arguments.");
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
 
             // arg1: Target
             if (Instruction.TryReadJ4(ref reader, out var target) == false)

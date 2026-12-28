@@ -85,7 +85,7 @@ namespace IKVM.ByteCode.Decoding
             ElementValueKind.Class => ClassElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Annotation => AnnotationElementValue.TryMeasure(ref reader, ref size),
             ElementValueKind.Array => ArrayElementValue.TryMeasure(ref reader, ref size),
-            _ => throw new ByteCodeException($"Invalid element value tag: '{(char)kind}'."),
+            _ => throw ByteCodeErrors.UnknownElementValueTag(reader, (byte)kind),
         };
 
         /// <summary>
@@ -116,7 +116,7 @@ namespace IKVM.ByteCode.Decoding
                 ElementValueKind.Class => TryReadClassData(ref reader, out data),
                 ElementValueKind.Annotation => TryReadAnnotationData(ref reader, out data),
                 ElementValueKind.Array => TryReadArrayData(ref reader, out data),
-                _ => throw new ByteCodeException($"Unknown ElementValueKind {kind}."),
+                _ => throw ByteCodeErrors.UnknownElementValueTag(reader, kind),
             };
         }
 
@@ -196,7 +196,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (ConstantElementValue.TryRead(ref reader, Kind, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting element value of kind {Kind} to Constant.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ConstantElementValue));
 
             return value;
         }
@@ -208,7 +208,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (EnumElementValue.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting element value of kind {Kind} to Enum.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(EnumElementValue));
 
             return value;
         }
@@ -220,7 +220,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (ClassElementValue.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting element value of kind {Kind} to Class.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ClassElementValue));
 
             return value;
         }
@@ -232,7 +232,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (AnnotationElementValue.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting element value of kind {Kind} to Annotation.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(AnnotationElementValue));
 
             return value;
         }
@@ -244,7 +244,7 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new ClassFormatReader(Data);
             if (ArrayElementValue.TryRead(ref reader, out var value) == false)
-                throw new InvalidCastException($"End of data reached casting element value of kind {Kind} to Array.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ArrayElementValue));
 
             return value;
         }

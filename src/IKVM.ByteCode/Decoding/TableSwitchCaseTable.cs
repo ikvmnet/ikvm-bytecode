@@ -37,9 +37,9 @@ namespace IKVM.ByteCode.Decoding
                 {
                     var reader = new SequenceReader<byte>(_data);
                     if (reader.TryAdvance(_index * 4) == false)
-                        throw new InvalidCodeException("Unexpected end of memory while reading a table match item.");
+                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
                     if (reader.TryReadBigEndian(out int target) == false)
-                        throw new InvalidCodeException("Unexpected end of memory while reading a table match item.");
+                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
 
                     return target;
                 }
@@ -70,6 +70,11 @@ namespace IKVM.ByteCode.Decoding
             readonly int IEnumerator<int>.Current => Current;
 
         }
+
+        /// <summary>
+        /// The most cases that fit in the code of a method. Each is 4 bytes, and there are at least 16 before the first.
+        /// </summary>
+        internal const int MaxCount = (ushort.MaxValue - 16) / 4;
 
         /// <summary>
         /// Attepmpts to measure the structure.
@@ -139,9 +144,9 @@ namespace IKVM.ByteCode.Decoding
 
             var reader = new SequenceReader<byte>(_data);
             if (reader.TryAdvance(index * 4) == false)
-                throw new InvalidCodeException("Unexpected end of memory while reading a table match item.");
+                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
             if (reader.TryReadBigEndian(out int target) == false)
-                throw new InvalidCodeException("Unexpected end of memory while reading a table match item.");
+                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
 
             return target;
         }

@@ -102,6 +102,10 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
+            // reading does not limit the length, but the code of a method cannot be longer than this (JVMS 4.7.3)
+            if (Code.Length > ushort.MaxValue)
+                throw ByteCodeErrors.InvalidCodeLength(Code.Length);
+
             // copy code to new blob
             var code = new BlobBuilder((int)Code.Length);
             new CodeDecoder(Code).CopyTo(constantView, constantPool, new CodeBuilder(code));

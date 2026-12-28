@@ -30,6 +30,35 @@ Constant pool entries are not resolved automatically. Obtain a `*ConstantHandle`
 
 Each decoding structure supports `CopyTo` (re-emits to an encoder with constant remapping via `IConstantHandleMap`) and `WriteTo` (raw emit, assuming constants are already present in the target).
 
+## Errors
+
+Malformed data is reported by a `ByteCodeException`: either an `InvalidClassException` for class file data, or an `InvalidCodeException` for bytecode. The `ErrorCode` property identifies the reason. Where they are known, other properties describe the location, such as the offset, attribute name, constant pool index or opcode.
+
+```csharp
+using IKVM.ByteCode;
+using IKVM.ByteCode.Decoding;
+
+try
+{
+    using var clazz = ClassFile.Read("MyClass.class");
+}
+catch (ByteCodeException e) when (e.ErrorCode == ByteCodeErrorCode.UnexpectedEndOfData)
+{
+    Console.WriteLine("The class file is incomplete.");
+}
+catch (ByteCodeException e)
+{
+    // Unknown constant tag 255. (UnknownConstantTag: constant index 10, class file offset 98)
+    Console.WriteLine(e.Message);
+}
+```
+
+Attributes and bytecode are read separately from the class file that contains them, so `OffsetOrigin` describes where an offset is measured from.
+
+Classes are parsed lazily, so an error may not occur until the invalid part of the class is accessed.
+
+A constant pool index of zero is read as a nil handle, because it is allowed in some places, such as the super class of `java/lang/Object`. For a handle of a specific type, such as a `ClassConstantHandle`, `Constants.Get` returns a nil constant, so check `IsNil` before using a constant that might be missing. For a plain `ConstantHandle`, such as the value of a `ConstantValue` attribute, it reports `InvalidConstantIndex` instead. A constant that itself refers to index zero is reported as `NilConstantReference`.
+
 ## Constants
 
 Constants are represented by three families of types:
@@ -51,6 +80,7 @@ The `IKVM.ByteCode.Encoding` namespace provides builders and encoders for writin
 `ClassFileBuilder` is the high-level entry point for constructing a complete class file:
 
 ```csharp
+using IKVM.ByteCode;
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Decoding;
 using IKVM.ByteCode.Encoding;

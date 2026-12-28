@@ -65,7 +65,7 @@ namespace IKVM.ByteCode.Decoding
                 251 => SameExtendedStackMapFrame.TryMeasure(ref reader, frameType, ref size),
                 >= 252 and <= 254 => AppendStackMapFrame.TryMeasure(ref reader, frameType, ref size),
                 255 => FullStackMapFrame.TryMeasure(ref reader, frameType, ref size),
-                _ => throw new ByteCodeException($"Invalid stack map frame tag value: '{frameType}'.")
+                _ => throw ByteCodeErrors.UnknownStackMapFrameType(reader, frameType)
             };
         }
 
@@ -123,11 +123,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly SameStackMapFrame AsSameStackMap()
         {
             if (FrameType is not <= 63)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a SameStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to SameStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (SameStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(SameStackMapFrame));
 
             return frame;
         }
@@ -135,11 +135,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly SameLocalsOneStackMapFrame AsSameLocalsOneStackMap()
         {
             if (FrameType is not >= 64 or not <= 127)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a SameLocalsOneStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to SameLocalsOneStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (SameLocalsOneStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(SameLocalsOneStackMapFrame));
 
             return frame;
         }
@@ -147,11 +147,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly SameLocalsOneExtendedStackMapFrame AsSameLocalsOneExtendedStackMap()
         {
             if (FrameType is not 247)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a SameLocalsOneExtendedStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to SameLocalsOneExtendedStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (SameLocalsOneExtendedStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(SameLocalsOneExtendedStackMapFrame));
 
             return frame;
         }
@@ -159,11 +159,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly ChopStackMapFrame AsChopStackMap()
         {
             if (FrameType is not >= 248 or not <= 250)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a ChopStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to ChopStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (ChopStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ChopStackMapFrame));
 
             return frame;
         }
@@ -171,11 +171,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly SameExtendedStackMapFrame AsSameExtendedStackMap()
         {
             if (FrameType is not 251)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a SameExtendedStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to SameExtendedStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (SameExtendedStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(SameExtendedStackMapFrame));
 
             return frame;
         }
@@ -183,11 +183,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly AppendStackMapFrame AsAppendStackMap()
         {
             if (FrameType is not >= 252 or not <= 254)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a AppendStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to AppendStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (AppendStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(AppendStackMapFrame));
 
             return frame;
         }
@@ -195,11 +195,11 @@ namespace IKVM.ByteCode.Decoding
         public readonly FullStackMapFrame AsFullStackMap()
         {
             if (FrameType is not >= 255)
-                throw new ByteCodeException($"StackMapFrame with FrameType {FrameType} is not a FullStackMapFrame.");
+                throw new InvalidCastException($"Cannot cast StackMapFrame of type {FrameType} to FullStackMapFrame.");
 
             var reader = new ClassFormatReader(Data);
             if (FullStackMapFrame.TryRead(ref reader, FrameType, out var frame) == false)
-                throw new InvalidClassException("End of data reached while parsing stack map frame data.");
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(FullStackMapFrame));
 
             return frame;
         }
@@ -232,7 +232,7 @@ namespace IKVM.ByteCode.Decoding
             else if (FrameType is 255)
                 ((FullStackMapFrame)this).CopyTo(constantView, constantPool, ref encoder);
             else
-                throw new ByteCodeException("Invalid stack map frame type.");
+                throw ByteCodeErrors.UnknownStackMapFrameType(FrameType);
         }
 
     }

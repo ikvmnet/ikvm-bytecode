@@ -16,7 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="**\*.class">
+        <None Update="**\*.class;**\*.clazz">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>

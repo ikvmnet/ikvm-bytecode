@@ -228,8 +228,8 @@ namespace IKVM.ByteCode.Text
         /// <inheritdoc />
         public unsafe int GetChars(ReadOnlySpan<byte> bytes, Span<char> chars)
         {
-            // avoid problems with empty buffer
-            if (bytes.Length == 0)
+            // a pointer to an empty buffer is null, which is only an error if there are characters to put in it
+            if (bytes.Length == 0 || (chars.Length == 0 && GetCharCount(bytes) == 0))
                 return 0;
 
             fixed (byte* bptr = bytes)

@@ -32,7 +32,7 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadU4(out uint magic) == false)
                 return false;
             if (magic != MAGIC)
-                throw new InvalidClassMagicException(magic);
+                throw ByteCodeErrors.BadMagic(reader, magic);
 
             size += ClassFormatReader.U2 + ClassFormatReader.U2;
             if (reader.TryReadU2(out ushort minorVersion) == false)
@@ -41,7 +41,7 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             if (majorVersion > ClassFormatVersion.Latest.Major)
-                throw new UnsupportedClassVersionException(new ClassFormatVersion(majorVersion, minorVersion));
+                throw ByteCodeErrors.UnsupportedClassVersion(reader, new ClassFormatVersion(majorVersion, minorVersion));
 
             if (ConstantTable.TryMeasure(ref reader, ref size) == false)
                 return false;
@@ -89,7 +89,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static unsafe ClassFile Read(byte* pointer, int length)
         {
-            return TryRead(pointer, length, out var clazz) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+            return Read(new UnmanagedMemoryManager(pointer, length));
         }
 
         /// <summary>
@@ -101,6 +101,19 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(string path, out ClassFile? clazz)
         {
+            return TryRead(path, out clazz, out _);
+        }
+
+        /// <summary>
+        /// Attempts to read a class from the given file, returning how far it was read.
+        /// </summary>
+        /// <param name="path">The path to the class file.</param>
+        /// <param name="clazz">The decoded class file.</param>
+        /// <param name="offset">The offset within the class file where reading stopped.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        static bool TryRead(string path, out ClassFile? clazz, out long offset)
+        {
             if (path is null)
                 throw new ArgumentNullException(nameof(path));
 
@@ -109,7 +122,7 @@ namespace IKVM.ByteCode.Decoding
 
             try
             {
-                return TryRead(stream, out clazz, false);
+                return TryRead(stream, out clazz, out offset, false);
             }
             finally
             {
@@ -120,35 +133,36 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
-        /// Attempts to read a class from the given file.
+        /// Attempts to read a class from the given file, returning how far it was read.
         /// </summary>
         /// <param name="stream">The stream to read from.</param>
         /// <param name="clazz">The decoded class file.</param>
+        /// <param name="offset">The offset within the class file where reading stopped.</param>
         /// <param name="leaveOpen"><see langword="false"/> if disposing the class file should close the stream. Without a class file, the caller still has to close it.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        static bool TryRead(FileStream stream, out ClassFile? clazz, bool leaveOpen = true)
+        static bool TryRead(FileStream stream, out ClassFile? clazz, out long offset, bool leaveOpen = true)
         {
             if (stream is null)
                 throw new ArgumentNullException(nameof(stream));
 
             clazz = null;
+            offset = 0;
             var position = stream.Position; // asked for up front, as Mono can answer differently once the file is mapped
             var file = default(MemoryMappedFile);
             var view = default(MemoryMappedViewAccessor);
             var memory = default(IMemoryOwner<byte>);
 
+            // with nothing left to read there is nothing to map, which is no different than any other file that ends too early
+            if (position >= stream.Length)
+                return false;
+
             try
             {
                 file = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read, HandleInheritability.None, leaveOpen);
-
-                // with nothing left to read, a view would extend past the end of the file
-                if (position >= stream.Length)
-                    return false;
-
                 view = file.CreateViewAccessor(position, stream.Length - position, MemoryMappedFileAccess.Read);
                 memory = new MappedFileMemoryManager(file, view);
-                return TryRead(memory, out clazz);
+                return TryRead(new ReadOnlySequence<byte>(memory.Memory), out clazz, out offset, memory);
             }
             finally
             {
@@ -170,7 +184,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static ClassFile Read(string path)
         {
-            return TryRead(path, out var clazz) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+            return TryRead(path, out var clazz, out long offset) ? clazz! : throw ByteCodeErrors.UnexpectedEndOfClassFile(offset);
         }
 
         /// <summary>
@@ -212,6 +226,23 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Attempts to read a class from the given buffer, returning how far it was read.
+        /// </summary>
+        /// <param name="buffer">The buffer containing class file data.</param>
+        /// <param name="clazz">The decoded class file.</param>
+        /// <param name="offset">The offset within the class file where reading stopped.</param>
+        /// <param name="disposable">A resource to dispose along with the class file.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        static bool TryRead(in ReadOnlySequence<byte> buffer, out ClassFile? clazz, out long offset, IDisposable? disposable)
+        {
+            var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
+            var result = TryRead(ref reader, out clazz, disposable);
+            offset = reader.Consumed;
+            return result;
+        }
+
+        /// <summary>
         /// Attempts to measure a class from the given buffer, returning information about the number of consumed and examined bytes.
         /// </summary>
         /// <param name="buffer">The buffer containing class file data.</param>
@@ -222,7 +253,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryMeasure(in ReadOnlySequence<byte> buffer, ref int size, out SequencePosition consumed, out SequencePosition examined)
         {
-            var reader = new ClassFormatReader(buffer);
+            var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
             if (TryMeasure(ref reader, ref size) == false)
             {
                 // examined up to the end of the buffer, but consumed nothing
@@ -250,7 +281,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(in ReadOnlySequence<byte> buffer, out ClassFile? clazz, out SequencePosition consumed, out SequencePosition examined, IDisposable? disposable = null)
         {
-            var reader = new ClassFormatReader(buffer);
+            var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
             if (TryRead(ref reader, out clazz, disposable) == false)
             {
                 // examined up to the end of the buffer, but consumed nothing
@@ -283,7 +314,7 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadU4(out uint magic) == false)
                 return false;
             if (magic != MAGIC)
-                throw new InvalidClassMagicException(magic);
+                throw ByteCodeErrors.BadMagic(reader, magic);
 
             if (reader.TryReadU2(out ushort minorVersion) == false)
                 return false;
@@ -291,7 +322,7 @@ namespace IKVM.ByteCode.Decoding
                 return false;
 
             if (majorVersion > ClassFormatVersion.Latest.Major)
-                throw new UnsupportedClassVersionException(new ClassFormatVersion(majorVersion, minorVersion));
+                throw ByteCodeErrors.UnsupportedClassVersion(reader, new ClassFormatVersion(majorVersion, minorVersion));
 
             var version = new ClassFormatVersion(majorVersion, minorVersion);
 
@@ -331,7 +362,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static ClassFile Read(ReadOnlyMemory<byte> buffer)
         {
-            return TryRead(buffer, out var clazz) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+            return Read(new ReadOnlySequence<byte>(buffer));
         }
 
         /// <summary>
@@ -345,7 +376,7 @@ namespace IKVM.ByteCode.Decoding
             if (owner is null)
                 throw new ArgumentNullException(nameof(owner));
 
-            return TryRead(owner.Memory, out var clazz, owner) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+            return Read(new ReadOnlySequence<byte>(owner.Memory), owner);
         }
 
         /// <summary>
@@ -357,7 +388,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static ClassFile Read(in ReadOnlySequence<byte> buffer, IDisposable? disposable = null)
         {
-            return TryRead(buffer, out var clazz, disposable) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+            return TryRead(buffer, out var clazz, out long offset, disposable) ? clazz! : throw ByteCodeErrors.UnexpectedEndOfClassFile(offset);
         }
 
         /// <summary>
@@ -379,7 +410,11 @@ namespace IKVM.ByteCode.Decoding
 
             // optimize for FileStream by using mmap
             if (stream is FileStream fs)
-                return TryRead(fs, out var clazz) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+                return TryRead(fs, out var clazz, out long offset) ? clazz! : throw ByteCodeErrors.UnexpectedEndOfClassFile(offset);
+
+            // a mapped file is not buffered, but anything else has to be
+            if (bufferSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(bufferSize));
 
             // initial buffer
             var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
@@ -405,7 +440,7 @@ namespace IKVM.ByteCode.Decoding
 
                 // no data was ever read
                 if (beg == null)
-                    throw new InvalidClassException("End of stream reached without class data.");
+                    throw ByteCodeErrors.UnexpectedEndOfClassFile(0);
 
                 // attempt to read assembled sequence, using start of sequence as disposable
                 return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);
@@ -438,7 +473,11 @@ namespace IKVM.ByteCode.Decoding
 
             // optimize for FileStream by using mmap
             if (stream is FileStream fs)
-                return TryRead(fs, out var clazz) ? clazz! : throw new InvalidClassException("Failed to open ClassFile. Incomplete class data.");
+                return TryRead(fs, out var clazz, out long offset) ? clazz! : throw ByteCodeErrors.UnexpectedEndOfClassFile(offset);
+
+            // a mapped file is not buffered, but anything else has to be
+            if (bufferSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(bufferSize));
 
             // initial buffer
             var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
@@ -464,7 +503,7 @@ namespace IKVM.ByteCode.Decoding
 
                 // no data was ever read
                 if (beg == null)
-                    throw new InvalidClassException("End of stream reached without class data.");
+                    throw ByteCodeErrors.UnexpectedEndOfClassFile(0);
 
                 // attempt to read assembled sequence, using start of sequence as disposable
                 return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);

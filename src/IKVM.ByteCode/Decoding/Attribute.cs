@@ -1,3 +1,4 @@
+using System;
 using System.Buffers;
 
 using IKVM.ByteCode.Encoding;
@@ -33,10 +34,15 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadU4(out uint length) == false)
                 return false;
 
-            size += checked((int)length);
+            // the size includes data that is missing, but the length can be more than the size can hold
+            var total = (long)size + length;
             if (reader.TryAdvance(length) == false)
+            {
+                size = (int)Math.Min(total, int.MaxValue);
                 return false;
+            }
 
+            size = checked((int)total);
             return true;
         }
 
