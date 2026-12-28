@@ -13,7 +13,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ConstantValueAttribute AsConstantValue()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ConstantValue);
+            var reader = new ClassFormatReader(Data, AttributeName.ConstantValue, _nesting);
             if (ConstantValueAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -24,7 +24,7 @@ namespace IKVM.ByteCode.Decoding
 
         public CodeAttribute AsCode()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Code);
+            var reader = new ClassFormatReader(Data, AttributeName.Code, _nesting);
             if (CodeAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -35,7 +35,7 @@ namespace IKVM.ByteCode.Decoding
 
         public StackMapTableAttribute AsStackMapTable()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.StackMapTable);
+            var reader = new ClassFormatReader(Data, AttributeName.StackMapTable, _nesting);
             if (StackMapTableAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -46,7 +46,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ExceptionsAttribute AsExceptions()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Exceptions);
+            var reader = new ClassFormatReader(Data, AttributeName.Exceptions, _nesting);
             if (ExceptionsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -57,7 +57,7 @@ namespace IKVM.ByteCode.Decoding
 
         public InnerClassesAttribute AsInnerClasses()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.InnerClasses);
+            var reader = new ClassFormatReader(Data, AttributeName.InnerClasses, _nesting);
             if (InnerClassesAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -68,7 +68,7 @@ namespace IKVM.ByteCode.Decoding
 
         public EnclosingMethodAttribute AsEnclosingMethod()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.EnclosingMethod);
+            var reader = new ClassFormatReader(Data, AttributeName.EnclosingMethod, _nesting);
             if (EnclosingMethodAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -79,7 +79,7 @@ namespace IKVM.ByteCode.Decoding
 
         public SyntheticAttribute AsSynthetic()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Synthetic);
+            var reader = new ClassFormatReader(Data, AttributeName.Synthetic, _nesting);
             if (SyntheticAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -90,7 +90,7 @@ namespace IKVM.ByteCode.Decoding
 
         public SignatureAttribute AsSignature()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Signature);
+            var reader = new ClassFormatReader(Data, AttributeName.Signature, _nesting);
             if (SignatureAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -101,7 +101,7 @@ namespace IKVM.ByteCode.Decoding
 
         public SourceFileAttribute AsSourceFile()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.SourceFile);
+            var reader = new ClassFormatReader(Data, AttributeName.SourceFile, _nesting);
             if (SourceFileAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -112,7 +112,7 @@ namespace IKVM.ByteCode.Decoding
 
         public SourceDebugExtensionAttribute AsSourceDebugExtension()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.SourceDebugExtension);
+            var reader = new ClassFormatReader(Data, AttributeName.SourceDebugExtension, _nesting);
             if (SourceDebugExtensionAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -123,7 +123,7 @@ namespace IKVM.ByteCode.Decoding
 
         public LineNumberTableAttribute AsLineNumberTable()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.LineNumberTable);
+            var reader = new ClassFormatReader(Data, AttributeName.LineNumberTable, _nesting);
             if (LineNumberTableAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -134,7 +134,7 @@ namespace IKVM.ByteCode.Decoding
 
         public LocalVariableTableAttribute AsLocalVariableTable()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTable);
+            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTable, _nesting);
             if (LocalVariableTableAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -145,7 +145,7 @@ namespace IKVM.ByteCode.Decoding
 
         public LocalVariableTypeTableAttribute AsLocalVariableTypeTable()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTypeTable);
+            var reader = new ClassFormatReader(Data, AttributeName.LocalVariableTypeTable, _nesting);
             if (LocalVariableTypeTableAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -156,7 +156,7 @@ namespace IKVM.ByteCode.Decoding
 
         public DeprecatedAttribute AsDeprecated()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Deprecated);
+            var reader = new ClassFormatReader(Data, AttributeName.Deprecated, _nesting);
             if (DeprecatedAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -167,7 +167,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleAnnotationsAttribute AsRuntimeVisibleAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleAnnotations, _nesting);
             if (RuntimeVisibleAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -178,7 +178,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleAnnotationsAttribute AsRuntimeInvisibleAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleAnnotations, _nesting);
             if (RuntimeInvisibleAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -189,7 +189,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleParameterAnnotationsAttribute AsRuntimeVisibleParameterAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleParameterAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleParameterAnnotations, _nesting);
             if (RuntimeVisibleParameterAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -200,7 +200,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleParameterAnnotationsAttribute AsRuntimeInvisibleParameterAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleParameterAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleParameterAnnotations, _nesting);
             if (RuntimeInvisibleParameterAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -211,7 +211,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeVisibleTypeAnnotationsAttribute AsRuntimeVisibleTypeAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleTypeAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeVisibleTypeAnnotations, _nesting);
             if (RuntimeVisibleTypeAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -222,7 +222,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RuntimeInvisibleTypeAnnotationsAttribute AsRuntimeInvisibleTypeAnnotations()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleTypeAnnotations);
+            var reader = new ClassFormatReader(Data, AttributeName.RuntimeInvisibleTypeAnnotations, _nesting);
             if (RuntimeInvisibleTypeAnnotationsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -233,7 +233,7 @@ namespace IKVM.ByteCode.Decoding
 
         public AnnotationDefaultAttribute AsAnnotationDefault()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.AnnotationDefault);
+            var reader = new ClassFormatReader(Data, AttributeName.AnnotationDefault, _nesting);
             if (AnnotationDefaultAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -244,7 +244,7 @@ namespace IKVM.ByteCode.Decoding
 
         public BootstrapMethodsAttribute AsBootstrapMethods()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.BootstrapMethods);
+            var reader = new ClassFormatReader(Data, AttributeName.BootstrapMethods, _nesting);
             if (BootstrapMethodsAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -255,7 +255,7 @@ namespace IKVM.ByteCode.Decoding
 
         public MethodParametersAttribute AsMethodParameters()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.MethodParameters);
+            var reader = new ClassFormatReader(Data, AttributeName.MethodParameters, _nesting);
             if (MethodParametersAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -266,7 +266,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleAttribute AsModule()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Module);
+            var reader = new ClassFormatReader(Data, AttributeName.Module, _nesting);
             if (ModuleAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -277,7 +277,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModulePackagesAttribute AsModulePackages()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ModulePackages);
+            var reader = new ClassFormatReader(Data, AttributeName.ModulePackages, _nesting);
             if (ModulePackagesAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -288,7 +288,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleMainClassAttribute AsModuleMainClass()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ModuleMainClass);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleMainClass, _nesting);
             if (ModuleMainClassAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -299,7 +299,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleTargetAttribute AsModuleTarget()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ModuleTarget);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleTarget, _nesting);
             if (ModuleTargetAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -310,7 +310,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleHashesAttribute AsModuleHashes()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ModuleHashes);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleHashes, _nesting);
             if (ModuleHashesAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -321,7 +321,7 @@ namespace IKVM.ByteCode.Decoding
 
         public ModuleResolutionAttribute AsModuleResolution()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.ModuleResolution);
+            var reader = new ClassFormatReader(Data, AttributeName.ModuleResolution, _nesting);
             if (ModuleResolutionAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -332,7 +332,7 @@ namespace IKVM.ByteCode.Decoding
 
         public NestHostAttribute AsNestHost()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.NestHost);
+            var reader = new ClassFormatReader(Data, AttributeName.NestHost, _nesting);
             if (NestHostAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -343,7 +343,7 @@ namespace IKVM.ByteCode.Decoding
 
         public NestMembersAttribute AsNestMembers()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.NestMembers);
+            var reader = new ClassFormatReader(Data, AttributeName.NestMembers, _nesting);
             if (NestMembersAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -354,7 +354,7 @@ namespace IKVM.ByteCode.Decoding
 
         public RecordAttribute AsRecord()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.Record);
+            var reader = new ClassFormatReader(Data, AttributeName.Record, _nesting);
             if (RecordAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 
@@ -365,7 +365,7 @@ namespace IKVM.ByteCode.Decoding
 
         public PermittedSubclassesAttribute AsPermittedSubclasses()
         {
-            var reader = new ClassFormatReader(Data, AttributeName.PermittedSubclasses);
+            var reader = new ClassFormatReader(Data, AttributeName.PermittedSubclasses, _nesting);
             if (PermittedSubclassesAttribute.TryRead(ref reader, out var value) == false)
                 throw ByteCodeErrors.UnexpectedEndOfAttribute(reader);
 

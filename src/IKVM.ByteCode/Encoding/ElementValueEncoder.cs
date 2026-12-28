@@ -24,6 +24,19 @@ namespace IKVM.ByteCode.Encoding
         }
 
         /// <summary>
+        /// Begins an element value that is written by the caller.
+        /// </summary>
+        /// <returns>The builder to write the element value to, including its tag.</returns>
+        internal BlobBuilder BeginValue()
+        {
+            if (_count > 0)
+                throw new InvalidOperationException("Only a single element value can be encoded by this encoder.");
+
+            _count++;
+            return _builder;
+        }
+
+        /// <summary>
         /// Constant of the primitive type byte as the value of this element-value pair.
         /// </summary>
         /// <param name="constantValue"></param>

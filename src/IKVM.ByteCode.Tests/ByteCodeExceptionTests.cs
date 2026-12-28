@@ -80,6 +80,7 @@ namespace IKVM.ByteCode.Tests
                 "UnknownVerificationType=304",
                 "InvalidCodeLength=305",
                 "UnknownTypePathKind=306",
+                "NestingTooDeep=307",
                 "UnknownOpCode=400",
                 "UnexpectedOpCode=401",
                 "InvalidWideOpCode=402",

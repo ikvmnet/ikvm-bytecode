@@ -107,6 +107,14 @@
         UnknownTypePathKind = 306,
 
         /// <summary>
+        /// An element of an annotation has more than 128 arrays and annotations nested in each other, or an attribute is
+        /// nested in more than 8 others. These limits are not part of the JVMS. They are far beyond what compilers produce,
+        /// and are there because going through data that is nested deeper can exhaust the stack, which ends the process.
+        /// See JVMS §4.7.3, §4.7.16.1 and §4.7.30.
+        /// </summary>
+        NestingTooDeep = 307,
+
+        /// <summary>
         /// The bytecode contains an opcode that is reserved or not defined. See JVMS §4.9.1 and §6.2.
         /// </summary>
         UnknownOpCode = 400,

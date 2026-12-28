@@ -1,7 +1,10 @@
 using System;
 using System.Buffers;
+using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 
 using IKVM.ByteCode.Buffers;
@@ -34,8 +37,8 @@ namespace IKVM.ByteCode.Tests.Decoding
         /// failed test, as is an error that does not describe the data.
         /// </summary>
         /// <param name="data">The class file.</param>
-        /// <param name="found">Receives the kind of each constant, the name of each attribute, and the opcode of each instruction.</param>
-        /// <param name="copy">Whether to copy each attribute as well, which takes far longer than reading it. Those with an unknown layout cannot be copied, which is not returned as an error.</param>
+        /// <param name="found">Receives the kind of each constant, the name of each attribute, the opcode of each instruction, and the type of each value that is converted.</param>
+        /// <param name="copy">Whether to copy each attribute as well, and to convert everything in it, which takes far longer than reading it. Those with an unknown layout cannot be copied, which is not returned as an error.</param>
         public static IReadOnlyList<ByteCodeException> Read(byte[] data, ISet<object> found = null, bool copy = false)
         {
             var reader = new ClassFileReader(found, copy);
@@ -152,15 +155,78 @@ namespace IKVM.ByteCode.Tests.Decoding
             if (Try(attribute.Data, ByteCodeOffsetOrigin.Attribute, name, () => value = Invoke(method, attribute)) == false)
                 return;
 
+            if (_copy)
+                ConvertContent(value);
+
             if (value is CodeAttribute code)
             {
-                Try(code.Code, ByteCodeOffsetOrigin.Code, null, () => { foreach (var instruction in new CodeDecoder(code.Code)) _found?.Add(instruction.OpCode); });
+                Try(code.Code, ByteCodeOffsetOrigin.Code, null, () =>
+                {
+                    foreach (var instruction in new CodeDecoder(code.Code))
+                    {
+                        _found?.Add(instruction.OpCode);
+                        if (_copy)
+                            ConvertContent(instruction);
+                    }
+                });
                 ReadAttributes(code.Attributes);
             }
 
             if (value is RecordAttribute record)
                 foreach (var component in record.Components)
                     ReadAttributes(component.Attributes);
+        }
+
+        static readonly ConcurrentDictionary<Type, FieldInfo[]> ContentFields = new();
+        static readonly ConcurrentDictionary<(Type, object), MethodInfo> ConvertMethods = new();
+
+        /// <summary>
+        /// Converts every value within the given one to the type that it stands for. Reading an attribute only measures some
+        /// of what is in it, but that is enough to know that it can be converted, so no error should occur.
+        /// </summary>
+        void ConvertContent(object value)
+        {
+            // attributes within the attribute are read on their own, and all other types are simple
+            var type = value.GetType();
+            if (type.Namespace != typeof(Attribute).Namespace || value is AttributeTable)
+                return;
+
+            if (value is IEnumerable items)
+                foreach (var item in items)
+                    ConvertContent(item);
+
+            foreach (var field in ContentFields.GetOrAdd(type, i => i.GetFields(BindingFlags.Public | BindingFlags.Instance)))
+                ConvertContent(field.GetValue(value));
+
+            var kind = value switch
+            {
+                ElementValue i => i.Kind,
+                Instruction i => i.OpCode,
+                StackMapFrame i => i.FrameType,
+                TypeAnnotationTarget i => i.Type,
+                VerificationTypeInfo i => (object)i.Kind,
+                _ => null,
+            };
+            if (kind == null)
+                return;
+
+            // of the types that a value can be converted to, only one is right for its kind
+            var convert = ConvertMethods.GetOrAdd((type, kind), _ => type.GetMethod("As" + kind) ?? type.GetMethods().Single(i => i.Name.StartsWith("As") && CanConvert(i, value)));
+            _found?.Add(convert.ReturnType);
+            ConvertContent(convert.Invoke(value, null));
+        }
+
+        static bool CanConvert(MethodInfo method, object value)
+        {
+            try
+            {
+                method.Invoke(value, null);
+                return true;
+            }
+            catch (TargetInvocationException e) when (e.InnerException is InvalidCastException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

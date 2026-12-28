@@ -15,6 +15,13 @@ namespace IKVM.ByteCode.Decoding
     {
 
         /// <summary>
+        /// The number of attributes that an attribute can be nested in. The JVMS only defines attributes that are nested in
+        /// one other, which are those within <c>Code</c> and <c>Record</c>. Nothing prevents a class file from nesting them
+        /// deeper, and copying an attribute copies those in it with a method that calls itself.
+        /// </summary>
+        internal const int MaxNesting = 8;
+
+        /// <summary>
         /// Gets the nil instance.
         /// </summary>
         public static Attribute Nil => default;
@@ -62,11 +69,24 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadMany(length, out var data) == false)
                 return false;
 
-            attribute = new Attribute(new(nameIndex), data);
+            attribute = new Attribute(new(nameIndex), data, reader.Nesting);
             return true;
         }
 
+        /// <summary>
+        /// Initializes a new instance that is nested in other attributes.
+        /// </summary>
+        /// <param name="name">The attribute name constant handle.</param>
+        /// <param name="data">The raw attribute data buffer.</param>
+        /// <param name="nesting">The number of attributes that this one is nested in.</param>
+        Attribute(Utf8ConstantHandle name, ReadOnlySequence<byte> data, byte nesting) :
+            this(name, data)
+        {
+            _nesting = nesting;
+        }
+
         readonly bool _isNotNil = true;
+        readonly byte _nesting;
 
         /// <summary>
         /// Gets the name of the attribute.
