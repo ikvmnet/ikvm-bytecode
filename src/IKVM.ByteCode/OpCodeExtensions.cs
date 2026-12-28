@@ -16,10 +16,13 @@ namespace IKVM.ByteCode
         /// <returns></returns>
         public static bool IsValid(this OpCode opcode)
         {
-#if NETFRAMEWORK || NETSTANDARD
-            return Enum.IsDefined(typeof(OpCode), opcode);
-#else
+#if NET10_0_OR_GREATER
+            // with the comparison below, the JIT inlines so much of the decoder that TryReadNext gets slower
             return Enum.IsDefined<OpCode>(opcode);
+#else
+            // the opcodes run from 0 to JsrW without gaps, so this gives the same answer as Enum.IsDefined,
+            // which is slower here, most of all on .NET Framework
+            return opcode <= OpCode.JsrW;
 #endif
         }
 
