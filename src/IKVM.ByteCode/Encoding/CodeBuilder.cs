@@ -271,7 +271,7 @@ namespace IKVM.ByteCode.Encoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void WriteSByte(sbyte value)
         {
-            _builder.WriteBytes((byte)value, 1);
+            WriteByte((byte)value);
         }
 
         /// <summary>
@@ -392,6 +392,19 @@ namespace IKVM.ByteCode.Encoding
         internal void WriteC2(ConstantHandle handle)
         {
             WriteUInt16(handle.Slot);
+        }
+
+        /// <summary>
+        /// Encodes an <c>ldc</c> instruction, or <c>ldc_w</c> if the index of the constant does not fit in one byte.
+        /// </summary>
+        /// <param name="handle"></param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void WriteLdc(ConstantHandle handle)
+        {
+            if (handle.Slot <= byte.MaxValue)
+                Ldc(handle);
+            else
+                LdcW(handle);
         }
 
         /// <summary>

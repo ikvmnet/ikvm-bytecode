@@ -123,6 +123,19 @@ namespace IKVM.ByteCode.Decoding
                 i.CopyTo(constantView, constantPool, ref encoder);
         }
 
+        /// <summary>
+        /// Gets the table that describes a copy of the code.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly LocalVariableTypeTable Relocate(CodeOffsetMap offsets)
+        {
+            var items = new LocalVariableType[Count];
+            for (int i = 0; i < items.Length; i++)
+                items[i] = _items[i].Relocate(offsets);
+
+            return new LocalVariableTypeTable(items);
+        }
+
         /// <inheritdoc />
         readonly IEnumerator<LocalVariableType> IEnumerable<LocalVariableType>.GetEnumerator() => GetEnumerator();
 

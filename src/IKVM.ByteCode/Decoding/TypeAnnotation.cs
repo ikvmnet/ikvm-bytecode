@@ -58,6 +58,15 @@ namespace IKVM.ByteCode.Decoding
         public readonly bool IsNotNil => _isNotNil;
 
         /// <summary>
+        /// Gets the annotation that describes a copy of the code.
+        /// </summary>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly TypeAnnotation Relocate(CodeOffsetMap offsets)
+        {
+            return new TypeAnnotation(Target.Relocate(offsets), TargetPath, Type, Elements);
+        }
+
+        /// <summary>
         /// Copies this annotation to the encoder.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>

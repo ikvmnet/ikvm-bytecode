@@ -71,6 +71,37 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Copies this attribute to the builder, for a copy of the code.
+        /// </summary>
+        /// <typeparam name="TConstantView"></typeparam>
+        /// <typeparam name="TConstantPool"></typeparam>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal readonly void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref AttributeTableEncoder encoder, CodeOffsetMap offsets)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            var self = this;
+            encoder.StackMapTable(constantPool.Get(AttributeName.StackMapTable), e =>
+            {
+                // a frame is as far behind the previous one as its offset delta and one more, and the first is at its offset delta (JVMS 4.7.4)
+                var offset = -1;
+                var copiedOffset = -1;
+
+                foreach (var frame in self.Frames)
+                {
+                    offset += frame.GetOffsetDelta() + 1;
+
+                    var offsetDelta = CodeOffsetMap.ToU2(offsets[offset] - copiedOffset - 1);
+                    frame.CopyTo(constantView, constantPool, ref e, offsetDelta, offsets);
+                    copiedOffset += offsetDelta + 1;
+                }
+            });
+        }
+
+        /// <summary>
         /// Copes this attribute to the encoder.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>

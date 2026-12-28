@@ -83,7 +83,8 @@ namespace IKVM.ByteCode.Tests
                 "UnexpectedOpCode=401",
                 "InvalidWideOpCode=402",
                 "InvalidSwitchRange=403",
-                "InvalidSwitchCaseCount=404");
+                "InvalidSwitchCaseCount=404",
+                "JumpTargetOutOfRange=405");
         }
 
         /// <summary>
@@ -647,7 +648,7 @@ namespace IKVM.ByteCode.Tests
         public void ShouldReportOffsetOfInstructionThatCannotBeCopied()
         {
             // copied to an offset of 7, which is not where the instruction came from
-            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Wide, false, default).CopyTo(CreateConstants(), CreateConstants(), new CodeBuilder(new BlobBuilder()), 7));
+            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Wide, false, default).CopyTo(CreateConstants(), CreateConstants(), new CodeBuilder(new BlobBuilder()), new CodeOffsetMap(7, null)));
             e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedOpCode);
             e.OpCode.Should().Be(OpCode.Wide);
             e.Offset.Should().Be(40);

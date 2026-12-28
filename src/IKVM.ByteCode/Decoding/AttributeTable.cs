@@ -181,6 +181,23 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Copies this attribute table of a method's code to the specified encoder, for a copy of that code.
+        /// </summary>
+        /// <typeparam name="TConstantView"></typeparam>
+        /// <typeparam name="TConstantPool"></typeparam>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        public readonly void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref AttributeTableEncoder encoder, CodeOffsetMap offsets)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            foreach (var i in this)
+                i.CopyTo(constantView, constantPool, ref encoder, offsets);
+        }
+
+        /// <summary>
         /// Encodes this data class to the encoder.
         /// </summary>
         /// <param name="encoder">The encoder to write to.</param>

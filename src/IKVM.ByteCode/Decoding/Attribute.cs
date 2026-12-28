@@ -104,6 +104,49 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Copies this attribute of a method's code to the specified attribute encoder, for a copy of that code.
+        /// </summary>
+        /// <typeparam name="TConstantView"></typeparam>
+        /// <typeparam name="TConstantPool"></typeparam>
+        /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
+        /// <param name="constantPool">The constant pool to copy constants into.</param>
+        /// <param name="encoder">The encoder to write to.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        public readonly void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, ref AttributeTableEncoder encoder, CodeOffsetMap offsets)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            // a missing name is reported when the attribute is copied, like one that is not known
+            string? name = offsets.IsIdentity ? null : constantView.Get(Name);
+
+            // no other attribute refers to offsets within the code
+            switch (name)
+            {
+                case AttributeName.StackMapTable:
+                    AsStackMapTable().CopyTo(constantView, constantPool, ref encoder, offsets);
+                    break;
+                case AttributeName.LineNumberTable:
+                    new LineNumberTableAttribute(AsLineNumberTable().LineNumbers.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case AttributeName.LocalVariableTable:
+                    new LocalVariableTableAttribute(AsLocalVariableTable().LocalVariables.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case AttributeName.LocalVariableTypeTable:
+                    new LocalVariableTypeTableAttribute(AsLocalVariableTypeTable().LocalVariableTypes.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case AttributeName.RuntimeVisibleTypeAnnotations:
+                    new RuntimeVisibleTypeAnnotationsAttribute(AsRuntimeVisibleTypeAnnotations().TypeAnnotations.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                case AttributeName.RuntimeInvisibleTypeAnnotations:
+                    new RuntimeInvisibleTypeAnnotationsAttribute(AsRuntimeInvisibleTypeAnnotations().TypeAnnotations.Relocate(offsets)).CopyTo(constantView, constantPool, ref encoder);
+                    break;
+                default:
+                    CopyTo(constantView, constantPool, ref encoder);
+                    break;
+            }
+        }
+
+        /// <summary>
         /// Writes this data class to the encoder.
         /// </summary>
         /// <param name="encoder">The encoder to write to.</param>

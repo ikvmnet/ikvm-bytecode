@@ -353,6 +353,18 @@ namespace IKVM.ByteCode
             };
         }
 
+        /// <summary>
+        /// The bytecode of a method cannot be written since it became longer than a method can hold.
+        /// </summary>
+        /// <param name="length">The length of the bytecode.</param>
+        public static ByteCodeException CopiedCodeTooLong(long length)
+        {
+            return new ByteCodeException(ByteCodeErrorCode.InvalidCodeLength, $"Copied code has a length of {length}, which is greater than the maximum of {ushort.MaxValue}.")
+            {
+                AttributeName = AttributeName.Code,
+            };
+        }
+
         static InvalidClassException UnknownTag(ByteCodeErrorCode errorCode, string message, in ClassFormatReader reader, byte tag)
         {
             return new InvalidClassException(errorCode, message)
@@ -446,6 +458,22 @@ namespace IKVM.ByteCode
             return new InvalidCodeException(ByteCodeErrorCode.UnexpectedEndOfData, $"Unexpected end of data while reading cases of {opcode} instruction.")
             {
                 OpCode = opcode,
+            };
+        }
+
+        /// <summary>
+        /// A jump cannot be written since the distance to its target does not fit in two bytes.
+        /// </summary>
+        /// <param name="opcode">The opcode of the jump.</param>
+        /// <param name="offset">The offset of the jump in the code that is copied.</param>
+        /// <param name="target">The target of the jump in the copy, relative to the jump.</param>
+        public static ByteCodeException JumpTargetOutOfRange(OpCode opcode, int offset, int target)
+        {
+            return new ByteCodeException(ByteCodeErrorCode.JumpTargetOutOfRange, $"Target of copied {opcode} instruction is {target} bytes away, which does not fit in two bytes.")
+            {
+                OpCode = opcode,
+                Offset = offset,
+                OffsetOrigin = ByteCodeOffsetOrigin.Code,
             };
         }
 

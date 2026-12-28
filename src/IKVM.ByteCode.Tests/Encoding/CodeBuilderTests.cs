@@ -1,4 +1,5 @@
-﻿using System.Buffers;
+﻿using System;
+using System.Buffers;
 
 using FluentAssertions;
 
@@ -214,6 +215,35 @@ namespace IKVM.ByteCode.Tests.Encoding
             // last value should be return instruction
             b.TryRead(out byte returnInstruction).Should().BeTrue();
             returnInstruction.Should().Be((byte)OpCode.Return);
+        }
+
+        /// <summary>
+        /// The code of a method cannot be longer than 65535 bytes (JVMS 4.7.3), whatever the last instruction is.
+        /// </summary>
+        [TestMethod]
+        public void ShouldNotExceedMaximumSize()
+        {
+            void Check(int size, Action<CodeBuilder> encode)
+            {
+                BlobBuilder Encode(int start)
+                {
+                    var blob = new BlobBuilder();
+                    blob.WriteBytes((byte)OpCode.Nop, start);
+                    encode(new CodeBuilder(blob));
+                    return blob;
+                }
+
+                Encode(65535 - size).Count.Should().Be(65535);
+                FluentActions.Invoking(() => Encode(65535 - size + 1)).Should().Throw<InvalidOperationException>();
+            }
+
+            Check(1, c => c.Return());
+            Check(2, c => c.Bipush(1));
+            Check(2, c => c.Iload(5));
+            Check(3, c => c.Sipush(1));
+            Check(3, c => c.Iinc(1, 1));
+            Check(6, c => c.Iinc(1, 1000));
+            Check(6, c => c.Goto(c.DefineLabel()).Iinc(1, 1));
         }
 
         [TestMethod]

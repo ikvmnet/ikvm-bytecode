@@ -175,28 +175,41 @@ namespace IKVM.ByteCode.Decoding
         public readonly TableSwitchCaseTable Cases = Cases;
 
         /// <summary>
-        /// Copies this instruction to the builder.
+        /// Copies this instruction to the builder. The targets remain at the same distance, which is wrong if the padding of this
+        /// instruction changes, or the size of one in between. Use <see cref="CodeDecoder"/> to copy more than one instruction.
         /// </summary>
         /// <typeparam name="TConstantView"></typeparam>
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
         /// <param name="constantPool">The constant pool to copy constants into.</param>
         /// <param name="builder">The encoder builder.</param>
-        /// <param name="offset">The bytecode offset.</param>
+        /// <param name="offset">Has no effect, since the targets of a switch are relative to the switch itself.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, int offset)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
+            // the targets do not move if none of the offsets do
+            CopyTo(builder, 0, default);
+        }
+
+        /// <summary>
+        /// Copies this instruction to the builder, as part of a copy in which the instructions have other offsets.
+        /// </summary>
+        /// <param name="builder">The encoder builder.</param>
+        /// <param name="offset">The offset of this instruction in the code that is copied.</param>
+        /// <param name="offsets">The offsets of the instructions in the copy.</param>
+        internal void CopyTo(CodeBuilder builder, int offset, CodeOffsetMap offsets)
+        {
             // header of table switch is instruction, alignment, then default
             builder.OpCode(OpCode.TableSwitch);
             builder.Align(4);
-            builder.WriteJ4(DefaultTarget + offset);
+            builder.WriteJ4(offsets.GetTarget(offset, DefaultTarget));
             builder.WriteInt32(Low);
             builder.WriteInt32(High);
 
             foreach (var c in Cases)
-                builder.WriteJ4(c + offset);
+                builder.WriteJ4(offsets.GetTarget(offset, c));
         }
 
     }

@@ -127,6 +127,12 @@
         /// </summary>
         InvalidSwitchCaseCount = 404,
 
+        /// <summary>
+        /// The target of a jump is further away than the two bytes that hold the distance can express. This happens when
+        /// code is copied and becomes longer between a jump and its target. See JVMS §6.5.
+        /// </summary>
+        JumpTargetOutOfRange = 405,
+
     }
 
 }

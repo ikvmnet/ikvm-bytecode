@@ -56,6 +56,14 @@ public static class Util
     }
     
     /// <summary>
+    /// Returns <c>true</c> if any of the opcode arguments is a constant whose index has to fit in one byte.
+    /// </summary>
+    public static bool HasShortConstant(OpCodeArg[] args)
+    {
+        return args.Any(i => i.Type == "C1");
+    }
+    
+    /// <summary>
     /// Returns <c>true</c> if any of the opcode arguments has a wide version.
     /// </summary>
     public static bool HasWide(OpCodeArg[] args)
@@ -87,9 +95,9 @@ public static class Util
     }
     
     /// <summary>
-    /// Returns a text string that represents a method call to write the given opcode argument to this builder.
+    /// Returns a text string that represents a method call to copy the given opcode argument to this builder. A branch target is relative to the instruction, so it stays the same.
     /// </summary>
-    public static string GetCopyToWriteArgMethodCall(OpCodeArg arg, bool wide, string constantViewArgName, string constantPoolArgName, string offsetArgName)
+    public static string GetCopyToWriteArgMethodCall(OpCodeArg arg, bool wide, string constantViewArgName, string constantPoolArgName)
     {
         var type = GetRealType(arg, wide);
         var name = GetDecoderTypeName(type);
@@ -100,13 +108,21 @@ public static class Util
         if (type == "C2")
             return $"{GetCopyToMethodName(type)}(({name}){constantPoolArgName}.Get({constantViewArgName}.Get({arg.Name})))";
 
-        if (type == "J2")
-            return $"{GetCopyToMethodName(type)}(({name})({arg.Name} + {offsetArgName}))";
-
-        if (type == "J4")
-            return $"{GetCopyToMethodName(type)}(({name})({arg.Name} + {offsetArgName}))";
-
         return $"{GetCopyToMethodName(type)}(({name}){arg.Name})";
+    }
+
+    /// <summary>
+    /// Returns a text string that represents a method call to copy the given branch target to this builder, for a copy in which the instructions have other offsets.
+    /// </summary>
+    public static string GetCopyToWriteTargetMethodCall(string opcodeName, OpCodeArg arg, string offsetsArgName)
+    {
+        if (arg.Type == "J2")
+            return $"{GetCopyToMethodName(arg.Type)}({offsetsArgName}.GetShortTarget(IKVM.ByteCode.OpCode.{opcodeName}, Offset, {arg.Name}))";
+
+        if (arg.Type == "J4")
+            return $"{GetCopyToMethodName(arg.Type)}({offsetsArgName}.GetTarget(Offset, {arg.Name}))";
+
+        throw new Exception(arg.Type);
     }
 
     public static string GetUserType(OpCodeArg arg)
