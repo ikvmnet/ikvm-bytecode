@@ -185,7 +185,7 @@ namespace IKVM.ByteCode.Decoding
                     break;
                 case TypeAnnotationTargetType.MethodReferenceTypeArgument:
                     var methodReferenceTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.ConstructorReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 default:
                     throw ByteCodeErrors.UnknownTypeAnnotationTarget(Target.Type);
@@ -299,7 +299,7 @@ namespace IKVM.ByteCode.Decoding
                     break;
                 case TypeAnnotationTargetType.MethodReferenceTypeArgument:
                     var methodReferenceTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.ConstructorReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.WriteTo(ref e), self.Type, e => self.Elements.WriteTo(ref e));
+                    encoder.MethodReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.WriteTo(ref e), self.Type, e => self.Elements.WriteTo(ref e));
                     break;
                 default:
                     throw ByteCodeErrors.UnknownTypeAnnotationTarget(Target.Type);

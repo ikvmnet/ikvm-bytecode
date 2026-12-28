@@ -510,8 +510,6 @@ namespace IKVM.ByteCode.Encoding
         {
             hashes ??= a => { };
             var b = new BlobBuilder();
-            var w = new ClassFormatWriter(b.ReserveBytes(ClassFormatWriter.U2).GetBytes());
-            w.WriteU2(algorithm.Slot);
             hashes(new ModuleHashTableEncoder(b, algorithm));
             return Attribute(attributeName, b);
         }

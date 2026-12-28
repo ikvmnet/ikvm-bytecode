@@ -50,7 +50,8 @@ namespace IKVM.ByteCode.Decoding
             /// <inheritdoc />
             public void Reset()
             {
-                _slot = -1;
+                _slot = 0;
+                _skip = 1;
             }
 
             /// <inheritdoc />
@@ -120,7 +121,7 @@ namespace IKVM.ByteCode.Decoding
         readonly ClassFormatVersion _version;
         readonly ConstantData[] _items;
         readonly int _count = 0;
-        readonly Utf8ConstantData[] _utf8Cache;
+        readonly string?[] _utf8Cache;
 
         /// <summary>
         /// Initializes a new instance.
@@ -135,7 +136,7 @@ namespace IKVM.ByteCode.Decoding
             _count = count;
 
             // we cache UTF8 items since MUTF8 decoding is intensive
-            _utf8Cache = new Utf8ConstantData[_items.Length];
+            _utf8Cache = new string?[_items.Length];
 
             // calculate count if not specified
             if (_count <= -1)
@@ -304,14 +305,15 @@ namespace IKVM.ByteCode.Decoding
             ref readonly var constant = ref ReadData(handle.Slot, ConstantKind.Utf8);
 
             // we cache UTF8 values
-            var cached = _utf8Cache[handle.Slot];
-            if (cached.Value != null)
-                return cached;
+            if (_utf8Cache[handle.Slot] is { } cached)
+                return new Utf8ConstantData(cached);
 
             var reader = new ClassFormatReader(constant.Data);
             if (Utf8ConstantData.TryRead(ref reader, out var value, _version.Major) == false)
                 throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Utf8);
 
+            // only the string is kept, since a single reference can be written while other threads read it
+            _utf8Cache[handle.Slot] = value.Value;
             return value;
         }
 

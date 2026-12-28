@@ -53,6 +53,32 @@ namespace IKVM.ByteCode.Tests.Encoding
             ]);
         }
 
+        [TestMethod]
+        public void CanEncodeModuleHashesAttribute()
+        {
+            var b = new BlobBuilder();
+            var e = new AttributeTableEncoder(b);
+            e.ModuleHashes(
+                new Utf8ConstantHandle(1),
+                new Utf8ConstantHandle(2),
+                static a => a
+                    .Hash(new ModuleConstantHandle(3), new byte[] { 0x0A, 0x0B })
+                    .Hash(new ModuleConstantHandle(4), new byte[] { 0x0C }));
+
+            b.ToArray().Should().Equal(
+                0x00, 0x01, // attribute_count
+                0x00, 0x01, // attribute_name_index
+                0x00, 0x00, 0x00, 0x0F, // attribute_length
+                0x00, 0x02, // algorithm_index
+                0x00, 0x02, // hashes_count
+                0x00, 0x03, // module_name_index
+                0x00, 0x02, // hash_length
+                0x0A, 0x0B, // hash
+                0x00, 0x04, // module_name_index
+                0x00, 0x01, // hash_length
+                0x0C); // hash
+        }
+
     }
 
 }

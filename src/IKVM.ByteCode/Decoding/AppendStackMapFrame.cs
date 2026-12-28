@@ -1,3 +1,5 @@
+using System;
+
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -13,19 +15,36 @@ namespace IKVM.ByteCode.Decoding
     {
 
         /// <summary>
+        /// Gets the number of locals that a frame of the given type appends.
+        /// </summary>
+        /// <param name="frameType">The frame type byte.</param>
+        /// <returns>The number of locals.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"></exception>
+        static int GetLocalsCount(byte frameType)
+        {
+            if (frameType is < 252 or > 254)
+                throw new ArgumentOutOfRangeException(nameof(frameType), $"Invalid frame type value {frameType} for APPEND.");
+
+            return frameType - 251;
+        }
+
+        /// <summary>
         /// Measures the size of the current element value constant value.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="frameType">The stack map frame type tag byte.</param>
         /// <param name="size">The number of bytes read.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"></exception>
         public static bool TryMeasure(ref ClassFormatReader reader, byte frameType, ref int size)
         {
+            var localsCount = GetLocalsCount(frameType);
+
             size += ClassFormatReader.U2;
             if (reader.TryAdvance(ClassFormatReader.U2) == false)
                 return false;
 
-            for (int i = 0; i < frameType - 251; i++)
+            for (int i = 0; i < localsCount; i++)
                 if (VerificationTypeInfo.TryMeasure(ref reader, ref size) == false)
                     return false;
 
@@ -39,15 +58,18 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="frameType">The frame type byte that was already read.</param>
         /// <param name="frame">The decoded frame on success.</param>
         /// <returns><see langword="true"/> if the frame was read successfully; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"></exception>
         public static bool TryRead(ref ClassFormatReader reader, byte frameType, out AppendStackMapFrame frame)
         {
             frame = default;
 
+            var localsCount = GetLocalsCount(frameType);
+
             if (reader.TryReadU2(out ushort offsetDelta) == false)
                 return false;
 
-            var locals = new VerificationTypeInfo[frameType - 251];
-            for (int i = 0; i < frameType - 251; i++)
+            var locals = new VerificationTypeInfo[localsCount];
+            for (int i = 0; i < localsCount; i++)
             {
                 if (VerificationTypeInfo.TryRead(ref reader, out var local) == false)
                     return false;

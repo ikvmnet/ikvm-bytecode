@@ -125,21 +125,29 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="handle">The constant handle.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public readonly ref readonly Method this[MethodHandle handle] => ref GetMethod(handle);
+        public readonly ref readonly Method this[MethodHandle handle] => ref GetMethod(handle.Index, nameof(handle));
 
         /// <summary>
-        /// Gets a reference to the method reader for the given handle.
+        /// Gets a reference to the method reader at the given index.
         /// </summary>
-        /// <param name="handle">The constant handle.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        readonly ref readonly Method GetMethod(MethodHandle handle) => ref _methods[handle.Index];
+        /// <param name="index">The zero-based index of the item.</param>
+        /// <param name="paramName">The name of the parameter that holds the index.</param>
+        /// <returns>The reference.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"></exception>
+        readonly ref readonly Method GetMethod(int index, string paramName)
+        {
+            if (index >= Count || index < 0)
+                throw new ArgumentOutOfRangeException(paramName);
+
+            return ref _methods[index];
+        }
 
         /// <summary>
         /// Gets a reference to the method reader for the given handle.
         /// </summary>
         /// <param name="index">The zero-based index of the item.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public readonly ref readonly Method this[int index] => ref this[new MethodHandle((ushort)index)];
+        public readonly ref readonly Method this[int index] => ref GetMethod(index, nameof(index));
 
         /// <summary>
         /// Gets the number of methods.

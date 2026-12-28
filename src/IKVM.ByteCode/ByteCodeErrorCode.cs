@@ -56,8 +56,8 @@
         NilConstantReference = 203,
 
         /// <summary>
-        /// A method handle refers to a kind of constant that is not permitted for the kind of method handle. See
-        /// JVMS §4.4.8.
+        /// A method handle refers to a kind of constant that is not permitted for the kind of method handle, or not in
+        /// the version of the class file. See JVMS §4.4.8.
         /// </summary>
         InvalidMethodHandleReference = 204,
 
@@ -100,6 +100,11 @@
         /// The bytecode of a method is longer than 65535 bytes. See JVMS §4.7.3.
         /// </summary>
         InvalidCodeLength = 305,
+
+        /// <summary>
+        /// The path to the annotated part of a type has a step with a kind that is not defined. See JVMS §4.7.20.2.
+        /// </summary>
+        UnknownTypePathKind = 306,
 
         /// <summary>
         /// The bytecode contains an opcode that is reserved or not defined. See JVMS §4.9.1 and §6.2.

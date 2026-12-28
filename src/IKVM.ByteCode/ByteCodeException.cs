@@ -23,7 +23,7 @@ namespace IKVM.ByteCode
         /// <param name="info"></param>
         /// <param name="name"></param>
         /// <param name="value"></param>
-        static void AddValue(SerializationInfo info, string name, object? value)
+        private protected static void AddValue(SerializationInfo info, string name, object? value)
         {
             if (value is not null)
                 info.AddValue(name, value);
@@ -34,7 +34,7 @@ namespace IKVM.ByteCode
         /// </summary>
         /// <param name="info"></param>
         /// <param name="name"></param>
-        static T? GetValue<T>(SerializationInfo info, string name)
+        private protected static T? GetValue<T>(SerializationInfo info, string name)
         {
             // some serializers have to convert to the type that is asked for, which they cannot do for a nullable type
             var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);

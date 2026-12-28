@@ -216,11 +216,17 @@ namespace IKVM.ByteCode
         /// </summary>
         /// <param name="kind">The kind of the method handle.</param>
         /// <param name="actual">The kind of constant the method handle refers to.</param>
-        public static ByteCodeException InvalidMethodHandleReference(MethodHandleKind kind, ConstantKind actual)
+        /// <param name="version">The version of the class file.</param>
+        public static ByteCodeException InvalidMethodHandleReference(MethodHandleKind kind, ConstantKind actual, ClassFormatVersion version)
         {
-            return new ByteCodeException(ByteCodeErrorCode.InvalidMethodHandleReference, GetInvalidMethodHandleReferenceMessage(kind, actual))
+            // the only reference that depends on the version
+            var message = kind is MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial && actual is ConstantKind.InterfaceMethodref
+                ? $"Method handle of kind {kind} cannot refer to constant of kind {actual} before class version 52."
+                : GetInvalidMethodHandleReferenceMessage(kind, actual);
+
+            return new ByteCodeException(ByteCodeErrorCode.InvalidMethodHandleReference, message)
             {
-                ExpectedConstantKind = GetMethodHandleReferenceKind(kind),
+                ExpectedConstantKind = GetMethodHandleReferenceKind(kind, version),
                 ActualConstantKind = actual,
             };
         }
@@ -242,6 +248,18 @@ namespace IKVM.ByteCode
             MethodHandleKind.InvokeInterface => ConstantKind.InterfaceMethodref,
             _ => null,
         };
+
+        /// <summary>
+        /// Gets the only kind of constant that a method handle can refer to in a class file of the given version, or
+        /// <see langword="null"/> if there is more than one. See JVMS §4.4.8.
+        /// </summary>
+        /// <param name="kind">The kind of the method handle.</param>
+        /// <param name="version">The version of the class file.</param>
+        public static ConstantKind? GetMethodHandleReferenceKind(MethodHandleKind kind, ClassFormatVersion version)
+        {
+            // before version 52, an interface has no methods that these kinds could invoke
+            return kind is MethodHandleKind.InvokeStatic or MethodHandleKind.InvokeSpecial && version.Major < 52 ? ConstantKind.Methodref : GetMethodHandleReferenceKind(kind);
+        }
 
         /// <summary>
         /// A read-only constant pool does not contain a value.
@@ -302,6 +320,33 @@ namespace IKVM.ByteCode
         static string GetUnknownTypeAnnotationTargetMessage(byte targetType)
         {
             return $"Unknown type annotation target type 0x{targetType:X2}.";
+        }
+
+        /// <summary>
+        /// A type path has a step with a kind that is not defined.
+        /// </summary>
+        /// <param name="reader">The reader, positioned after the kind.</param>
+        /// <param name="kind">The kind that was read.</param>
+        public static InvalidClassException UnknownTypePathKind(in ClassFormatReader reader, byte kind)
+        {
+            return UnknownTag(ByteCodeErrorCode.UnknownTypePathKind, GetUnknownTypePathKindMessage(kind), reader, kind);
+        }
+
+        /// <summary>
+        /// A type path has a step with a kind that is not defined.
+        /// </summary>
+        /// <param name="kind">The kind.</param>
+        public static InvalidClassException UnknownTypePathKind(TypePathKind kind)
+        {
+            return new InvalidClassException(ByteCodeErrorCode.UnknownTypePathKind, GetUnknownTypePathKindMessage((byte)kind))
+            {
+                Tag = (byte)kind,
+            };
+        }
+
+        static string GetUnknownTypePathKindMessage(byte kind)
+        {
+            return $"Unknown type path kind {kind}.";
         }
 
         /// <summary>

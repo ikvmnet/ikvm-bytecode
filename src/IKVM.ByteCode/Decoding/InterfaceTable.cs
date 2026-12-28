@@ -125,21 +125,29 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="handle">The constant handle.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public readonly ref readonly Interface this[InterfaceHandle handle] => ref GetInterface(handle);
+        public readonly ref readonly Interface this[InterfaceHandle handle] => ref GetInterface(handle.Index, nameof(handle));
 
         /// <summary>
-        /// Gets a reference to the interface for the given handle.
+        /// Gets a reference to the interface at the given index.
         /// </summary>
-        /// <param name="handle">The constant handle.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        readonly ref readonly Interface GetInterface(InterfaceHandle handle) => ref _interfaces[handle.Index];
+        /// <param name="index">The zero-based index of the item.</param>
+        /// <param name="paramName">The name of the parameter that holds the index.</param>
+        /// <returns>The reference.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"></exception>
+        readonly ref readonly Interface GetInterface(int index, string paramName)
+        {
+            if (index >= Count || index < 0)
+                throw new ArgumentOutOfRangeException(paramName);
+
+            return ref _interfaces[index];
+        }
 
         /// <summary>
         /// Gets a reference to the interface for the given handle.
         /// </summary>
         /// <param name="index">The zero-based index of the item.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public readonly ref readonly Interface this[int index] => ref this[new InterfaceHandle((ushort)index)];
+        public readonly ref readonly Interface this[int index] => ref GetInterface(index, nameof(index));
 
         /// <summary>
         /// Gets the number of interfaces.

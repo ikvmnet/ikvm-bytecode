@@ -8,9 +8,9 @@ namespace IKVM.ByteCode.Decoding
     /// <summary>
     /// Describes a hash of a named module.
     /// </summary>
-    /// <param name="Name">The attribute name constant handle.</param>
+    /// <param name="Name">Handle to the constant of the hashed module.</param>
     /// <param name="Hash">The hash bytes of the module.</param>
-    public readonly record struct ModuleHash(Utf8ConstantHandle Name, ReadOnlySequence<byte> Hash)
+    public readonly record struct ModuleHash(ModuleConstantHandle Name, ReadOnlySequence<byte> Hash)
     {
 
         /// <summary>
@@ -62,7 +62,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the name of the module to which this hash applies.
         /// </summary>
-        public readonly Utf8ConstantHandle Name = Name;
+        public readonly ModuleConstantHandle Name = Name;
 
         /// <summary>
         /// Gets the hash of the module.

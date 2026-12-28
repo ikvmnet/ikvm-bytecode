@@ -822,8 +822,13 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="kind"></param>
         /// <param name="reference"></param>
         /// <returns></returns>
+        /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle AddMethodHandle(MethodHandleKind kind, RefConstantHandle reference)
         {
+            // a handle does not always know which kind of constant it refers to
+            if (reference.Kind is not ConstantKind.Unknown)
+                CheckMethodHandleReference(kind, reference.Kind);
+
             var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
             w.WriteU1((byte)ConstantKind.MethodHandle);
             w.WriteU1((byte)kind);
@@ -843,42 +848,7 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle AddMethodHandle(MethodHandleKind kind, ConstantKind referenceKind, string? clazz, string? name, string? descriptor)
         {
-            if (kind is < MethodHandleKind.GetField or > MethodHandleKind.InvokeInterface)
-                throw ByteCodeErrors.UnknownMethodHandleKind(kind);
-
-            if (referenceKind is ConstantKind.Fieldref)
-            {
-                if (kind is not MethodHandleKind.GetField and not MethodHandleKind.GetStatic and not MethodHandleKind.PutField and not MethodHandleKind.PutStatic)
-                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-
-                return AddMethodHandle(kind, GetOrAddFieldref(clazz, name, descriptor));
-            }
-
-            if (referenceKind is ConstantKind.Methodref)
-            {
-                if (_version.Major >= 52)
-                {
-                    if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial)
-                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-                }
-                else
-                {
-                    if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial)
-                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-                }
-
-                return AddMethodHandle(kind, GetOrAddMethodref(clazz, name, descriptor));
-            }
-
-            if (referenceKind is ConstantKind.InterfaceMethodref)
-            {
-                if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial and not MethodHandleKind.InvokeInterface)
-                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-
-                return AddMethodHandle(kind, GetOrAddInterfaceMethodref(clazz, name, descriptor));
-            }
-
-            throw new ArgumentException("Invalid ConstantKind for MethodHandle.");
+            return AddMethodHandle(kind, GetOrAddMethodHandleReference(kind, referenceKind, clazz, name, descriptor));
         }
 
         /// <summary>
@@ -887,6 +857,7 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="kind"></param>
         /// <param name="reference"></param>
         /// <returns></returns>
+        /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle GetOrAddMethodHandle(MethodHandleKind kind, RefConstantHandle reference)
         {
             return MethodHandleCache.TryGetValue((kind, reference), out var w) ? w : AddMethodHandle(kind, reference);
@@ -904,42 +875,51 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle GetOrAddMethodHandle(MethodHandleKind kind, ConstantKind referenceKind, string? clazz, string? name, string? descriptor)
         {
+            return GetOrAddMethodHandle(kind, GetOrAddMethodHandleReference(kind, referenceKind, clazz, name, descriptor));
+        }
+
+        /// <summary>
+        /// Gets or adds the constant that a method handle refers to.
+        /// </summary>
+        /// <param name="kind">The kind of the method handle.</param>
+        /// <param name="referenceKind">The kind of constant the method handle refers to.</param>
+        /// <param name="clazz"></param>
+        /// <param name="name"></param>
+        /// <param name="descriptor"></param>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
+        /// <exception cref="ByteCodeException"></exception>
+        RefConstantHandle GetOrAddMethodHandleReference(MethodHandleKind kind, ConstantKind referenceKind, string? clazz, string? name, string? descriptor)
+        {
+            // checked first, so that nothing is added to the pool if the method handle is refused
+            CheckMethodHandleReference(kind, referenceKind);
+
+            return referenceKind switch
+            {
+                ConstantKind.Fieldref => GetOrAddFieldref(clazz, name, descriptor),
+                ConstantKind.Methodref => GetOrAddMethodref(clazz, name, descriptor),
+                _ => GetOrAddInterfaceMethodref(clazz, name, descriptor),
+            };
+        }
+
+        /// <summary>
+        /// Checks that a method handle is permitted to refer to a kind of constant. See JVMS §4.4.8.
+        /// </summary>
+        /// <param name="kind">The kind of the method handle.</param>
+        /// <param name="referenceKind">The kind of constant the method handle refers to.</param>
+        /// <exception cref="ArgumentException"></exception>
+        /// <exception cref="ByteCodeException"></exception>
+        void CheckMethodHandleReference(MethodHandleKind kind, ConstantKind referenceKind)
+        {
             if (kind is < MethodHandleKind.GetField or > MethodHandleKind.InvokeInterface)
                 throw ByteCodeErrors.UnknownMethodHandleKind(kind);
+            if (referenceKind is not ConstantKind.Fieldref and not ConstantKind.Methodref and not ConstantKind.InterfaceMethodref)
+                throw new ArgumentException("Invalid ConstantKind for MethodHandle.");
 
-            if (referenceKind is ConstantKind.Fieldref)
-            {
-                if (kind is not MethodHandleKind.GetField and not MethodHandleKind.GetStatic and not MethodHandleKind.PutField and not MethodHandleKind.PutStatic)
-                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-
-                return GetOrAddMethodHandle(kind, GetOrAddFieldref(clazz, name, descriptor));
-            }
-
-            if (referenceKind is ConstantKind.Methodref)
-            {
-                if (_version.Major >= 52)
-                {
-                    if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial)
-                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-                }
-                else
-                {
-                    if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial)
-                        throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-                }
-
-                return GetOrAddMethodHandle(kind, GetOrAddMethodref(clazz, name, descriptor));
-            }
-
-            if (referenceKind is ConstantKind.InterfaceMethodref)
-            {
-                if (kind is not MethodHandleKind.InvokeVirtual and not MethodHandleKind.NewInvokeSpecial and not MethodHandleKind.InvokeStatic and not MethodHandleKind.InvokeSpecial and not MethodHandleKind.InvokeInterface)
-                    throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind);
-
-                return GetOrAddMethodHandle(kind, GetOrAddInterfaceMethodref(clazz, name, descriptor));
-            }
-
-            throw new ArgumentException("Invalid ConstantKind for MethodHandle.");
+            // if no single kind is required, it can be either kind of method
+            var valid = ByteCodeErrors.GetMethodHandleReferenceKind(kind, _version) is { } required ? referenceKind == required : referenceKind is not ConstantKind.Fieldref;
+            if (valid == false)
+                throw ByteCodeErrors.InvalidMethodHandleReference(kind, referenceKind, _version);
         }
 
         /// <summary>

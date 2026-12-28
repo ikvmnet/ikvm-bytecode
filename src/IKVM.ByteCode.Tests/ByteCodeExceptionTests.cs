@@ -79,6 +79,7 @@ namespace IKVM.ByteCode.Tests
                 "UnknownStackMapFrameType=303",
                 "UnknownVerificationType=304",
                 "InvalidCodeLength=305",
+                "UnknownTypePathKind=306",
                 "UnknownOpCode=400",
                 "UnexpectedOpCode=401",
                 "InvalidWideOpCode=402",
@@ -404,6 +405,18 @@ namespace IKVM.ByteCode.Tests
             int[] defined = [0x00, 0x01, .. Enumerable.Range(0x10, 8), .. Enumerable.Range(0x40, 12)];
             CheckTags(ByteCodeErrorCode.UnknownTypeAnnotationTarget, i => $"Unknown type annotation target type 0x{i:X2}.", defined, (ref r) => TypeAnnotationTarget.TryReadData(ref r, out _));
             CheckTags(ByteCodeErrorCode.UnknownTypeAnnotationTarget, i => $"Unknown type annotation target type 0x{i:X2}.", defined, (ref r) => { int size = 0; return TypeAnnotationTarget.TryMeasure(ref r, ref size); });
+        }
+
+        [TestMethod]
+        public void ShouldReportEveryUnknownTypePathKind()
+        {
+            var defined = Enumerable.Range(0, 4);
+            CheckTags(ByteCodeErrorCode.UnknownTypePathKind, i => $"Unknown type path kind {i}.", defined, (ref r) => TypePathComponent.TryRead(ref r, out _));
+            CheckTags(ByteCodeErrorCode.UnknownTypePathKind, i => $"Unknown type path kind {i}.", defined, (ref r) => { int size = 0; return TypePathComponent.TryMeasure(ref r, ref size); });
+
+            // one annotation of a field, with a path of two steps
+            Catch<InvalidClassException>(() => new Attribute(default, Data(0, 1, 0x13, 2, 0, 0, 4, 0, 0, 1, 0, 0)).AsRuntimeVisibleTypeAnnotations())
+                .Message.Should().Be("Unknown type path kind 4. (UnknownTypePathKind: attribute RuntimeVisibleTypeAnnotations, attribute offset 6)");
         }
 
         [TestMethod]
@@ -800,6 +813,30 @@ namespace IKVM.ByteCode.Tests
             }).ParamName.Should().Be("kind");
         }
 
+        [TestMethod]
+        public void ShouldThrowOnReadOfAppendFrameWithWrongType()
+        {
+            // JVMS 4.7.4
+            foreach (var frameType in Enumerable.Range(0, 256).Except([252, 253, 254]))
+            {
+                foreach (var read in new TryReadValue[]
+                {
+                    (ref r) => AppendStackMapFrame.TryRead(ref r, (byte)frameType, out _),
+                    (ref r) => { int size = 0; return AppendStackMapFrame.TryMeasure(ref r, (byte)frameType, ref size); },
+                })
+                {
+                    var e = Catch<ArgumentOutOfRangeException>(() =>
+                    {
+                        // the offset delta, and as many locals as there could be
+                        var reader = new ClassFormatReader(Data(0, 1, 0, 0, 0, 0));
+                        read(ref reader);
+                    });
+                    e.ParamName.Should().Be("frameType");
+                    e.Message.Should().StartWith($"Invalid frame type value {frameType} for APPEND.");
+                }
+            }
+        }
+
         #endregion
 
         #region Encoding
@@ -895,12 +932,19 @@ namespace IKVM.ByteCode.Tests
             var annotation = new TypeAnnotation(new TypeAnnotationTarget((TypeAnnotationTargetType)0x50, default), default, default, default);
             Check(ByteCodeErrorCode.UnknownTypeAnnotationTarget, 0x50, "Unknown type annotation target type 0x50. (UnknownTypeAnnotationTarget)", () => { var encoder = new TypeAnnotationTableEncoder(new BlobBuilder()); annotation.CopyTo(constants, constants, ref encoder); });
             Check(ByteCodeErrorCode.UnknownTypeAnnotationTarget, 0x50, "Unknown type annotation target type 0x50. (UnknownTypeAnnotationTarget)", () => { var encoder = new TypeAnnotationTableEncoder(new BlobBuilder()); annotation.WriteTo(ref encoder); });
+
+            var component = new TypePathComponent((TypePathKind)4, 0);
+            Check(ByteCodeErrorCode.UnknownTypePathKind, 4, "Unknown type path kind 4. (UnknownTypePathKind)", () => { var encoder = new TypePathEncoder(new BlobBuilder()); component.CopyTo(constants, constants, ref encoder); });
+            Check(ByteCodeErrorCode.UnknownTypePathKind, 4, "Unknown type path kind 4. (UnknownTypePathKind)", () => { var encoder = new TypePathEncoder(new BlobBuilder()); component.WriteTo(ref encoder); });
+
             Check(ByteCodeErrorCode.UnknownStackMapFrameType, 200, "Unknown stack map frame type 200. (UnknownStackMapFrameType)", () => { var encoder = new StackMapTableEncoder(new BlobBuilder()); new StackMapFrame(200, default).CopyTo(constants, constants, ref encoder); });
         }
 
         [TestMethod]
         [DataRow(MethodHandleKind.GetField, ConstantKind.Methodref, ConstantKind.Fieldref)]
         [DataRow(MethodHandleKind.GetField, ConstantKind.InterfaceMethodref, ConstantKind.Fieldref)]
+        [DataRow(MethodHandleKind.InvokeVirtual, ConstantKind.InterfaceMethodref, ConstantKind.Methodref)]
+        [DataRow(MethodHandleKind.NewInvokeSpecial, ConstantKind.InterfaceMethodref, ConstantKind.Methodref)]
         [DataRow(MethodHandleKind.InvokeStatic, ConstantKind.Fieldref, null)]
         [DataRow(MethodHandleKind.InvokeInterface, ConstantKind.Fieldref, ConstantKind.InterfaceMethodref)]
         [DataRow(MethodHandleKind.InvokeInterface, ConstantKind.Methodref, ConstantKind.InterfaceMethodref)]
@@ -914,11 +958,23 @@ namespace IKVM.ByteCode.Tests
                 {
                     var e = Catch<ByteCodeException>(add);
                     e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidMethodHandleReference);
-                    e.ExpectedConstantKind.Should().Be(expected);
+                    e.ExpectedConstantKind.Should().Be(version.Major < 52 ? expected ?? ConstantKind.Methodref : expected);
                     e.ActualConstantKind.Should().Be(actual);
                     e.Message.Should().Be($"Method handle of kind {kind} cannot refer to constant of kind {actual}. (InvalidMethodHandleReference)");
                 }
             }
+        }
+
+        [TestMethod]
+        [DataRow(MethodHandleKind.InvokeStatic)]
+        [DataRow(MethodHandleKind.InvokeSpecial)]
+        public void ShouldReportMethodHandleReferenceThatRequiresLaterVersionOnEncode(MethodHandleKind kind)
+        {
+            var e = Catch<ByteCodeException>(() => new ConstantBuilder(new ClassFormatVersion(51, 0)).AddMethodHandle(kind, ConstantKind.InterfaceMethodref, "A", "m", "()V"));
+            e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidMethodHandleReference);
+            e.ExpectedConstantKind.Should().Be(ConstantKind.Methodref);
+            e.ActualConstantKind.Should().Be(ConstantKind.InterfaceMethodref);
+            e.Message.Should().Be($"Method handle of kind {kind} cannot refer to constant of kind InterfaceMethodref before class version 52. (InvalidMethodHandleReference)");
         }
 
         [TestMethod]
@@ -968,7 +1024,7 @@ namespace IKVM.ByteCode.Tests
 
         #region Serialization
 
-        static readonly PropertyInfo[] Properties = typeof(ByteCodeException).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        static readonly Type[] ExceptionTypes = [.. typeof(ByteCodeException).Assembly.GetTypes().Where(typeof(ByteCodeException).IsAssignableFrom)];
 
         static void CheckSerialization(Action<Stream, object> serialize, Func<Stream, object> deserialize)
         {
@@ -983,7 +1039,7 @@ namespace IKVM.ByteCode.Tests
 
         static void CheckSerialization(Func<ByteCodeException, object> roundTrip)
         {
-            foreach (var e in new[]
+            var exceptions = new[]
             {
                 new ByteCodeException(ByteCodeErrorCode.Unspecified, "Text."),
                 new ByteCodeException(ByteCodeErrorCode.ConstantKindMismatch, "Text.")
@@ -997,10 +1053,18 @@ namespace IKVM.ByteCode.Tests
                     AttributeName = "Code",
                     Tag = 3,
                 },
-            })
+                new InvalidClassException(ByteCodeErrorCode.UnknownElementValueTag, "Text.") { Tag = 3 },
+                new InvalidCodeException(ByteCodeErrorCode.UnknownOpCode, "Text.") { OpCode = (OpCode)0xFF },
+                new InvalidClassMagicException(0xDEADBEEF) { Offset = 0 },
+                new UnsupportedClassVersionException(new ClassFormatVersion(32767, 3)) { Offset = 4 },
+            };
+            exceptions.Select(i => i.GetType()).Distinct().Should().BeEquivalentTo(ExceptionTypes);
+
+            foreach (var e in exceptions)
             {
                 var copy = roundTrip(e);
-                foreach (var property in Properties)
+                copy.Should().BeOfType(e.GetType());
+                foreach (var property in e.GetType().GetProperties().Where(i => i.DeclaringType != typeof(Exception)))
                     property.GetValue(copy).Should().Be(property.GetValue(e), property.Name);
             }
         }
@@ -1008,7 +1072,7 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldKeepStateWhenSerializedAsDataContract()
         {
-            var serializer = new DataContractSerializer(typeof(ByteCodeException));
+            var serializer = new DataContractSerializer(typeof(ByteCodeException), ExceptionTypes);
             CheckSerialization(serializer.WriteObject, serializer.ReadObject);
         }
 
@@ -1016,7 +1080,7 @@ namespace IKVM.ByteCode.Tests
 
         static ByteCodeException Deserialize(SerializationInfo info)
         {
-            return (ByteCodeException)Activator.CreateInstance(typeof(ByteCodeException), BindingFlags.Instance | BindingFlags.NonPublic, null, [info, default(StreamingContext)], null);
+            return (ByteCodeException)Activator.CreateInstance(info.ObjectType, BindingFlags.Instance | BindingFlags.NonPublic, null, [info, default(StreamingContext)], null);
         }
 
         /// <summary>
@@ -1025,18 +1089,24 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldKeepStateWhenSerializedAsText()
         {
+            // what the base class writes is not of interest
+            var inherited = new SerializationInfo(typeof(Exception), new FormatterConverter());
+            new Exception().GetObjectData(inherited, default);
+            var inheritedNames = new HashSet<string>();
+            foreach (var entry in inherited)
+                inheritedNames.Add(entry.Name);
+
             CheckSerialization(e =>
             {
-                var info = new SerializationInfo(typeof(ByteCodeException), new FormatterConverter());
+                var info = new SerializationInfo(e.GetType(), new FormatterConverter());
                 e.GetObjectData(info, default);
 
-                // what the base class writes is not of interest
-                var text = new SerializationInfo(typeof(ByteCodeException), new FormatterConverter());
+                var text = new SerializationInfo(e.GetType(), new FormatterConverter());
                 foreach (var entry in info)
-                    if (Properties.Any(i => i.Name == entry.Name))
-                        text.AddValue(entry.Name, Convert.ToString(entry.Value, CultureInfo.InvariantCulture));
-                    else
+                    if (inheritedNames.Contains(entry.Name))
                         text.AddValue(entry.Name, entry.Value, entry.ObjectType);
+                    else
+                        text.AddValue(entry.Name, Convert.ToString(entry.Value, CultureInfo.InvariantCulture));
 
                 return Deserialize(text);
             });
