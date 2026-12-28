@@ -60,17 +60,14 @@ namespace IKVM.ByteCode.Buffers
         }
 
         /// <summary>
-        /// Disposes of the instance.
+        /// Disposes of the instance, and of the segments that follow it.
         /// </summary>
         public void Dispose()
         {
-            // instruct the next segment to dispose
-            if (Next is IMemoryOwner<T> next)
-                next.Dispose();
-
-            // return this array
-            if (_array.Array is not null)
-                _pool.Return(_array.Array);
+            // a long stream makes for too many segments to have each of them dispose of the next
+            for (var segment = this; segment is not null; segment = segment.Next as ArrayPoolSequenceSegment<T>)
+                if (segment._array.Array is not null)
+                    segment._pool.Return(segment._array.Array);
         }
 
     }

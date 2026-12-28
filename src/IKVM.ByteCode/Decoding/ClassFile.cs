@@ -104,7 +104,19 @@ namespace IKVM.ByteCode.Decoding
             if (path is null)
                 throw new ArgumentNullException(nameof(path));
 
-            return TryRead(File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read), out clazz);
+            clazz = null;
+            var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            try
+            {
+                return TryRead(stream, out clazz, false);
+            }
+            finally
+            {
+                // the class closes the stream when it is disposed, without one it has to be closed here
+                if (clazz is null)
+                    stream.Dispose();
+            }
         }
 
         /// <summary>
@@ -112,16 +124,42 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="stream">The stream to read from.</param>
         /// <param name="clazz">The decoded class file.</param>
+        /// <param name="leaveOpen"><see langword="false"/> if disposing the class file should close the stream. Without a class file, the caller still has to close it.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        static bool TryRead(FileStream stream, out ClassFile? clazz)
+        static bool TryRead(FileStream stream, out ClassFile? clazz, bool leaveOpen = true)
         {
             if (stream is null)
                 throw new ArgumentNullException(nameof(stream));
 
-            var file = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read, HandleInheritability.None, true);
-            var view = file.CreateViewAccessor(stream.Position, stream.Length - stream.Position, MemoryMappedFileAccess.Read);
-            return TryRead(new MappedFileMemoryManager(file, view), out clazz);
+            clazz = null;
+            var position = stream.Position; // asked for up front, as Mono can answer differently once the file is mapped
+            var file = default(MemoryMappedFile);
+            var view = default(MemoryMappedViewAccessor);
+            var memory = default(IMemoryOwner<byte>);
+
+            try
+            {
+                file = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read, HandleInheritability.None, leaveOpen);
+
+                // with nothing left to read, a view would extend past the end of the file
+                if (position >= stream.Length)
+                    return false;
+
+                view = file.CreateViewAccessor(position, stream.Length - position, MemoryMappedFileAccess.Read);
+                memory = new MappedFileMemoryManager(file, view);
+                return TryRead(memory, out clazz);
+            }
+            finally
+            {
+                // the class releases these when it is disposed, without one they have to be released here
+                if (clazz is null)
+                {
+                    memory?.Dispose();
+                    view?.Dispose();
+                    file?.Dispose();
+                }
+            }
         }
 
         /// <summary>
@@ -345,24 +383,24 @@ namespace IKVM.ByteCode.Decoding
 
             // initial buffer
             var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+            var beg = default(ArrayPoolSequenceSegment<byte>);
+            var end = beg;
 
             try
             {
-                var beg = default(ArrayPoolSequenceSegment<byte>);
-                var end = beg;
-
                 // attempt to fill up the array
                 int len = 0;
                 while ((len = await stream.ReadAsync(buf, 0, buf.Length, cancellationToken)) > 0)
                 {
+                    // rent another array for the next amount, before the segment becomes the one to return this one
+                    var arr = new ArraySegment<byte>(buf, 0, len);
+                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+
                     // we are the first segment, or we append to the existing segment
                     if (beg == null)
-                        beg = end = new ArrayPoolSequenceSegment<byte>(new ArraySegment<byte>(buf, 0, len), ArrayPool<byte>.Shared);
+                        beg = end = new ArrayPoolSequenceSegment<byte>(arr, ArrayPool<byte>.Shared);
                     else
-                        end = end!.Append(new ArraySegment<byte>(buf, 0, len), ArrayPool<byte>.Shared);
-
-                    // rent another array for the next amount
-                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+                        end = end!.Append(arr, ArrayPool<byte>.Shared);
                 }
 
                 // no data was ever read
@@ -371,6 +409,12 @@ namespace IKVM.ByteCode.Decoding
 
                 // attempt to read assembled sequence, using start of sequence as disposable
                 return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);
+            }
+            catch
+            {
+                // the class returns the arrays when it is disposed, without one they have to be returned here
+                beg?.Dispose();
+                throw;
             }
             finally
             {
@@ -398,24 +442,24 @@ namespace IKVM.ByteCode.Decoding
 
             // initial buffer
             var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+            var beg = default(ArrayPoolSequenceSegment<byte>);
+            var end = beg;
 
             try
             {
-                var beg = default(ArrayPoolSequenceSegment<byte>);
-                var end = beg;
-
                 // attempt to fill up the array
                 int len = 0;
                 while ((len = stream.Read(buf, 0, buf.Length)) > 0)
                 {
+                    // rent another array for the next amount, before the segment becomes the one to return this one
+                    var arr = new ArraySegment<byte>(buf, 0, len);
+                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+
                     // we are the first segment, or we append to the existing segment
                     if (beg == null)
-                        beg = end = new ArrayPoolSequenceSegment<byte>(new ArraySegment<byte>(buf, 0, len), ArrayPool<byte>.Shared);
+                        beg = end = new ArrayPoolSequenceSegment<byte>(arr, ArrayPool<byte>.Shared);
                     else
-                        end = end!.Append(new ArraySegment<byte>(buf, 0, len), ArrayPool<byte>.Shared);
-
-                    // rent another array for the next amount
-                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+                        end = end!.Append(arr, ArrayPool<byte>.Shared);
                 }
 
                 // no data was ever read
@@ -425,6 +469,12 @@ namespace IKVM.ByteCode.Decoding
                 // attempt to read assembled sequence, using start of sequence as disposable
                 return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);
             }
+            catch
+            {
+                // the class returns the arrays when it is disposed, without one they have to be returned here
+                beg?.Dispose();
+                throw;
+            }
             finally
             {
                 // return trailing unused array
@@ -432,7 +482,7 @@ namespace IKVM.ByteCode.Decoding
             }
         }
 
-        readonly IDisposable? _disposable;
+        IDisposable? _disposable;
 
         /// <summary>
         /// Gets the constants of the class file.
@@ -511,7 +561,8 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         public void Dispose()
         {
-            _disposable?.Dispose();
+            // a second call must not release this again, as others might be using it by then
+            Interlocked.Exchange(ref _disposable, null)?.Dispose();
             GC.SuppressFinalize(this);
         }
 

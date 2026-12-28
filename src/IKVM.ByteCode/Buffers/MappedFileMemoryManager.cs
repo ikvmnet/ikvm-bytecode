@@ -33,20 +33,22 @@ namespace IKVM.ByteCode.Buffers
             if (_view.SafeMemoryMappedViewHandle.IsClosed || _view.SafeMemoryMappedViewHandle.IsInvalid)
                 throw new InvalidOperationException();
 
+            // mapping starts at an aligned position in the file, which can be before that of the view
             _view.SafeMemoryMappedViewHandle.AcquirePointer(ref _addr);
+            _addr += _view.PointerOffset;
         }
 
         /// <inheritdoc />
         public override Span<byte> GetSpan()
         {
-            var len = _view.SafeMemoryMappedViewHandle.ByteLength;
-            return new Span<byte>(_addr, checked((int)len));
+            // the length of the handle would include what was mapped before the start of the view
+            return new Span<byte>(_addr, checked((int)_view.Capacity));
         }
 
         /// <inheritdoc />
         public override MemoryHandle Pin(int elementIndex = 0)
         {
-            if (elementIndex < 0 || elementIndex >= checked((int)_view.SafeMemoryMappedViewHandle.ByteLength))
+            if (elementIndex < 0 || elementIndex >= checked((int)_view.Capacity))
                 throw new ArgumentOutOfRangeException(nameof(elementIndex));
 
             return new MemoryHandle(Unsafe.Add<byte>(_addr, elementIndex));
