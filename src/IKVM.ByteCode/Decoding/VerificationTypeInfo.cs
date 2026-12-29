@@ -217,6 +217,7 @@ namespace IKVM.ByteCode.Decoding
 #if NET
             var bytes = Data.FirstSpan;
 #else
+            // .NET Framework does not have FirstSpan, which does the same faster
             var bytes = Data.First.Span;
 #endif
             if (bytes.Length >= ClassFormatReader.U2)
