@@ -11,27 +11,6 @@ namespace IKVM.ByteCode
     public readonly record struct RefConstantHandle(ConstantKind Kind, ushort Index)
     {
 
-        // one field, because on .NET Framework and .NET 8 it takes much longer to pass a struct with two of them to a method
-        readonly uint _value = (uint)Kind << 16 | Index;
-
-        /// <summary>
-        /// Gets the kind of the constant.
-        /// </summary>
-        public ConstantKind Kind
-        {
-            get => (ConstantKind)(_value >> 16);
-            init => _value = (uint)value << 16 | Index;
-        }
-
-        /// <summary>
-        /// Gets the index of the constant in the constant pool.
-        /// </summary>
-        public ushort Index
-        {
-            get => (ushort)_value;
-            init => _value = (uint)Kind << 16 | value;
-        }
-
         /// <summary>
         /// Explicitly converts a generic <see cref="ConstantHandle"/> to a <see cref="RefConstantHandle"/>.
         /// </summary>
