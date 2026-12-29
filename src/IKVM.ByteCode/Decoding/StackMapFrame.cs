@@ -79,22 +79,15 @@ namespace IKVM.ByteCode.Decoding
         {
             frame = default;
 
-            int size = 0;
-            if (TryMeasure(ref reader, ref size) == false)
-                return false;
-
-            // rewind to before measured
-            reader.Rewind(size);
-
-            // read frame type
             if (reader.TryReadU1(out byte frameType) == false)
                 return false;
 
-            // read data, which is size - 1 (for frametype)
-            if (reader.TryReadMany(size - ClassFormatReader.U1, out var data) == false)
+            // go over the data, which has a size that depends on what is in there
+            int size = 0;
+            if (TryMeasureData(ref reader, frameType, ref size) == false)
                 return false;
 
-            frame = new StackMapFrame(frameType, data);
+            frame = new StackMapFrame(frameType, reader.GetLast(size));
             return true;
         }
 

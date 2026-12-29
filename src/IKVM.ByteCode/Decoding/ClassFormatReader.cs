@@ -175,6 +175,22 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets the bytes that have been read last.
+        /// </summary>
+        /// <param name="count">The number of bytes.</param>
+        internal ReadOnlySequence<byte> GetLast(int count)
+        {
+            var sequence = _reader.Sequence;
+            if (sequence.IsSingleSegment)
+                return sequence.Slice(_reader.Consumed - count, (long)count);
+
+            // the reader knows its segment, while an index has to be searched from the first segment on
+            _reader.Rewind(count);
+            _reader.TryReadExact(count, out sequence);
+            return sequence;
+        }
+
+        /// <summary>
         /// Attempts to copy available data at the current position to the destination.
         /// </summary>
         /// <param name="destination">The span to copy bytes into.</param>

@@ -56,17 +56,23 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         static bool TryMeasureData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, ref int size)
         {
+            var dataSize = GetDataSize(reader, kind);
+            size += dataSize;
+            return dataSize == 0 || reader.TryAdvance(dataSize);
+        }
+
+        /// <summary>
+        /// Gets the number of bytes that follow the kind.
+        /// </summary>
+        /// <param name="reader">The reader, positioned after the kind.</param>
+        /// <param name="kind">The kind of verification type.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        static int GetDataSize(in ClassFormatReader reader, VerificationTypeInfoKind kind)
+        {
             return kind switch
             {
-                VerificationTypeInfoKind.Top => TopVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Integer => IntegerVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Float => FloatVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Double => DoubleVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Long => LongVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Null => NullVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.UninitializedThis => UninitializedThisVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Object => ObjectVariableInfo.TryMeasure(ref reader, ref size),
-                VerificationTypeInfoKind.Uninitialized => UninitializedVariableInfo.TryMeasure(ref reader, ref size),
+                <= VerificationTypeInfoKind.UninitializedThis => 0,
+                VerificationTypeInfoKind.Object or VerificationTypeInfoKind.Uninitialized => ClassFormatReader.U2,
                 _ => throw ByteCodeErrors.UnknownVerificationType(reader, (byte)kind),
             };
         }
@@ -78,117 +84,12 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadU1(out byte kind) == false)
                 return false;
 
-            return (VerificationTypeInfoKind)kind switch
-            {
-                VerificationTypeInfoKind.Top => TryReadTopVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Integer => TryReadIntegerVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Float => TryReadFloatVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Double => TryReadDoubleVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Long => TryReadLongVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Null => TryReadNullVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.UninitializedThis => TryReadUninitializedThisVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Object => TryReadObjectVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                VerificationTypeInfoKind.Uninitialized => TryReadUninitializedVariableInfoData(ref reader, (VerificationTypeInfoKind)kind, out typeInfo),
-                _ => throw ByteCodeErrors.UnknownVerificationType(reader, kind),
-            };
-        }
-
-        static bool TryReadTopVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (TopVariableInfo.TryReadData(ref reader, out var _data) == false)
+            var data = ReadOnlySequence<byte>.Empty;
+            var dataSize = GetDataSize(reader, (VerificationTypeInfoKind)kind);
+            if (dataSize > 0 && reader.TryReadMany(dataSize, out data) == false)
                 return false;
 
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadIntegerVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (IntegerVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadFloatVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (FloatVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadDoubleVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (DoubleVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadLongVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (LongVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadNullVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (NullVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadUninitializedThisVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (UninitializedThisVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadObjectVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (ObjectVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
-            return true;
-        }
-
-        static bool TryReadUninitializedVariableInfoData(ref ClassFormatReader reader, VerificationTypeInfoKind kind, out VerificationTypeInfo data)
-        {
-            data = default;
-
-            if (UninitializedVariableInfo.TryReadData(ref reader, out var _data) == false)
-                return false;
-
-            data = new VerificationTypeInfo(kind, _data);
+            typeInfo = new VerificationTypeInfo((VerificationTypeInfoKind)kind, data);
             return true;
         }
 
@@ -295,11 +196,7 @@ namespace IKVM.ByteCode.Decoding
             if (Kind != VerificationTypeInfoKind.Object)
                 throw new InvalidCastException($"Cannot cast VerificationTypeInfo of kind {Kind} to Object.");
 
-            var reader = new ClassFormatReader(Data);
-            if (ObjectVariableInfo.TryRead(ref reader, out var value) == false)
-                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ObjectVariableInfo));
-
-            return value;
+            return new ObjectVariableInfo(new ClassConstantHandle(ReadU2(nameof(ObjectVariableInfo))));
         }
 
         public readonly UninitializedVariableInfo AsUninitialized()
@@ -307,11 +204,27 @@ namespace IKVM.ByteCode.Decoding
             if (Kind != VerificationTypeInfoKind.Uninitialized)
                 throw new InvalidCastException($"Cannot cast VerificationTypeInfo of kind {Kind} to Uninitialized.");
 
-            var reader = new ClassFormatReader(Data);
-            if (UninitializedVariableInfo.TryRead(ref reader, out var value) == false)
-                throw ByteCodeErrors.UnexpectedEndOfData(nameof(UninitializedVariableInfo));
+            return new UninitializedVariableInfo(ReadU2(nameof(UninitializedVariableInfo)));
+        }
 
-            return value;
+        /// <summary>
+        /// Reads the only number that the data can consist of.
+        /// </summary>
+        /// <param name="name">The name of the structure being read, which is reported by errors.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        readonly ushort ReadU2(string name)
+        {
+#if NET
+            var bytes = Data.FirstSpan;
+#else
+            var bytes = Data.First.Span;
+#endif
+            if (bytes.Length >= ClassFormatReader.U2)
+                return BinaryPrimitives.ReadUInt16BigEndian(bytes);
+
+            // the data is not in one piece
+            var reader = new ClassFormatReader(Data);
+            return reader.TryReadU2(out var value) ? value : throw ByteCodeErrors.UnexpectedEndOfData(name);
         }
 
         /// <summary>
