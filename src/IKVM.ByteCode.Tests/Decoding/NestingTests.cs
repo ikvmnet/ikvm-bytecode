@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
@@ -176,7 +175,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             offsets?.Add(w.Length);
             w.Integer(1);
 
-            return (new Attribute(nameHandle, new ReadOnlySequence<byte>(w.Data)), w.GetConstants(), w.Data, w.ConstantData);
+            return (new Attribute(nameHandle, w.Data), w.GetConstants(), w.Data, w.ConstantData);
         }
 
         /// <summary>
@@ -402,7 +401,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             {
                 // the tag is not part of the data
                 var (_, constants, data, _) = CreateValues(AttributeName.AnnotationDefault, kinds, depth);
-                var value = new ElementValue((ElementValueKind)data[0], new ReadOnlySequence<byte>(data, 1, getLength(data) - 1));
+                var value = new ElementValue((ElementValueKind)data[0], data.AsMemory(1, getLength(data) - 1));
 
                 foreach (var action in new Action[]
                 {
@@ -487,44 +486,32 @@ namespace IKVM.ByteCode.Tests.Decoding
                 var data = w.Data;
                 var constants = w.GetConstants();
 
-                // in one or two pieces
-                foreach (var sequence in new[] { new ReadOnlySequence<byte>(data), Split(data, random.Next(1, data.Length)) })
-                {
-                    var attribute = new Attribute(name, sequence);
-                    var text = ToText(attribute.AsAnnotationDefault().DefaultValue);
-                    texts.Add(text);
+                var attribute = new Attribute(name, data);
+                var text = ToText(attribute.AsAnnotationDefault().DefaultValue);
+                texts.Add(text);
 
-                    var copy = Copy(attribute, constants);
-                    copy.Data.Should().Equal(data, text);
-                    copy.Constants.Should().Equal(w.ConstantData, text);
-                    Write(AttributeName.AnnotationDefault, attribute).Should().Equal(data, text);
+                var copy = Copy(attribute, constants);
+                copy.Data.Should().Equal(data, text);
+                copy.Constants.Should().Equal(w.ConstantData, text);
+                Write(AttributeName.AnnotationDefault, attribute).Should().Equal(data, text);
 
-                    // each value has a number of its own, so none is missing or read twice
-                    var reader = new ClassFormatReader(sequence);
-                    int size = 0;
-                    ElementValue.TryMeasure(ref reader, ref size).Should().BeTrue(text);
-                    size.Should().Be(data.Length, text);
-                    reader.Remaining.Should().Be(0, text);
-                }
-
+                // each value has a number of its own, so none is missing or read twice
+                var reader = new ClassFormatReader(data);
+                int size = 0;
+                ElementValue.TryMeasure(ref reader, ref size).Should().BeTrue(text);
+                size.Should().Be(data.Length, text);
+                reader.Remaining.Should().Be(0, text);
                 // without the end it cannot be measured, but should ask for more
                 for (int length = 0; length < data.Length; length++)
                 {
-                    var reader = new ClassFormatReader(data.AsMemory(0, length));
-                    int size = 0;
-                    Assert.IsFalse(ElementValue.TryMeasure(ref reader, ref size));
-                    Assert.IsTrue(size > length && size <= data.Length);
+                    var part = new ClassFormatReader(data.AsMemory(0, length));
+                    int partSize = 0;
+                    Assert.IsFalse(ElementValue.TryMeasure(ref part, ref partSize));
+                    Assert.IsTrue(partSize > length && partSize <= data.Length);
                 }
             }
 
             texts.Count.Should().BeGreaterThan(950, "the values should not be alike");
-        }
-
-        static ReadOnlySequence<byte> Split(byte[] data, int position)
-        {
-            var first = new ArrayPoolSequenceSegment<byte>(new ArraySegment<byte>(data, 0, position), ArrayPool<byte>.Shared);
-            var last = first.Append(new ArraySegment<byte>(data, position, data.Length - position), ArrayPool<byte>.Shared);
-            return new ReadOnlySequence<byte>(first, 0, last, data.Length - position);
         }
 
         [TestMethod]
@@ -607,7 +594,7 @@ namespace IKVM.ByteCode.Tests.Decoding
                 data = [.. content];
             }
 
-            return (new Attribute(w.Constants.GetOrAddUtf8(names[0]), new ReadOnlySequence<byte>(data)), w.GetConstants(), data);
+            return (new Attribute(w.Constants.GetOrAddUtf8(names[0]), data), w.GetConstants(), data);
         }
 
         static AttributeTable GetAttributes(string name, Attribute attribute)

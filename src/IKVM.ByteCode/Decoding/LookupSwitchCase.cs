@@ -1,7 +1,3 @@
-using System.Buffers;
-
-using IKVM.ByteCode.Buffers;
-
 namespace IKVM.ByteCode.Decoding
 {
 
@@ -12,26 +8,6 @@ namespace IKVM.ByteCode.Decoding
     /// <param name="Target">The signed branch offset for this case.</param>
     public readonly record struct LookupSwitchCase(int Key, int Target)
     {
-
-        /// <summary>
-        /// Attempts to read the structure.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="item">The decoded lookup switch case.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, out LookupSwitchCase item)
-        {
-            item = default;
-
-            if (reader.TryReadBigEndian(out int key) == false)
-                return false;
-
-            if (reader.TryReadBigEndian(out int target) == false)
-                return false;
-
-            item = new LookupSwitchCase(key, target);
-            return true;
-        }
 
         /// <summary>
         /// Gets the key to match.

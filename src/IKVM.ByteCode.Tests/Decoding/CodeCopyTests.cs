@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -646,7 +645,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         /// <summary>
         /// Checks that only those instructions have another size that cannot have the same one.
         /// </summary>
-        static void CheckSizes(ReadOnlySequence<byte> source, ReadOnlySequence<byte> copy, int start, string message)
+        static void CheckSizes(ReadOnlyMemory<byte> source, ReadOnlyMemory<byte> copy, int start, string message)
         {
             var decoder = new CodeDecoder(copy);
             for (int i = 0; i < start; i++)

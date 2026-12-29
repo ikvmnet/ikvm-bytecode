@@ -1,9 +1,7 @@
 using System;
-using System.Buffers;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
-
-using IKVM.ByteCode.Buffers;
 
 namespace IKVM.ByteCode.Decoding
 {
@@ -17,36 +15,26 @@ namespace IKVM.ByteCode.Decoding
         public struct Enumerator : IEnumerator<LookupSwitchCase>
         {
 
-            readonly ReadOnlySequence<byte> _data;
+            readonly LookupSwitchCaseTable _table;
             int _index;
 
             /// <summary>
             /// Initializes a new instance.
             /// </summary>
-            /// <param name="data">The raw data buffer.</param>
-            internal Enumerator(ReadOnlySequence<byte> data)
+            /// <param name="table">The table to enumerate the items of.</param>
+            internal Enumerator(LookupSwitchCaseTable table)
             {
-                _data = data;
+                _table = table;
                 _index = -1;
             }
 
             /// <inheritdoc />
-            public readonly LookupSwitchCase Current
-            {
-                get
-                {
-                    var reader = new SequenceReader<byte>(_data.Slice(_index * 8, 8));
-                    if (LookupSwitchCase.TryRead(ref reader, out var match) == false)
-                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.LookupSwitch);
-
-                    return match;
-                }
-            }
+            public readonly LookupSwitchCase Current => _table.GetItem(_index);
 
             /// <inheritdoc />
             public bool MoveNext()
             {
-                return ++_index < (_data.Length / 8);
+                return ++_index < _table.Count;
             }
 
             /// <inheritdoc />
@@ -75,27 +63,18 @@ namespace IKVM.ByteCode.Decoding
         const int MaxCount = (ushort.MaxValue - 12) / 8;
 
         /// <summary>
-        /// Attepmpts to measure the structure.
+        /// Checks the number of cases.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="count">The number of cases.</param>
         /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
+        /// <returns>The same number.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        internal static int CheckCount(int count, int offset)
         {
-            size += 4;
-            if (reader.TryReadBigEndian(out int npairs) == false)
-                return false;
+            if (count is < 0 or > MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, count, offset);
 
-            if (npairs is < 0 or > MaxCount)
-                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
-
-            var pairsSize = npairs * 8;
-            size += pairsSize;
-            if (reader.TryAdvance(pairsSize) == false)
-                return false;
-
-            return true;
+            return count;
         }
 
         /// <summary>
@@ -105,18 +84,15 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
         /// <param name="matches">The lookup switch case table.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LookupSwitchCaseTable matches)
+        internal static bool TryRead(ref ClassFormatReader reader, int offset, out LookupSwitchCaseTable matches)
         {
             matches = default;
 
-            if (reader.TryReadBigEndian(out int npairs) == false)
+            if (reader.TryReadS4(out var npairs) == false)
                 return false;
 
-            if (npairs is < 0 or > MaxCount)
-                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
-
-            var pairsSize = npairs * 8;
-            if (reader.TryReadExact(pairsSize, out var items) == false)
+            var pairsSize = CheckCount(npairs, offset) * 8;
+            if (reader.TryReadMany(pairsSize, out var items) == false)
                 return false;
 
             matches = new LookupSwitchCaseTable(items);
@@ -126,15 +102,15 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets an empty table.
         /// </summary>
-        public static readonly LookupSwitchCaseTable Empty = new(ReadOnlySequence<byte>.Empty);
+        public static readonly LookupSwitchCaseTable Empty = new(ReadOnlyMemory<byte>.Empty);
 
-        readonly ReadOnlySequence<byte> _data;
+        readonly ReadOnlyMemory<byte> _data;
 
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
         /// <param name="data">The raw data buffer.</param>
-        internal LookupSwitchCaseTable(ReadOnlySequence<byte> data)
+        internal LookupSwitchCaseTable(ReadOnlyMemory<byte> data)
         {
             _data = data;
         }
@@ -156,22 +132,19 @@ namespace IKVM.ByteCode.Decoding
             if (index >= Count || index < 0)
                 throw new ArgumentOutOfRangeException(nameof(index));
 
-            var reader = new SequenceReader<byte>(_data.Slice(index * 8, 8));
-            if (LookupSwitchCase.TryRead(ref reader, out var match) == false)
-                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.LookupSwitch);
-
-            return match;
+            var item = _data.Span.Slice(index * 8);
+            return new LookupSwitchCase(BinaryPrimitives.ReadInt32BigEndian(item), BinaryPrimitives.ReadInt32BigEndian(item.Slice(4)));
         }
 
         /// <summary>
         /// Gets the number of matches.
         /// </summary>
-        public readonly int Count => (int)_data.Length / 8;
+        public readonly int Count => _data.Length / 8;
 
         /// <summary>
         /// Gets an enumerator over the matches.
         /// </summary>
-        public readonly Enumerator GetEnumerator() => new Enumerator(_data);
+        public readonly Enumerator GetEnumerator() => new Enumerator(this);
 
         /// <inheritdoc />
         readonly IEnumerator<LookupSwitchCase> IEnumerable<LookupSwitchCase>.GetEnumerator() => GetEnumerator();

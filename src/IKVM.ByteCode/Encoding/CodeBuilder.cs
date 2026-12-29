@@ -244,6 +244,18 @@ namespace IKVM.ByteCode.Encoding
         }
 
         /// <summary>
+        /// Writes an instruction that is encoded already.
+        /// </summary>
+        /// <param name="data">The bytes of the instruction.</param>
+        /// <returns>The bytes that have been written, so that an operand can be replaced.</returns>
+        internal Span<byte> WriteInstruction(ReadOnlySpan<byte> data)
+        {
+            var bytes = ReserveBytes(checked((ushort)data.Length)).GetBytes().AsSpan();
+            data.CopyTo(bytes);
+            return bytes;
+        }
+
+        /// <summary>
         /// Encodes the specified op-code.
         /// </summary>
         /// <param name="code"></param>

@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Encoding;
 
@@ -11,7 +10,7 @@ namespace IKVM.ByteCode.Decoding
     /// </summary>
     /// <param name="FrameType">The frame type byte identifying the concrete frame kind.</param>
     /// <param name="Data">The raw encoded data for this frame entry.</param>
-    public readonly record struct StackMapFrame(byte FrameType, ReadOnlySequence<byte> Data)
+    public readonly record struct StackMapFrame(byte FrameType, ReadOnlyMemory<byte> Data)
     {
 
         public static explicit operator SameStackMapFrame(StackMapFrame value) => value.AsSameStackMap();
@@ -79,19 +78,17 @@ namespace IKVM.ByteCode.Decoding
         {
             frame = default;
 
-            int size = 0;
-            if (TryMeasure(ref reader, ref size) == false)
-                return false;
-
-            // rewind to before measured
-            reader.Rewind(size);
-
-            // read frame type
             if (reader.TryReadU1(out byte frameType) == false)
                 return false;
 
-            // read data, which is size - 1 (for frametype)
-            if (reader.TryReadMany(size - ClassFormatReader.U1, out var data) == false)
+            // go over the data, which has a size that depends on what is in there
+            int size = 0;
+            if (TryMeasureData(ref reader, frameType, ref size) == false)
+                return false;
+
+            // rewind and capture all of it
+            reader.Rewind(size);
+            if (reader.TryReadMany(size, out var data) == false)
                 return false;
 
             frame = new StackMapFrame(frameType, data);
@@ -118,7 +115,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the raw data of this frame entry.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
 
         public readonly SameStackMapFrame AsSameStackMap()
         {

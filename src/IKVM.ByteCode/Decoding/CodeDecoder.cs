@@ -1,8 +1,7 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -33,10 +32,10 @@ namespace IKVM.ByteCode.Decoding
             public readonly Instruction Current => _current;
 
             /// <inheritdoc />
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public bool MoveNext()
             {
-                _current = _decoder.ReadNext();
-                return _current.IsNotNil;
+                return _decoder.TryReadNext(out _current);
             }
 
             /// <inheritdoc />
@@ -53,25 +52,19 @@ namespace IKVM.ByteCode.Decoding
 
         }
 
-        SequenceReader<byte> _reader;
+        // both are the same bytes: the opcodes are read from the span, while the instructions refer to the memory
+        readonly ReadOnlyMemory<byte> _code;
+        readonly ReadOnlySpan<byte> _span;
+        int _position;
 
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
-        /// <param name="data">The raw data buffer.</param>
-        public CodeDecoder(ReadOnlySequence<byte> data)
+        /// <param name="code">The code to read from.</param>
+        public CodeDecoder(ReadOnlyMemory<byte> code)
         {
-            _reader = new SequenceReader<byte>(data);
-        }
-
-        /// <summary>
-        /// Initializes a new instance.
-        /// </summary>
-        /// <param name="span">The bytecode span to read from.</param>
-        public CodeDecoder(ReadOnlyMemory<byte> span) :
-            this(new ReadOnlySequence<byte>(span))
-        {
-
+            _code = code;
+            _span = code.Span;
         }
 
         /// <summary>
@@ -79,9 +72,20 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryReadNext(out Instruction instruction)
         {
-            return Instruction.TryRead(ref _reader, out instruction);
+            instruction = default;
+            if (_position >= _span.Length)
+                return false;
+
+            int size = Instruction.GetSize(_span.Slice(_position), _position);
+            var wide = _span[_position] == (byte)OpCode.Wide;
+            var opcode = (OpCode)_span[wide ? _position + 1 : _position];
+            instruction = new Instruction(_position, opcode, wide, _code.Slice(_position, size));
+            _position += size;
+            return true;
         }
 
         /// <summary>
@@ -90,7 +94,8 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         public Instruction ReadNext()
         {
-            return Instruction.Read(ref _reader);
+            // if we don't have any data, we have no instruction to read, so return nil
+            return TryReadNext(out var instruction) ? instruction : default;
         }
 
         /// <summary>
@@ -133,23 +138,18 @@ namespace IKVM.ByteCode.Decoding
             if (Remaining > ushort.MaxValue)
                 throw ByteCodeErrors.InvalidCodeLength(Length);
 
-            // both of the passes below need the instructions, most of which take about two bytes
-            var instructions = new List<Instruction>((int)Remaining / 2);
-            foreach (var instruction in this)
-                instructions.Add(instruction);
-
             // a jump can lead forward, so the offset of every instruction has to be known before the first one is written
-            var constants = new Queue<ConstantHandle>();
-            offsets = Measure(constantView, constantPool, instructions, builder.Offset, constants);
+            Queue<ConstantHandle>? constants = null;
+            offsets = Measure(constantView, constantPool, builder.Offset, ref constants);
 
             var length = offsets[(int)Length];
             if (length > ushort.MaxValue)
                 throw ByteCodeErrors.CopiedCodeTooLong(length);
 
-            foreach (var instruction in instructions)
+            foreach (var instruction in this)
             {
                 if (instruction.OpCode == OpCode.Ldc)
-                    builder.WriteLdc(constants.Dequeue());
+                    builder.WriteLdc(constants!.Dequeue());
                 else
                     instruction.CopyTo(constantView, constantPool, builder, offsets);
             }
@@ -162,10 +162,9 @@ namespace IKVM.ByteCode.Decoding
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
         /// <param name="constantPool">The constant pool to copy constants into.</param>
-        /// <param name="instructions">The instructions to copy.</param>
         /// <param name="start">The offset at which the copy starts.</param>
-        /// <param name="constants">Receives the constant of each <c>ldc</c>, so that the pool is only asked once for each of them.</param>
-        readonly CodeOffsetMap Measure<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, List<Instruction> instructions, int start, Queue<ConstantHandle> constants)
+        /// <param name="constants">Receives the constant of each <c>ldc</c>, so that the pool is only asked once for each of them. If there is none, it stays <see langword="null"/>.</param>
+        readonly CodeOffsetMap Measure<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, int start, ref Queue<ConstantHandle>? constants)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
@@ -173,17 +172,17 @@ namespace IKVM.ByteCode.Decoding
             var shift = start - (int)Consumed;
             var copiedOffset = start;
 
-            foreach (var instruction in instructions)
+            foreach (var instruction in this)
             {
-                var size = (int)instruction.Data.Length;
+                var size = instruction.Data.Length;
                 var copiedSize = size;
 
                 switch (instruction.OpCode)
                 {
                     case OpCode.Ldc:
                         // becomes the longer ldc_w if the index of the constant does not fit in one byte
-                        var constant = constantPool.Get(constantView.Get(instruction.AsLdc().Constant));
-                        constants.Enqueue(constant);
+                        var constant = constantPool.Get(constantView.Get(instruction.Constant));
+                        (constants ??= new()).Enqueue(constant);
                         copiedSize = constant.Slot <= byte.MaxValue ? 2 : 3;
                         break;
                     case OpCode.TableSwitch:
@@ -215,22 +214,17 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the count of bytes in the reader.
         /// </summary>
-        public readonly long Length => _reader.Length;
-
-        /// <summary>
-        /// Gets the current position in the reader.
-        /// </summary>
-        public readonly SequencePosition Position => _reader.Position;
+        public readonly long Length => _span.Length;
 
         /// <summary>
         /// Gets the amount of data that has been consumed by this reader.
         /// </summary>
-        public readonly long Consumed => _reader.Consumed;
+        public readonly long Consumed => _position;
 
         /// <summary>
         /// Gets the number of remaining bytes in the reader.
         /// </summary>
-        public readonly long Remaining => _reader.Remaining;
+        public readonly long Remaining => Length - _position;
 
         /// <summary>
         /// Gets an enumerator over the frames.

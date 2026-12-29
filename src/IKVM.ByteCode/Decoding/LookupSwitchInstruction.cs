@@ -1,8 +1,7 @@
 using System;
-using System.Buffers;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -23,47 +22,23 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LookupSwitchInstruction(Instruction value) => value.AsLookupSwitch();
 
         /// <summary>
-        /// Attempts to measure the size of the instruction.
+        /// Gets the number of bytes of the instruction at the start of the data.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="offset">The bytecode offset.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
+        /// <param name="data">The code from the instruction on.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        internal static int GetSize(ReadOnlySpan<byte> data, int offset)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
+            // the operands are aligned to 4 bytes: the default target, and the number of cases
+            var start = 4 - offset % 4;
+            if (start + 8 > data.Length)
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.LookupSwitch, offset);
 
-            if (opcode != OpCode.LookupSwitch)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LookupSwitch, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // advance by opcode size
-            size += 1;
-
-            // table structure is always aligned to 4 bytes from the offset of this instruction
-            while ((offset + size) % 4 > 0)
-            {
-                size += 1;
-                if (reader.TryAdvance(1) == false)
-                    return false;
-            }
-
-            // default label is always 4 bytes
-            size += 4;
-            if (reader.TryAdvance(4) == false)
-                return false;
-
-            // npairs is always 4 bytes
-            if (LookupSwitchCaseTable.TryMeasure(ref reader, offset, ref size) == false)
-                return false;
-
-            return true;
+            var count = BinaryPrimitives.ReadInt32BigEndian(data.Slice(start + 4));
+            return start + 8 + LookupSwitchCaseTable.CheckCount(count, offset) * 8;
         }
 
         /// <summary>
@@ -72,12 +47,12 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="data">The raw data buffer.</param>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LookupSwitchInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LookupSwitchInstruction instruction)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            var reader = new SequenceReader<byte>(data);
+            var reader = new ClassFormatReader(data);
             return TryRead(ref reader, offset, out instruction);
         }
 
@@ -87,7 +62,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LookupSwitchInstruction instruction)
+        internal static bool TryRead(ref ClassFormatReader reader, int offset, out LookupSwitchInstruction instruction)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
@@ -113,7 +88,7 @@ namespace IKVM.ByteCode.Decoding
             }
 
             // default label is always 4 bytes
-            if (reader.TryReadBigEndian(out int defaultTarget) == false)
+            if (reader.TryReadS4(out var defaultTarget) == false)
                 return false;
 
             // read matches into a table

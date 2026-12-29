@@ -1,10 +1,7 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
-using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -20,52 +17,35 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator TableSwitchInstruction(Instruction value) => value.AsTableSwitch();
 
         /// <summary>
-        /// Attempts to measure the size of the instruction.
+        /// Gets the number of bytes of the instruction at the start of the data.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="offset">The bytecode offset.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
+        /// <param name="data">The code from the instruction on.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        internal static int GetSize(ReadOnlySpan<byte> data, int offset)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
+            // the operands are aligned to 4 bytes: the default target, and the low and the high value
+            var start = 4 - offset % 4;
+            if (start + 12 > data.Length)
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.TableSwitch, offset);
 
-            if (opcode != OpCode.TableSwitch)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.TableSwitch, opcode, offset);
+            var low = BinaryPrimitives.ReadInt32BigEndian(data.Slice(start + 4));
+            var high = BinaryPrimitives.ReadInt32BigEndian(data.Slice(start + 8));
+            return start + 12 + GetCaseCount(low, high, offset) * 4;
+        }
 
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // advance by opcode size
-            size += 1;
-
-            // table structure is always aligned to 4 bytes from the offset of this instruction
-            while ((offset + size) % 4 > 0)
-            {
-                size += 1;
-                if (reader.TryAdvance(1) == false)
-                    return false;
-            }
-
-            // default label is always 4 bytes
-            size += 4;
-            if (reader.TryAdvance(4) == false)
-                return false;
-
-            // low value is always 4 bytes
-            size += 4;
-            if (reader.TryReadBigEndian(out int low) == false)
-                return false;
-
-            // high value is always 4 bytes
-            size += 4;
-            if (reader.TryReadBigEndian(out int high) == false)
-                return false;
-
+        /// <summary>
+        /// Gets the number of cases.
+        /// </summary>
+        /// <param name="low">The lowest value that has a case.</param>
+        /// <param name="high">The highest value that has a case.</param>
+        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        static int GetCaseCount(int low, int high, int offset)
+        {
             if (low > high)
                 throw ByteCodeErrors.InvalidSwitchRange(low, high, offset);
 
@@ -73,11 +53,7 @@ namespace IKVM.ByteCode.Decoding
             if (count > TableSwitchCaseTable.MaxCount)
                 throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.TableSwitch, count, offset);
 
-            // size of resulting table
-            if (TableSwitchCaseTable.TryMeasure(ref reader, (int)count, ref size) == false)
-                return false;
-
-            return true;
+            return (int)count;
         }
 
         /// <summary>
@@ -87,12 +63,12 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="offset">The bytecode offset.</param>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out TableSwitchInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out TableSwitchInstruction instruction)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
 
-            var reader = new SequenceReader<byte>(data);
+            var reader = new ClassFormatReader(data);
             return TryRead(ref reader, offset, out instruction);
         }
 
@@ -102,7 +78,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out TableSwitchInstruction instruction)
+        internal static bool TryRead(ref ClassFormatReader reader, int offset, out TableSwitchInstruction instruction)
         {
             if (offset < 0)
                 throw new ArgumentOutOfRangeException(nameof(offset));
@@ -128,26 +104,19 @@ namespace IKVM.ByteCode.Decoding
             }
 
             // default label is always 4 bytes
-            if (reader.TryReadBigEndian(out int defaultTarget) == false)
+            if (reader.TryReadS4(out var defaultTarget) == false)
                 return false;
 
             // low value is always 4 bytes
-            if (reader.TryReadBigEndian(out int low) == false)
+            if (reader.TryReadS4(out var low) == false)
                 return false;
 
             // high value is always 4 bytes
-            if (reader.TryReadBigEndian(out int high) == false)
+            if (reader.TryReadS4(out var high) == false)
                 return false;
 
-            if (low > high)
-                throw ByteCodeErrors.InvalidSwitchRange(low, high, offset);
-
-            var count = (long)high - low + 1;
-            if (count > TableSwitchCaseTable.MaxCount)
-                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.TableSwitch, count, offset);
-
-            // low value is always 4 bytes
-            if (TableSwitchCaseTable.TryRead(ref reader, (int)count, out var cases) == false)
+            // each case is always 4 bytes
+            if (TableSwitchCaseTable.TryRead(ref reader, GetCaseCount(low, high, offset), out var cases) == false)
                 return false;
 
             instruction = new TableSwitchInstruction(defaultTarget, low, high, cases);

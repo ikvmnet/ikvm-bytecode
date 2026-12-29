@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -12,7 +11,7 @@ namespace IKVM.ByteCode.Decoding
     /// </summary>
     /// <param name="Kind">The kind tag byte of the element value.</param>
     /// <param name="Data">The raw bytes of the element value payload.</param>
-    public readonly record struct ElementValue(ElementValueKind Kind, ReadOnlySequence<byte> Data)
+    public readonly record struct ElementValue(ElementValueKind Kind, ReadOnlyMemory<byte> Data)
     {
 
         /// <summary>
@@ -255,7 +254,7 @@ namespace IKVM.ByteCode.Decoding
         }
 
         public readonly ElementValueKind Kind = Kind;
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
         readonly bool _isNotNil = true;
 
         /// <summary>
@@ -526,7 +525,7 @@ namespace IKVM.ByteCode.Decoding
 
                     var builder = encoder.BeginValue();
                     builder.WriteBytes((byte)Kind, 1);
-                    builder.WriteBytes(Data.Slice(0, size));
+                    builder.WriteBytes(Data.Span.Slice(0, size));
                     break;
             }
         }

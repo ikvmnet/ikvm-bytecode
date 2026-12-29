@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 namespace IKVM.ByteCode.Decoding
 {
@@ -33,7 +32,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="data">The raw data buffer.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlySequence<byte> data)
+        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlyMemory<byte> data)
         {
             if (reader.TryReadMany(ClassFormatReader.U2, out data) == false)
                 return false;

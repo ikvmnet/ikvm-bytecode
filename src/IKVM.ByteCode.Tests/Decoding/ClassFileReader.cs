@@ -59,7 +59,7 @@ namespace IKVM.ByteCode.Tests.Decoding
 
         void ReadClass(byte[] data)
         {
-            var complete = Try(new ReadOnlySequence<byte>(data), ByteCodeOffsetOrigin.ClassFile, null, () => _clazz = ClassFile.Read(data));
+            var complete = Try(data, ByteCodeOffsetOrigin.ClassFile, null, () => _clazz = ClassFile.Read(data));
             CheckMeasure(data, complete ? null : _errors[0]);
             if (complete == false)
                 return;
@@ -256,7 +256,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         /// <param name="origin">What the data represents.</param>
         /// <param name="attributeName">The attribute being read, if any.</param>
         /// <param name="read">Reads the data.</param>
-        bool Try(ReadOnlySequence<byte> data, ByteCodeOffsetOrigin origin, string attributeName, Action read)
+        bool Try(ReadOnlyMemory<byte> data, ByteCodeOffsetOrigin origin, string attributeName, Action read)
         {
             try
             {
@@ -274,7 +274,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         /// <summary>
         /// Checks that the error describes the data that failed to be read.
         /// </summary>
-        static void Check(ByteCodeException error, ReadOnlySequence<byte> data, ByteCodeOffsetOrigin origin, string attributeName)
+        static void Check(ByteCodeException error, ReadOnlyMemory<byte> data, ByteCodeOffsetOrigin origin, string attributeName)
         {
             Assert.AreNotEqual(ByteCodeErrorCode.Unspecified, error.ErrorCode, error.ToString());
             Assert.AreEqual(attributeName, error.AttributeName, error.ToString());
@@ -293,7 +293,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             Assert.IsTrue(offset >= 0 && offset <= data.Length, error.ToString());
 
             // the tag or opcode has to be the one at the offset
-            var found = data.Slice(offset).ToArray();
+            var found = data.Slice((int)offset).ToArray();
             if (error.Tag is byte tag)
                 Assert.AreEqual(tag, found[0], error.ToString());
             if (error.OpCode is OpCode opcode)

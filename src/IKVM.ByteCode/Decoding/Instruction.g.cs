@@ -1,8 +1,9 @@
-﻿using System;
-using System.Buffers;
+﻿#nullable enable
+
+using System;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -12,3438 +13,2395 @@ namespace IKVM.ByteCode.Decoding
     {
     
         /// <summary>
-        /// Attempts to measure the instruction at the current position.
+        /// Gets the size of each instruction by its opcode, or 0 if the opcode does not determine it.
         /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="opcode"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasureInstruction(ref SequenceReader<byte> reader, OpCode opcode, int offset, ref int size)
+        internal static readonly byte[] Sizes =
+        [
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            2, 3, 2, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3,
+            3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 0, 0, 1, 1, 1, 1,
+            1, 1, 3, 3, 3, 3, 3, 3, 3, 5, 5, 3, 2, 3, 1, 1,
+            3, 3, 1, 1, 0, 4, 3, 3, 5, 5, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
+        /// <summary>
+        /// Gets the size of each instruction with a wide prefix by its opcode, or 0 if it cannot have one.
+        /// </summary>
+        static readonly byte[] WideSizes =
+        [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
+        /// <summary>
+        /// Gets the size of the index of the constant that an instruction refers to by its opcode, or 0 if it refers to none.
+        /// </summary>
+        static readonly byte[] ConstantSizes =
+        [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2, 0, 0,
+            2, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
+        /// <summary>
+        /// Gets the size of the index of the local variable that an instruction uses by its opcode, or 0 if it uses none.
+        /// </summary>
+        static readonly byte[] LocalSizes =
+        [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
+        /// <summary>
+        /// Gets the size of the target that an instruction jumps to by its opcode, or 0 if it has none. A switch has several.
+        /// </summary>
+        static readonly byte[] TargetSizes =
+        [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 2, 2, 4, 4, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+
+        /// <summary>
+        /// Reads the number among the operands of an instruction.
+        /// </summary>
+        /// <param name="value">The instruction.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidOperationException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int ReadValue(Instruction value)
         {
-            switch (opcode)
+            switch (value.OpCode)
             {
-                case OpCode.Nop:
-                    return NopInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.AconstNull:
-                    return AconstNullInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IconstM1:
-                    return IconstM1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst0:
-                    return Iconst0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst1:
-                    return Iconst1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst2:
-                    return Iconst2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst3:
-                    return Iconst3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst4:
-                    return Iconst4Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iconst5:
-                    return Iconst5Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lconst0:
-                    return Lconst0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lconst1:
-                    return Lconst1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fconst0:
-                    return Fconst0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fconst1:
-                    return Fconst1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fconst2:
-                    return Fconst2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dconst0:
-                    return Dconst0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dconst1:
-                    return Dconst1Instruction.TryMeasure(ref reader, offset, ref size);
                 case OpCode.Bipush:
-                    return BipushInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsBipush().Value;
                 case OpCode.Sipush:
-                    return SipushInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ldc:
-                    return LdcInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.LdcW:
-                    return LdcWInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ldc2W:
-                    return Ldc2WInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iload:
-                    return IloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lload:
-                    return LloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fload:
-                    return FloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dload:
-                    return DloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aload:
-                    return AloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iload0:
-                    return Iload0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iload1:
-                    return Iload1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iload2:
-                    return Iload2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iload3:
-                    return Iload3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lload0:
-                    return Lload0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lload1:
-                    return Lload1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lload2:
-                    return Lload2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lload3:
-                    return Lload3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fload0:
-                    return Fload0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fload1:
-                    return Fload1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fload2:
-                    return Fload2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fload3:
-                    return Fload3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dload0:
-                    return Dload0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dload1:
-                    return Dload1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dload2:
-                    return Dload2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dload3:
-                    return Dload3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aload0:
-                    return Aload0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aload1:
-                    return Aload1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aload2:
-                    return Aload2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aload3:
-                    return Aload3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iaload:
-                    return IaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Laload:
-                    return LaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Faload:
-                    return FaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Daload:
-                    return DaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aaload:
-                    return AaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Baload:
-                    return BaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Caload:
-                    return CaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Saload:
-                    return SaloadInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Istore:
-                    return IstoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lstore:
-                    return LstoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fstore:
-                    return FstoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dstore:
-                    return DstoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Astore:
-                    return AstoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Istore0:
-                    return Istore0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Istore1:
-                    return Istore1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Istore2:
-                    return Istore2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Istore3:
-                    return Istore3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lstore0:
-                    return Lstore0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lstore1:
-                    return Lstore1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lstore2:
-                    return Lstore2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lstore3:
-                    return Lstore3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fstore0:
-                    return Fstore0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fstore1:
-                    return Fstore1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fstore2:
-                    return Fstore2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fstore3:
-                    return Fstore3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dstore0:
-                    return Dstore0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dstore1:
-                    return Dstore1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dstore2:
-                    return Dstore2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dstore3:
-                    return Dstore3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Astore0:
-                    return Astore0Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Astore1:
-                    return Astore1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Astore2:
-                    return Astore2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Astore3:
-                    return Astore3Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iastore:
-                    return IastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lastore:
-                    return LastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fastore:
-                    return FastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dastore:
-                    return DastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Aastore:
-                    return AastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Bastore:
-                    return BastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Castore:
-                    return CastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Sastore:
-                    return SastoreInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Pop:
-                    return PopInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Pop2:
-                    return Pop2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dup:
-                    return DupInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.DupX1:
-                    return DupX1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.DupX2:
-                    return DupX2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dup2:
-                    return Dup2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dup2X1:
-                    return Dup2X1Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dup2X2:
-                    return Dup2X2Instruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Swap:
-                    return SwapInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iadd:
-                    return IaddInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ladd:
-                    return LaddInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fadd:
-                    return FaddInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dadd:
-                    return DaddInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Isub:
-                    return IsubInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lsub:
-                    return LsubInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fsub:
-                    return FsubInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dsub:
-                    return DsubInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Imul:
-                    return ImulInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lmul:
-                    return LmulInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fmul:
-                    return FmulInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dmul:
-                    return DmulInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Idiv:
-                    return IdivInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ldiv:
-                    return LdivInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fdiv:
-                    return FdivInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ddiv:
-                    return DdivInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Irem:
-                    return IremInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lrem:
-                    return LremInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Frem:
-                    return FremInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Drem:
-                    return DremInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ineg:
-                    return InegInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lneg:
-                    return LnegInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fneg:
-                    return FnegInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dneg:
-                    return DnegInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ishl:
-                    return IshlInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lshl:
-                    return LshlInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ishr:
-                    return IshrInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lshr:
-                    return LshrInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iushr:
-                    return IushrInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lushr:
-                    return LushrInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iand:
-                    return IandInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Land:
-                    return LandInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ior:
-                    return IorInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lor:
-                    return LorInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ixor:
-                    return IxorInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lxor:
-                    return LxorInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsSipush().Value;
                 case OpCode.Iinc:
-                    return IincInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2l:
-                    return I2lInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2f:
-                    return I2fInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2d:
-                    return I2dInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.L2i:
-                    return L2iInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.L2f:
-                    return L2fInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.L2d:
-                    return L2dInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.F2i:
-                    return F2iInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.F2l:
-                    return F2lInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.F2d:
-                    return F2dInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.D2i:
-                    return D2iInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.D2l:
-                    return D2lInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.D2f:
-                    return D2fInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2b:
-                    return I2bInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2c:
-                    return I2cInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.I2s:
-                    return I2sInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lcmp:
-                    return LcmpInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fcmpl:
-                    return FcmplInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Fcmpg:
-                    return FcmpgInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dcmpl:
-                    return DcmplInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dcmpg:
-                    return DcmpgInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ifeq:
-                    return IfeqInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ifne:
-                    return IfneInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Iflt:
-                    return IfltInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ifge:
-                    return IfgeInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ifgt:
-                    return IfgtInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ifle:
-                    return IfleInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmpeq:
-                    return IfIcmpeqInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmpne:
-                    return IfIcmpneInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmplt:
-                    return IfIcmpltInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmpge:
-                    return IfIcmpgeInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmpgt:
-                    return IfIcmpgtInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfIcmple:
-                    return IfIcmpleInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfAcmpeq:
-                    return IfAcmpeqInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfAcmpne:
-                    return IfAcmpneInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Goto:
-                    return GotoInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Jsr:
-                    return JsrInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ret:
-                    return RetInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.TableSwitch:
-                    return TableSwitchInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.LookupSwitch:
-                    return LookupSwitchInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Ireturn:
-                    return IreturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Lreturn:
-                    return LreturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Freturn:
-                    return FreturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Dreturn:
-                    return DreturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Areturn:
-                    return AreturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Return:
-                    return ReturnInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.GetStatic:
-                    return GetStaticInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.PutStatic:
-                    return PutStaticInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.GetField:
-                    return GetFieldInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.PutField:
-                    return PutFieldInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.InvokeVirtual:
-                    return InvokeVirtualInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.InvokeSpecial:
-                    return InvokeSpecialInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.InvokeStatic:
-                    return InvokeStaticInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsIinc().Value;
                 case OpCode.InvokeInterface:
-                    return InvokeInterfaceInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsInvokeInterface().Count;
                 case OpCode.InvokeDynamic:
-                    return InvokeDynamicInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.New:
-                    return NewInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsInvokeDynamic().Zero;
                 case OpCode.Newarray:
-                    return NewarrayInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Anewarray:
-                    return AnewarrayInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Arraylength:
-                    return ArraylengthInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Athrow:
-                    return AthrowInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.Checkcast:
-                    return CheckcastInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.InstanceOf:
-                    return InstanceOfInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.MonitorEnter:
-                    return MonitorEnterInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.MonitorExit:
-                    return MonitorExitInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsNewarray().Value;
                 case OpCode.Multianewarray:
-                    return MultianewarrayInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfNull:
-                    return IfNullInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.IfNonNull:
-                    return IfNonNullInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.GotoW:
-                    return GotoWInstruction.TryMeasure(ref reader, offset, ref size);
-                case OpCode.JsrW:
-                    return JsrWInstruction.TryMeasure(ref reader, offset, ref size);
+                    return value.AsMultianewarray().Dimensions;
                 default:
-                    throw ByteCodeErrors.UnexpectedOpCode(opcode, offset);
+                    throw CreateOperandException(value.OpCode, "number");
             }
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NopInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NopInstruction AsNop()
         {
-            if (OpCode != OpCode.Nop)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Nop'.");
+            if (IsNil || OpCode != OpCode.Nop)
+                throw CreateCastException(this, OpCode.Nop);
 
-            if (NopInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new NopInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AconstNullInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AconstNullInstruction AsAconstNull()
         {
-            if (OpCode != OpCode.AconstNull)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'AconstNull'.");
+            if (IsNil || OpCode != OpCode.AconstNull)
+                throw CreateCastException(this, OpCode.AconstNull);
 
-            if (AconstNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AconstNullInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IconstM1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IconstM1Instruction AsIconstM1()
         {
-            if (OpCode != OpCode.IconstM1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IconstM1'.");
+            if (IsNil || OpCode != OpCode.IconstM1)
+                throw CreateCastException(this, OpCode.IconstM1);
 
-            if (IconstM1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IconstM1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst0Instruction AsIconst0()
         {
-            if (OpCode != OpCode.Iconst0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst0'.");
+            if (IsNil || OpCode != OpCode.Iconst0)
+                throw CreateCastException(this, OpCode.Iconst0);
 
-            if (Iconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst1Instruction AsIconst1()
         {
-            if (OpCode != OpCode.Iconst1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst1'.");
+            if (IsNil || OpCode != OpCode.Iconst1)
+                throw CreateCastException(this, OpCode.Iconst1);
 
-            if (Iconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst2Instruction AsIconst2()
         {
-            if (OpCode != OpCode.Iconst2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst2'.");
+            if (IsNil || OpCode != OpCode.Iconst2)
+                throw CreateCastException(this, OpCode.Iconst2);
 
-            if (Iconst2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst3Instruction AsIconst3()
         {
-            if (OpCode != OpCode.Iconst3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst3'.");
+            if (IsNil || OpCode != OpCode.Iconst3)
+                throw CreateCastException(this, OpCode.Iconst3);
 
-            if (Iconst3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst4Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst4Instruction AsIconst4()
         {
-            if (OpCode != OpCode.Iconst4)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst4'.");
+            if (IsNil || OpCode != OpCode.Iconst4)
+                throw CreateCastException(this, OpCode.Iconst4);
 
-            if (Iconst4Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst4Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst5Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst5Instruction AsIconst5()
         {
-            if (OpCode != OpCode.Iconst5)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iconst5'.");
+            if (IsNil || OpCode != OpCode.Iconst5)
+                throw CreateCastException(this, OpCode.Iconst5);
 
-            if (Iconst5Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iconst5Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lconst0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lconst0Instruction AsLconst0()
         {
-            if (OpCode != OpCode.Lconst0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lconst0'.");
+            if (IsNil || OpCode != OpCode.Lconst0)
+                throw CreateCastException(this, OpCode.Lconst0);
 
-            if (Lconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lconst0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lconst1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lconst1Instruction AsLconst1()
         {
-            if (OpCode != OpCode.Lconst1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lconst1'.");
+            if (IsNil || OpCode != OpCode.Lconst1)
+                throw CreateCastException(this, OpCode.Lconst1);
 
-            if (Lconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lconst1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst0Instruction AsFconst0()
         {
-            if (OpCode != OpCode.Fconst0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst0'.");
+            if (IsNil || OpCode != OpCode.Fconst0)
+                throw CreateCastException(this, OpCode.Fconst0);
 
-            if (Fconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fconst0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst1Instruction AsFconst1()
         {
-            if (OpCode != OpCode.Fconst1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst1'.");
+            if (IsNil || OpCode != OpCode.Fconst1)
+                throw CreateCastException(this, OpCode.Fconst1);
 
-            if (Fconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fconst1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst2Instruction AsFconst2()
         {
-            if (OpCode != OpCode.Fconst2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fconst2'.");
+            if (IsNil || OpCode != OpCode.Fconst2)
+                throw CreateCastException(this, OpCode.Fconst2);
 
-            if (Fconst2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fconst2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dconst0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dconst0Instruction AsDconst0()
         {
-            if (OpCode != OpCode.Dconst0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dconst0'.");
+            if (IsNil || OpCode != OpCode.Dconst0)
+                throw CreateCastException(this, OpCode.Dconst0);
 
-            if (Dconst0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dconst0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dconst1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dconst1Instruction AsDconst1()
         {
-            if (OpCode != OpCode.Dconst1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dconst1'.");
+            if (IsNil || OpCode != OpCode.Dconst1)
+                throw CreateCastException(this, OpCode.Dconst1);
 
-            if (Dconst1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dconst1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BipushInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BipushInstruction AsBipush()
         {
-            if (OpCode != OpCode.Bipush)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Bipush'.");
+            if (IsNil || OpCode != OpCode.Bipush)
+                throw CreateCastException(this, OpCode.Bipush);
 
-            if (BipushInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new BipushInstruction(Offset, (sbyte)ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SipushInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SipushInstruction AsSipush()
         {
-            if (OpCode != OpCode.Sipush)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Sipush'.");
+            if (IsNil || OpCode != OpCode.Sipush)
+                throw CreateCastException(this, OpCode.Sipush);
 
-            if (SipushInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new SipushInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdcInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdcInstruction AsLdc()
         {
-            if (OpCode != OpCode.Ldc)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldc'.");
+            if (IsNil || OpCode != OpCode.Ldc)
+                throw CreateCastException(this, OpCode.Ldc);
 
-            if (LdcInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LdcInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU1(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdcWInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdcWInstruction AsLdcW()
         {
-            if (OpCode != OpCode.LdcW)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'LdcW'.");
+            if (IsNil || OpCode != OpCode.LdcW)
+                throw CreateCastException(this, OpCode.LdcW);
 
-            if (LdcWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LdcWInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Ldc2WInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ldc2WInstruction AsLdc2W()
         {
-            if (OpCode != OpCode.Ldc2W)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldc2W'.");
+            if (IsNil || OpCode != OpCode.Ldc2W)
+                throw CreateCastException(this, OpCode.Ldc2W);
 
-            if (Ldc2WInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Ldc2WInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IloadInstruction AsIload()
         {
-            if (OpCode != OpCode.Iload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload'.");
+            if (IsNil || OpCode != OpCode.Iload)
+                throw CreateCastException(this, OpCode.Iload);
 
-            if (IloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new IloadInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new IloadInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LloadInstruction AsLload()
         {
-            if (OpCode != OpCode.Lload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload'.");
+            if (IsNil || OpCode != OpCode.Lload)
+                throw CreateCastException(this, OpCode.Lload);
 
-            if (LloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new LloadInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new LloadInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FloadInstruction AsFload()
         {
-            if (OpCode != OpCode.Fload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload'.");
+            if (IsNil || OpCode != OpCode.Fload)
+                throw CreateCastException(this, OpCode.Fload);
 
-            if (FloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new FloadInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new FloadInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DloadInstruction AsDload()
         {
-            if (OpCode != OpCode.Dload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload'.");
+            if (IsNil || OpCode != OpCode.Dload)
+                throw CreateCastException(this, OpCode.Dload);
 
-            if (DloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new DloadInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new DloadInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AloadInstruction AsAload()
         {
-            if (OpCode != OpCode.Aload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload'.");
+            if (IsNil || OpCode != OpCode.Aload)
+                throw CreateCastException(this, OpCode.Aload);
 
-            if (AloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new AloadInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new AloadInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload0Instruction AsIload0()
         {
-            if (OpCode != OpCode.Iload0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload0'.");
+            if (IsNil || OpCode != OpCode.Iload0)
+                throw CreateCastException(this, OpCode.Iload0);
 
-            if (Iload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iload0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload1Instruction AsIload1()
         {
-            if (OpCode != OpCode.Iload1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload1'.");
+            if (IsNil || OpCode != OpCode.Iload1)
+                throw CreateCastException(this, OpCode.Iload1);
 
-            if (Iload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iload1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload2Instruction AsIload2()
         {
-            if (OpCode != OpCode.Iload2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload2'.");
+            if (IsNil || OpCode != OpCode.Iload2)
+                throw CreateCastException(this, OpCode.Iload2);
 
-            if (Iload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iload2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload3Instruction AsIload3()
         {
-            if (OpCode != OpCode.Iload3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iload3'.");
+            if (IsNil || OpCode != OpCode.Iload3)
+                throw CreateCastException(this, OpCode.Iload3);
 
-            if (Iload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Iload3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload0Instruction AsLload0()
         {
-            if (OpCode != OpCode.Lload0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload0'.");
+            if (IsNil || OpCode != OpCode.Lload0)
+                throw CreateCastException(this, OpCode.Lload0);
 
-            if (Lload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lload0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload1Instruction AsLload1()
         {
-            if (OpCode != OpCode.Lload1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload1'.");
+            if (IsNil || OpCode != OpCode.Lload1)
+                throw CreateCastException(this, OpCode.Lload1);
 
-            if (Lload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lload1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload2Instruction AsLload2()
         {
-            if (OpCode != OpCode.Lload2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload2'.");
+            if (IsNil || OpCode != OpCode.Lload2)
+                throw CreateCastException(this, OpCode.Lload2);
 
-            if (Lload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lload2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload3Instruction AsLload3()
         {
-            if (OpCode != OpCode.Lload3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lload3'.");
+            if (IsNil || OpCode != OpCode.Lload3)
+                throw CreateCastException(this, OpCode.Lload3);
 
-            if (Lload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lload3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload0Instruction AsFload0()
         {
-            if (OpCode != OpCode.Fload0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload0'.");
+            if (IsNil || OpCode != OpCode.Fload0)
+                throw CreateCastException(this, OpCode.Fload0);
 
-            if (Fload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fload0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload1Instruction AsFload1()
         {
-            if (OpCode != OpCode.Fload1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload1'.");
+            if (IsNil || OpCode != OpCode.Fload1)
+                throw CreateCastException(this, OpCode.Fload1);
 
-            if (Fload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fload1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload2Instruction AsFload2()
         {
-            if (OpCode != OpCode.Fload2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload2'.");
+            if (IsNil || OpCode != OpCode.Fload2)
+                throw CreateCastException(this, OpCode.Fload2);
 
-            if (Fload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fload2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload3Instruction AsFload3()
         {
-            if (OpCode != OpCode.Fload3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fload3'.");
+            if (IsNil || OpCode != OpCode.Fload3)
+                throw CreateCastException(this, OpCode.Fload3);
 
-            if (Fload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fload3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload0Instruction AsDload0()
         {
-            if (OpCode != OpCode.Dload0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload0'.");
+            if (IsNil || OpCode != OpCode.Dload0)
+                throw CreateCastException(this, OpCode.Dload0);
 
-            if (Dload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dload0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload1Instruction AsDload1()
         {
-            if (OpCode != OpCode.Dload1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload1'.");
+            if (IsNil || OpCode != OpCode.Dload1)
+                throw CreateCastException(this, OpCode.Dload1);
 
-            if (Dload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dload1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload2Instruction AsDload2()
         {
-            if (OpCode != OpCode.Dload2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload2'.");
+            if (IsNil || OpCode != OpCode.Dload2)
+                throw CreateCastException(this, OpCode.Dload2);
 
-            if (Dload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dload2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload3Instruction AsDload3()
         {
-            if (OpCode != OpCode.Dload3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dload3'.");
+            if (IsNil || OpCode != OpCode.Dload3)
+                throw CreateCastException(this, OpCode.Dload3);
 
-            if (Dload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dload3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload0Instruction AsAload0()
         {
-            if (OpCode != OpCode.Aload0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload0'.");
+            if (IsNil || OpCode != OpCode.Aload0)
+                throw CreateCastException(this, OpCode.Aload0);
 
-            if (Aload0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Aload0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload1Instruction AsAload1()
         {
-            if (OpCode != OpCode.Aload1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload1'.");
+            if (IsNil || OpCode != OpCode.Aload1)
+                throw CreateCastException(this, OpCode.Aload1);
 
-            if (Aload1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Aload1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload2Instruction AsAload2()
         {
-            if (OpCode != OpCode.Aload2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload2'.");
+            if (IsNil || OpCode != OpCode.Aload2)
+                throw CreateCastException(this, OpCode.Aload2);
 
-            if (Aload2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Aload2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload3Instruction AsAload3()
         {
-            if (OpCode != OpCode.Aload3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aload3'.");
+            if (IsNil || OpCode != OpCode.Aload3)
+                throw CreateCastException(this, OpCode.Aload3);
 
-            if (Aload3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Aload3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IaloadInstruction AsIaload()
         {
-            if (OpCode != OpCode.Iaload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iaload'.");
+            if (IsNil || OpCode != OpCode.Iaload)
+                throw CreateCastException(this, OpCode.Iaload);
 
-            if (IaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LaloadInstruction AsLaload()
         {
-            if (OpCode != OpCode.Laload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Laload'.");
+            if (IsNil || OpCode != OpCode.Laload)
+                throw CreateCastException(this, OpCode.Laload);
 
-            if (LaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FaloadInstruction AsFaload()
         {
-            if (OpCode != OpCode.Faload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Faload'.");
+            if (IsNil || OpCode != OpCode.Faload)
+                throw CreateCastException(this, OpCode.Faload);
 
-            if (FaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DaloadInstruction AsDaload()
         {
-            if (OpCode != OpCode.Daload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Daload'.");
+            if (IsNil || OpCode != OpCode.Daload)
+                throw CreateCastException(this, OpCode.Daload);
 
-            if (DaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AaloadInstruction AsAaload()
         {
-            if (OpCode != OpCode.Aaload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aaload'.");
+            if (IsNil || OpCode != OpCode.Aaload)
+                throw CreateCastException(this, OpCode.Aaload);
 
-            if (AaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BaloadInstruction AsBaload()
         {
-            if (OpCode != OpCode.Baload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Baload'.");
+            if (IsNil || OpCode != OpCode.Baload)
+                throw CreateCastException(this, OpCode.Baload);
 
-            if (BaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new BaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CaloadInstruction AsCaload()
         {
-            if (OpCode != OpCode.Caload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Caload'.");
+            if (IsNil || OpCode != OpCode.Caload)
+                throw CreateCastException(this, OpCode.Caload);
 
-            if (CaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new CaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SaloadInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SaloadInstruction AsSaload()
         {
-            if (OpCode != OpCode.Saload)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Saload'.");
+            if (IsNil || OpCode != OpCode.Saload)
+                throw CreateCastException(this, OpCode.Saload);
 
-            if (SaloadInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new SaloadInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IstoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IstoreInstruction AsIstore()
         {
-            if (OpCode != OpCode.Istore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore'.");
+            if (IsNil || OpCode != OpCode.Istore)
+                throw CreateCastException(this, OpCode.Istore);
 
-            if (IstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new IstoreInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new IstoreInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LstoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LstoreInstruction AsLstore()
         {
-            if (OpCode != OpCode.Lstore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore'.");
+            if (IsNil || OpCode != OpCode.Lstore)
+                throw CreateCastException(this, OpCode.Lstore);
 
-            if (LstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new LstoreInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new LstoreInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FstoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FstoreInstruction AsFstore()
         {
-            if (OpCode != OpCode.Fstore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore'.");
+            if (IsNil || OpCode != OpCode.Fstore)
+                throw CreateCastException(this, OpCode.Fstore);
 
-            if (FstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new FstoreInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new FstoreInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DstoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DstoreInstruction AsDstore()
         {
-            if (OpCode != OpCode.Dstore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore'.");
+            if (IsNil || OpCode != OpCode.Dstore)
+                throw CreateCastException(this, OpCode.Dstore);
 
-            if (DstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new DstoreInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new DstoreInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AstoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AstoreInstruction AsAstore()
         {
-            if (OpCode != OpCode.Astore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore'.");
+            if (IsNil || OpCode != OpCode.Astore)
+                throw CreateCastException(this, OpCode.Astore);
 
-            if (AstoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new AstoreInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new AstoreInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore0Instruction AsIstore0()
         {
-            if (OpCode != OpCode.Istore0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore0'.");
+            if (IsNil || OpCode != OpCode.Istore0)
+                throw CreateCastException(this, OpCode.Istore0);
 
-            if (Istore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Istore0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore1Instruction AsIstore1()
         {
-            if (OpCode != OpCode.Istore1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore1'.");
+            if (IsNil || OpCode != OpCode.Istore1)
+                throw CreateCastException(this, OpCode.Istore1);
 
-            if (Istore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Istore1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore2Instruction AsIstore2()
         {
-            if (OpCode != OpCode.Istore2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore2'.");
+            if (IsNil || OpCode != OpCode.Istore2)
+                throw CreateCastException(this, OpCode.Istore2);
 
-            if (Istore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Istore2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore3Instruction AsIstore3()
         {
-            if (OpCode != OpCode.Istore3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Istore3'.");
+            if (IsNil || OpCode != OpCode.Istore3)
+                throw CreateCastException(this, OpCode.Istore3);
 
-            if (Istore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Istore3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore0Instruction AsLstore0()
         {
-            if (OpCode != OpCode.Lstore0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore0'.");
+            if (IsNil || OpCode != OpCode.Lstore0)
+                throw CreateCastException(this, OpCode.Lstore0);
 
-            if (Lstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lstore0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore1Instruction AsLstore1()
         {
-            if (OpCode != OpCode.Lstore1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore1'.");
+            if (IsNil || OpCode != OpCode.Lstore1)
+                throw CreateCastException(this, OpCode.Lstore1);
 
-            if (Lstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lstore1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore2Instruction AsLstore2()
         {
-            if (OpCode != OpCode.Lstore2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore2'.");
+            if (IsNil || OpCode != OpCode.Lstore2)
+                throw CreateCastException(this, OpCode.Lstore2);
 
-            if (Lstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lstore2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore3Instruction AsLstore3()
         {
-            if (OpCode != OpCode.Lstore3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lstore3'.");
+            if (IsNil || OpCode != OpCode.Lstore3)
+                throw CreateCastException(this, OpCode.Lstore3);
 
-            if (Lstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Lstore3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore0Instruction AsFstore0()
         {
-            if (OpCode != OpCode.Fstore0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore0'.");
+            if (IsNil || OpCode != OpCode.Fstore0)
+                throw CreateCastException(this, OpCode.Fstore0);
 
-            if (Fstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fstore0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore1Instruction AsFstore1()
         {
-            if (OpCode != OpCode.Fstore1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore1'.");
+            if (IsNil || OpCode != OpCode.Fstore1)
+                throw CreateCastException(this, OpCode.Fstore1);
 
-            if (Fstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fstore1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore2Instruction AsFstore2()
         {
-            if (OpCode != OpCode.Fstore2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore2'.");
+            if (IsNil || OpCode != OpCode.Fstore2)
+                throw CreateCastException(this, OpCode.Fstore2);
 
-            if (Fstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fstore2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore3Instruction AsFstore3()
         {
-            if (OpCode != OpCode.Fstore3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fstore3'.");
+            if (IsNil || OpCode != OpCode.Fstore3)
+                throw CreateCastException(this, OpCode.Fstore3);
 
-            if (Fstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Fstore3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore0Instruction AsDstore0()
         {
-            if (OpCode != OpCode.Dstore0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore0'.");
+            if (IsNil || OpCode != OpCode.Dstore0)
+                throw CreateCastException(this, OpCode.Dstore0);
 
-            if (Dstore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dstore0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore1Instruction AsDstore1()
         {
-            if (OpCode != OpCode.Dstore1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore1'.");
+            if (IsNil || OpCode != OpCode.Dstore1)
+                throw CreateCastException(this, OpCode.Dstore1);
 
-            if (Dstore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dstore1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore2Instruction AsDstore2()
         {
-            if (OpCode != OpCode.Dstore2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore2'.");
+            if (IsNil || OpCode != OpCode.Dstore2)
+                throw CreateCastException(this, OpCode.Dstore2);
 
-            if (Dstore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dstore2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore3Instruction AsDstore3()
         {
-            if (OpCode != OpCode.Dstore3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dstore3'.");
+            if (IsNil || OpCode != OpCode.Dstore3)
+                throw CreateCastException(this, OpCode.Dstore3);
 
-            if (Dstore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dstore3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore0Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore0Instruction AsAstore0()
         {
-            if (OpCode != OpCode.Astore0)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore0'.");
+            if (IsNil || OpCode != OpCode.Astore0)
+                throw CreateCastException(this, OpCode.Astore0);
 
-            if (Astore0Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Astore0Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore1Instruction AsAstore1()
         {
-            if (OpCode != OpCode.Astore1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore1'.");
+            if (IsNil || OpCode != OpCode.Astore1)
+                throw CreateCastException(this, OpCode.Astore1);
 
-            if (Astore1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Astore1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore2Instruction AsAstore2()
         {
-            if (OpCode != OpCode.Astore2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore2'.");
+            if (IsNil || OpCode != OpCode.Astore2)
+                throw CreateCastException(this, OpCode.Astore2);
 
-            if (Astore2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Astore2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore3Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore3Instruction AsAstore3()
         {
-            if (OpCode != OpCode.Astore3)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Astore3'.");
+            if (IsNil || OpCode != OpCode.Astore3)
+                throw CreateCastException(this, OpCode.Astore3);
 
-            if (Astore3Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Astore3Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IastoreInstruction AsIastore()
         {
-            if (OpCode != OpCode.Iastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iastore'.");
+            if (IsNil || OpCode != OpCode.Iastore)
+                throw CreateCastException(this, OpCode.Iastore);
 
-            if (IastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LastoreInstruction AsLastore()
         {
-            if (OpCode != OpCode.Lastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lastore'.");
+            if (IsNil || OpCode != OpCode.Lastore)
+                throw CreateCastException(this, OpCode.Lastore);
 
-            if (LastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FastoreInstruction AsFastore()
         {
-            if (OpCode != OpCode.Fastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fastore'.");
+            if (IsNil || OpCode != OpCode.Fastore)
+                throw CreateCastException(this, OpCode.Fastore);
 
-            if (FastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DastoreInstruction AsDastore()
         {
-            if (OpCode != OpCode.Dastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dastore'.");
+            if (IsNil || OpCode != OpCode.Dastore)
+                throw CreateCastException(this, OpCode.Dastore);
 
-            if (DastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AastoreInstruction AsAastore()
         {
-            if (OpCode != OpCode.Aastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Aastore'.");
+            if (IsNil || OpCode != OpCode.Aastore)
+                throw CreateCastException(this, OpCode.Aastore);
 
-            if (AastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BastoreInstruction AsBastore()
         {
-            if (OpCode != OpCode.Bastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Bastore'.");
+            if (IsNil || OpCode != OpCode.Bastore)
+                throw CreateCastException(this, OpCode.Bastore);
 
-            if (BastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new BastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CastoreInstruction AsCastore()
         {
-            if (OpCode != OpCode.Castore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Castore'.");
+            if (IsNil || OpCode != OpCode.Castore)
+                throw CreateCastException(this, OpCode.Castore);
 
-            if (CastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new CastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SastoreInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SastoreInstruction AsSastore()
         {
-            if (OpCode != OpCode.Sastore)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Sastore'.");
+            if (IsNil || OpCode != OpCode.Sastore)
+                throw CreateCastException(this, OpCode.Sastore);
 
-            if (SastoreInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new SastoreInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PopInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PopInstruction AsPop()
         {
-            if (OpCode != OpCode.Pop)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Pop'.");
+            if (IsNil || OpCode != OpCode.Pop)
+                throw CreateCastException(this, OpCode.Pop);
 
-            if (PopInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new PopInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Pop2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Pop2Instruction AsPop2()
         {
-            if (OpCode != OpCode.Pop2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Pop2'.");
+            if (IsNil || OpCode != OpCode.Pop2)
+                throw CreateCastException(this, OpCode.Pop2);
 
-            if (Pop2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Pop2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupInstruction AsDup()
         {
-            if (OpCode != OpCode.Dup)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup'.");
+            if (IsNil || OpCode != OpCode.Dup)
+                throw CreateCastException(this, OpCode.Dup);
 
-            if (DupInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DupInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupX1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupX1Instruction AsDupX1()
         {
-            if (OpCode != OpCode.DupX1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'DupX1'.");
+            if (IsNil || OpCode != OpCode.DupX1)
+                throw CreateCastException(this, OpCode.DupX1);
 
-            if (DupX1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DupX1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupX2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupX2Instruction AsDupX2()
         {
-            if (OpCode != OpCode.DupX2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'DupX2'.");
+            if (IsNil || OpCode != OpCode.DupX2)
+                throw CreateCastException(this, OpCode.DupX2);
 
-            if (DupX2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DupX2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2Instruction AsDup2()
         {
-            if (OpCode != OpCode.Dup2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2'.");
+            if (IsNil || OpCode != OpCode.Dup2)
+                throw CreateCastException(this, OpCode.Dup2);
 
-            if (Dup2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dup2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2X1Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2X1Instruction AsDup2X1()
         {
-            if (OpCode != OpCode.Dup2X1)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2X1'.");
+            if (IsNil || OpCode != OpCode.Dup2X1)
+                throw CreateCastException(this, OpCode.Dup2X1);
 
-            if (Dup2X1Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dup2X1Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2X2Instruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2X2Instruction AsDup2X2()
         {
-            if (OpCode != OpCode.Dup2X2)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dup2X2'.");
+            if (IsNil || OpCode != OpCode.Dup2X2)
+                throw CreateCastException(this, OpCode.Dup2X2);
 
-            if (Dup2X2Instruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new Dup2X2Instruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SwapInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SwapInstruction AsSwap()
         {
-            if (OpCode != OpCode.Swap)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Swap'.");
+            if (IsNil || OpCode != OpCode.Swap)
+                throw CreateCastException(this, OpCode.Swap);
 
-            if (SwapInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new SwapInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IaddInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IaddInstruction AsIadd()
         {
-            if (OpCode != OpCode.Iadd)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iadd'.");
+            if (IsNil || OpCode != OpCode.Iadd)
+                throw CreateCastException(this, OpCode.Iadd);
 
-            if (IaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IaddInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LaddInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LaddInstruction AsLadd()
         {
-            if (OpCode != OpCode.Ladd)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ladd'.");
+            if (IsNil || OpCode != OpCode.Ladd)
+                throw CreateCastException(this, OpCode.Ladd);
 
-            if (LaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LaddInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FaddInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FaddInstruction AsFadd()
         {
-            if (OpCode != OpCode.Fadd)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fadd'.");
+            if (IsNil || OpCode != OpCode.Fadd)
+                throw CreateCastException(this, OpCode.Fadd);
 
-            if (FaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FaddInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DaddInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DaddInstruction AsDadd()
         {
-            if (OpCode != OpCode.Dadd)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dadd'.");
+            if (IsNil || OpCode != OpCode.Dadd)
+                throw CreateCastException(this, OpCode.Dadd);
 
-            if (DaddInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DaddInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IsubInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IsubInstruction AsIsub()
         {
-            if (OpCode != OpCode.Isub)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Isub'.");
+            if (IsNil || OpCode != OpCode.Isub)
+                throw CreateCastException(this, OpCode.Isub);
 
-            if (IsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IsubInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LsubInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LsubInstruction AsLsub()
         {
-            if (OpCode != OpCode.Lsub)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lsub'.");
+            if (IsNil || OpCode != OpCode.Lsub)
+                throw CreateCastException(this, OpCode.Lsub);
 
-            if (LsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LsubInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FsubInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FsubInstruction AsFsub()
         {
-            if (OpCode != OpCode.Fsub)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fsub'.");
+            if (IsNil || OpCode != OpCode.Fsub)
+                throw CreateCastException(this, OpCode.Fsub);
 
-            if (FsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FsubInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DsubInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DsubInstruction AsDsub()
         {
-            if (OpCode != OpCode.Dsub)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dsub'.");
+            if (IsNil || OpCode != OpCode.Dsub)
+                throw CreateCastException(this, OpCode.Dsub);
 
-            if (DsubInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DsubInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ImulInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ImulInstruction AsImul()
         {
-            if (OpCode != OpCode.Imul)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Imul'.");
+            if (IsNil || OpCode != OpCode.Imul)
+                throw CreateCastException(this, OpCode.Imul);
 
-            if (ImulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new ImulInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LmulInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LmulInstruction AsLmul()
         {
-            if (OpCode != OpCode.Lmul)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lmul'.");
+            if (IsNil || OpCode != OpCode.Lmul)
+                throw CreateCastException(this, OpCode.Lmul);
 
-            if (LmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LmulInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FmulInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FmulInstruction AsFmul()
         {
-            if (OpCode != OpCode.Fmul)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fmul'.");
+            if (IsNil || OpCode != OpCode.Fmul)
+                throw CreateCastException(this, OpCode.Fmul);
 
-            if (FmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FmulInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DmulInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DmulInstruction AsDmul()
         {
-            if (OpCode != OpCode.Dmul)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dmul'.");
+            if (IsNil || OpCode != OpCode.Dmul)
+                throw CreateCastException(this, OpCode.Dmul);
 
-            if (DmulInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DmulInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IdivInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IdivInstruction AsIdiv()
         {
-            if (OpCode != OpCode.Idiv)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Idiv'.");
+            if (IsNil || OpCode != OpCode.Idiv)
+                throw CreateCastException(this, OpCode.Idiv);
 
-            if (IdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IdivInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdivInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdivInstruction AsLdiv()
         {
-            if (OpCode != OpCode.Ldiv)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ldiv'.");
+            if (IsNil || OpCode != OpCode.Ldiv)
+                throw CreateCastException(this, OpCode.Ldiv);
 
-            if (LdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LdivInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FdivInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FdivInstruction AsFdiv()
         {
-            if (OpCode != OpCode.Fdiv)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fdiv'.");
+            if (IsNil || OpCode != OpCode.Fdiv)
+                throw CreateCastException(this, OpCode.Fdiv);
 
-            if (FdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FdivInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DdivInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DdivInstruction AsDdiv()
         {
-            if (OpCode != OpCode.Ddiv)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ddiv'.");
+            if (IsNil || OpCode != OpCode.Ddiv)
+                throw CreateCastException(this, OpCode.Ddiv);
 
-            if (DdivInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DdivInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IremInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IremInstruction AsIrem()
         {
-            if (OpCode != OpCode.Irem)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Irem'.");
+            if (IsNil || OpCode != OpCode.Irem)
+                throw CreateCastException(this, OpCode.Irem);
 
-            if (IremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IremInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LremInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LremInstruction AsLrem()
         {
-            if (OpCode != OpCode.Lrem)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lrem'.");
+            if (IsNil || OpCode != OpCode.Lrem)
+                throw CreateCastException(this, OpCode.Lrem);
 
-            if (LremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LremInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FremInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FremInstruction AsFrem()
         {
-            if (OpCode != OpCode.Frem)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Frem'.");
+            if (IsNil || OpCode != OpCode.Frem)
+                throw CreateCastException(this, OpCode.Frem);
 
-            if (FremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FremInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DremInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DremInstruction AsDrem()
         {
-            if (OpCode != OpCode.Drem)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Drem'.");
+            if (IsNil || OpCode != OpCode.Drem)
+                throw CreateCastException(this, OpCode.Drem);
 
-            if (DremInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DremInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InegInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InegInstruction AsIneg()
         {
-            if (OpCode != OpCode.Ineg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ineg'.");
+            if (IsNil || OpCode != OpCode.Ineg)
+                throw CreateCastException(this, OpCode.Ineg);
 
-            if (InegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InegInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LnegInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LnegInstruction AsLneg()
         {
-            if (OpCode != OpCode.Lneg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lneg'.");
+            if (IsNil || OpCode != OpCode.Lneg)
+                throw CreateCastException(this, OpCode.Lneg);
 
-            if (LnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LnegInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FnegInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FnegInstruction AsFneg()
         {
-            if (OpCode != OpCode.Fneg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fneg'.");
+            if (IsNil || OpCode != OpCode.Fneg)
+                throw CreateCastException(this, OpCode.Fneg);
 
-            if (FnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FnegInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DnegInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DnegInstruction AsDneg()
         {
-            if (OpCode != OpCode.Dneg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dneg'.");
+            if (IsNil || OpCode != OpCode.Dneg)
+                throw CreateCastException(this, OpCode.Dneg);
 
-            if (DnegInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DnegInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IshlInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IshlInstruction AsIshl()
         {
-            if (OpCode != OpCode.Ishl)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ishl'.");
+            if (IsNil || OpCode != OpCode.Ishl)
+                throw CreateCastException(this, OpCode.Ishl);
 
-            if (IshlInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IshlInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LshlInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LshlInstruction AsLshl()
         {
-            if (OpCode != OpCode.Lshl)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lshl'.");
+            if (IsNil || OpCode != OpCode.Lshl)
+                throw CreateCastException(this, OpCode.Lshl);
 
-            if (LshlInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LshlInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IshrInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IshrInstruction AsIshr()
         {
-            if (OpCode != OpCode.Ishr)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ishr'.");
+            if (IsNil || OpCode != OpCode.Ishr)
+                throw CreateCastException(this, OpCode.Ishr);
 
-            if (IshrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IshrInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LshrInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LshrInstruction AsLshr()
         {
-            if (OpCode != OpCode.Lshr)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lshr'.");
+            if (IsNil || OpCode != OpCode.Lshr)
+                throw CreateCastException(this, OpCode.Lshr);
 
-            if (LshrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LshrInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IushrInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IushrInstruction AsIushr()
         {
-            if (OpCode != OpCode.Iushr)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iushr'.");
+            if (IsNil || OpCode != OpCode.Iushr)
+                throw CreateCastException(this, OpCode.Iushr);
 
-            if (IushrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IushrInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LushrInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LushrInstruction AsLushr()
         {
-            if (OpCode != OpCode.Lushr)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lushr'.");
+            if (IsNil || OpCode != OpCode.Lushr)
+                throw CreateCastException(this, OpCode.Lushr);
 
-            if (LushrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LushrInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IandInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IandInstruction AsIand()
         {
-            if (OpCode != OpCode.Iand)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iand'.");
+            if (IsNil || OpCode != OpCode.Iand)
+                throw CreateCastException(this, OpCode.Iand);
 
-            if (IandInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IandInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LandInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LandInstruction AsLand()
         {
-            if (OpCode != OpCode.Land)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Land'.");
+            if (IsNil || OpCode != OpCode.Land)
+                throw CreateCastException(this, OpCode.Land);
 
-            if (LandInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LandInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IorInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IorInstruction AsIor()
         {
-            if (OpCode != OpCode.Ior)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ior'.");
+            if (IsNil || OpCode != OpCode.Ior)
+                throw CreateCastException(this, OpCode.Ior);
 
-            if (IorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IorInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LorInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LorInstruction AsLor()
         {
-            if (OpCode != OpCode.Lor)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lor'.");
+            if (IsNil || OpCode != OpCode.Lor)
+                throw CreateCastException(this, OpCode.Lor);
 
-            if (LorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LorInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IxorInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IxorInstruction AsIxor()
         {
-            if (OpCode != OpCode.Ixor)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ixor'.");
+            if (IsNil || OpCode != OpCode.Ixor)
+                throw CreateCastException(this, OpCode.Ixor);
 
-            if (IxorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IxorInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LxorInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LxorInstruction AsLxor()
         {
-            if (OpCode != OpCode.Lxor)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lxor'.");
+            if (IsNil || OpCode != OpCode.Lxor)
+                throw CreateCastException(this, OpCode.Lxor);
 
-            if (LxorInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LxorInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IincInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IincInstruction AsIinc()
         {
-            if (OpCode != OpCode.Iinc)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iinc'.");
+            if (IsNil || OpCode != OpCode.Iinc)
+                throw CreateCastException(this, OpCode.Iinc);
 
-            if (IincInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new IincInstruction(Offset, ReadU2(2), (short)ReadU2(4)) { IsWide = true };
 
-            return instruction;
+            return new IincInstruction(Offset, ReadU1(1), (sbyte)ReadU1(2));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2lInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2lInstruction AsI2l()
         {
-            if (OpCode != OpCode.I2l)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2l'.");
+            if (IsNil || OpCode != OpCode.I2l)
+                throw CreateCastException(this, OpCode.I2l);
 
-            if (I2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2lInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2fInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2fInstruction AsI2f()
         {
-            if (OpCode != OpCode.I2f)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2f'.");
+            if (IsNil || OpCode != OpCode.I2f)
+                throw CreateCastException(this, OpCode.I2f);
 
-            if (I2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2fInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2dInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2dInstruction AsI2d()
         {
-            if (OpCode != OpCode.I2d)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2d'.");
+            if (IsNil || OpCode != OpCode.I2d)
+                throw CreateCastException(this, OpCode.I2d);
 
-            if (I2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2dInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2iInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2iInstruction AsL2i()
         {
-            if (OpCode != OpCode.L2i)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2i'.");
+            if (IsNil || OpCode != OpCode.L2i)
+                throw CreateCastException(this, OpCode.L2i);
 
-            if (L2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new L2iInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2fInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2fInstruction AsL2f()
         {
-            if (OpCode != OpCode.L2f)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2f'.");
+            if (IsNil || OpCode != OpCode.L2f)
+                throw CreateCastException(this, OpCode.L2f);
 
-            if (L2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new L2fInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2dInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2dInstruction AsL2d()
         {
-            if (OpCode != OpCode.L2d)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'L2d'.");
+            if (IsNil || OpCode != OpCode.L2d)
+                throw CreateCastException(this, OpCode.L2d);
 
-            if (L2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new L2dInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2iInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2iInstruction AsF2i()
         {
-            if (OpCode != OpCode.F2i)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2i'.");
+            if (IsNil || OpCode != OpCode.F2i)
+                throw CreateCastException(this, OpCode.F2i);
 
-            if (F2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new F2iInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2lInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2lInstruction AsF2l()
         {
-            if (OpCode != OpCode.F2l)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2l'.");
+            if (IsNil || OpCode != OpCode.F2l)
+                throw CreateCastException(this, OpCode.F2l);
 
-            if (F2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new F2lInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2dInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2dInstruction AsF2d()
         {
-            if (OpCode != OpCode.F2d)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'F2d'.");
+            if (IsNil || OpCode != OpCode.F2d)
+                throw CreateCastException(this, OpCode.F2d);
 
-            if (F2dInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new F2dInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2iInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2iInstruction AsD2i()
         {
-            if (OpCode != OpCode.D2i)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2i'.");
+            if (IsNil || OpCode != OpCode.D2i)
+                throw CreateCastException(this, OpCode.D2i);
 
-            if (D2iInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new D2iInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2lInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2lInstruction AsD2l()
         {
-            if (OpCode != OpCode.D2l)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2l'.");
+            if (IsNil || OpCode != OpCode.D2l)
+                throw CreateCastException(this, OpCode.D2l);
 
-            if (D2lInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new D2lInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2fInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2fInstruction AsD2f()
         {
-            if (OpCode != OpCode.D2f)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'D2f'.");
+            if (IsNil || OpCode != OpCode.D2f)
+                throw CreateCastException(this, OpCode.D2f);
 
-            if (D2fInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new D2fInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2bInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2bInstruction AsI2b()
         {
-            if (OpCode != OpCode.I2b)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2b'.");
+            if (IsNil || OpCode != OpCode.I2b)
+                throw CreateCastException(this, OpCode.I2b);
 
-            if (I2bInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2bInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2cInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2cInstruction AsI2c()
         {
-            if (OpCode != OpCode.I2c)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2c'.");
+            if (IsNil || OpCode != OpCode.I2c)
+                throw CreateCastException(this, OpCode.I2c);
 
-            if (I2cInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2cInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2sInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2sInstruction AsI2s()
         {
-            if (OpCode != OpCode.I2s)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'I2s'.");
+            if (IsNil || OpCode != OpCode.I2s)
+                throw CreateCastException(this, OpCode.I2s);
 
-            if (I2sInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new I2sInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LcmpInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LcmpInstruction AsLcmp()
         {
-            if (OpCode != OpCode.Lcmp)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lcmp'.");
+            if (IsNil || OpCode != OpCode.Lcmp)
+                throw CreateCastException(this, OpCode.Lcmp);
 
-            if (LcmpInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LcmpInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FcmplInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FcmplInstruction AsFcmpl()
         {
-            if (OpCode != OpCode.Fcmpl)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fcmpl'.");
+            if (IsNil || OpCode != OpCode.Fcmpl)
+                throw CreateCastException(this, OpCode.Fcmpl);
 
-            if (FcmplInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FcmplInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FcmpgInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FcmpgInstruction AsFcmpg()
         {
-            if (OpCode != OpCode.Fcmpg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Fcmpg'.");
+            if (IsNil || OpCode != OpCode.Fcmpg)
+                throw CreateCastException(this, OpCode.Fcmpg);
 
-            if (FcmpgInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FcmpgInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DcmplInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DcmplInstruction AsDcmpl()
         {
-            if (OpCode != OpCode.Dcmpl)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dcmpl'.");
+            if (IsNil || OpCode != OpCode.Dcmpl)
+                throw CreateCastException(this, OpCode.Dcmpl);
 
-            if (DcmplInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DcmplInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DcmpgInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DcmpgInstruction AsDcmpg()
         {
-            if (OpCode != OpCode.Dcmpg)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dcmpg'.");
+            if (IsNil || OpCode != OpCode.Dcmpg)
+                throw CreateCastException(this, OpCode.Dcmpg);
 
-            if (DcmpgInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DcmpgInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfeqInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfeqInstruction AsIfeq()
         {
-            if (OpCode != OpCode.Ifeq)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifeq'.");
+            if (IsNil || OpCode != OpCode.Ifeq)
+                throw CreateCastException(this, OpCode.Ifeq);
 
-            if (IfeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfeqInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfneInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfneInstruction AsIfne()
         {
-            if (OpCode != OpCode.Ifne)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifne'.");
+            if (IsNil || OpCode != OpCode.Ifne)
+                throw CreateCastException(this, OpCode.Ifne);
 
-            if (IfneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfneInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfltInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfltInstruction AsIflt()
         {
-            if (OpCode != OpCode.Iflt)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Iflt'.");
+            if (IsNil || OpCode != OpCode.Iflt)
+                throw CreateCastException(this, OpCode.Iflt);
 
-            if (IfltInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfltInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfgeInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfgeInstruction AsIfge()
         {
-            if (OpCode != OpCode.Ifge)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifge'.");
+            if (IsNil || OpCode != OpCode.Ifge)
+                throw CreateCastException(this, OpCode.Ifge);
 
-            if (IfgeInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfgeInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfgtInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfgtInstruction AsIfgt()
         {
-            if (OpCode != OpCode.Ifgt)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifgt'.");
+            if (IsNil || OpCode != OpCode.Ifgt)
+                throw CreateCastException(this, OpCode.Ifgt);
 
-            if (IfgtInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfgtInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfleInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfleInstruction AsIfle()
         {
-            if (OpCode != OpCode.Ifle)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ifle'.");
+            if (IsNil || OpCode != OpCode.Ifle)
+                throw CreateCastException(this, OpCode.Ifle);
 
-            if (IfleInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfleInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpeqInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpeqInstruction AsIfIcmpeq()
         {
-            if (OpCode != OpCode.IfIcmpeq)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpeq'.");
+            if (IsNil || OpCode != OpCode.IfIcmpeq)
+                throw CreateCastException(this, OpCode.IfIcmpeq);
 
-            if (IfIcmpeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpeqInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpneInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpneInstruction AsIfIcmpne()
         {
-            if (OpCode != OpCode.IfIcmpne)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpne'.");
+            if (IsNil || OpCode != OpCode.IfIcmpne)
+                throw CreateCastException(this, OpCode.IfIcmpne);
 
-            if (IfIcmpneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpneInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpltInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpltInstruction AsIfIcmplt()
         {
-            if (OpCode != OpCode.IfIcmplt)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmplt'.");
+            if (IsNil || OpCode != OpCode.IfIcmplt)
+                throw CreateCastException(this, OpCode.IfIcmplt);
 
-            if (IfIcmpltInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpltInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpgeInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpgeInstruction AsIfIcmpge()
         {
-            if (OpCode != OpCode.IfIcmpge)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpge'.");
+            if (IsNil || OpCode != OpCode.IfIcmpge)
+                throw CreateCastException(this, OpCode.IfIcmpge);
 
-            if (IfIcmpgeInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpgeInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpgtInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpgtInstruction AsIfIcmpgt()
         {
-            if (OpCode != OpCode.IfIcmpgt)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmpgt'.");
+            if (IsNil || OpCode != OpCode.IfIcmpgt)
+                throw CreateCastException(this, OpCode.IfIcmpgt);
 
-            if (IfIcmpgtInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpgtInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpleInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpleInstruction AsIfIcmple()
         {
-            if (OpCode != OpCode.IfIcmple)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfIcmple'.");
+            if (IsNil || OpCode != OpCode.IfIcmple)
+                throw CreateCastException(this, OpCode.IfIcmple);
 
-            if (IfIcmpleInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfIcmpleInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfAcmpeqInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfAcmpeqInstruction AsIfAcmpeq()
         {
-            if (OpCode != OpCode.IfAcmpeq)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfAcmpeq'.");
+            if (IsNil || OpCode != OpCode.IfAcmpeq)
+                throw CreateCastException(this, OpCode.IfAcmpeq);
 
-            if (IfAcmpeqInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfAcmpeqInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfAcmpneInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfAcmpneInstruction AsIfAcmpne()
         {
-            if (OpCode != OpCode.IfAcmpne)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfAcmpne'.");
+            if (IsNil || OpCode != OpCode.IfAcmpne)
+                throw CreateCastException(this, OpCode.IfAcmpne);
 
-            if (IfAcmpneInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfAcmpneInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GotoInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GotoInstruction AsGoto()
         {
-            if (OpCode != OpCode.Goto)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Goto'.");
+            if (IsNil || OpCode != OpCode.Goto)
+                throw CreateCastException(this, OpCode.Goto);
 
-            if (GotoInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new GotoInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="JsrInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JsrInstruction AsJsr()
         {
-            if (OpCode != OpCode.Jsr)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Jsr'.");
+            if (IsNil || OpCode != OpCode.Jsr)
+                throw CreateCastException(this, OpCode.Jsr);
 
-            if (JsrInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new JsrInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="RetInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public RetInstruction AsRet()
         {
-            if (OpCode != OpCode.Ret)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ret'.");
+            if (IsNil || OpCode != OpCode.Ret)
+                throw CreateCastException(this, OpCode.Ret);
 
-            if (RetInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (IsWide)
+                return new RetInstruction(Offset, ReadU2(2)) { IsWide = true };
 
-            return instruction;
+            return new RetInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="TableSwitchInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TableSwitchInstruction AsTableSwitch()
         {
-            if (OpCode != OpCode.TableSwitch)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'TableSwitch'.");
+            if (IsNil || OpCode != OpCode.TableSwitch)
+                throw CreateCastException(this, OpCode.TableSwitch);
 
-            if (TableSwitchInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return TableSwitchInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LookupSwitchInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LookupSwitchInstruction AsLookupSwitch()
         {
-            if (OpCode != OpCode.LookupSwitch)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'LookupSwitch'.");
+            if (IsNil || OpCode != OpCode.LookupSwitch)
+                throw CreateCastException(this, OpCode.LookupSwitch);
 
-            if (LookupSwitchInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return LookupSwitchInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IreturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IreturnInstruction AsIreturn()
         {
-            if (OpCode != OpCode.Ireturn)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Ireturn'.");
+            if (IsNil || OpCode != OpCode.Ireturn)
+                throw CreateCastException(this, OpCode.Ireturn);
 
-            if (IreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IreturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LreturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LreturnInstruction AsLreturn()
         {
-            if (OpCode != OpCode.Lreturn)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Lreturn'.");
+            if (IsNil || OpCode != OpCode.Lreturn)
+                throw CreateCastException(this, OpCode.Lreturn);
 
-            if (LreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new LreturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FreturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FreturnInstruction AsFreturn()
         {
-            if (OpCode != OpCode.Freturn)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Freturn'.");
+            if (IsNil || OpCode != OpCode.Freturn)
+                throw CreateCastException(this, OpCode.Freturn);
 
-            if (FreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new FreturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DreturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DreturnInstruction AsDreturn()
         {
-            if (OpCode != OpCode.Dreturn)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Dreturn'.");
+            if (IsNil || OpCode != OpCode.Dreturn)
+                throw CreateCastException(this, OpCode.Dreturn);
 
-            if (DreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new DreturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AreturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AreturnInstruction AsAreturn()
         {
-            if (OpCode != OpCode.Areturn)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Areturn'.");
+            if (IsNil || OpCode != OpCode.Areturn)
+                throw CreateCastException(this, OpCode.Areturn);
 
-            if (AreturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AreturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ReturnInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReturnInstruction AsReturn()
         {
-            if (OpCode != OpCode.Return)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Return'.");
+            if (IsNil || OpCode != OpCode.Return)
+                throw CreateCastException(this, OpCode.Return);
 
-            if (ReturnInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new ReturnInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GetStaticInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GetStaticInstruction AsGetStatic()
         {
-            if (OpCode != OpCode.GetStatic)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GetStatic'.");
+            if (IsNil || OpCode != OpCode.GetStatic)
+                throw CreateCastException(this, OpCode.GetStatic);
 
-            if (GetStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new GetStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PutStaticInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PutStaticInstruction AsPutStatic()
         {
-            if (OpCode != OpCode.PutStatic)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'PutStatic'.");
+            if (IsNil || OpCode != OpCode.PutStatic)
+                throw CreateCastException(this, OpCode.PutStatic);
 
-            if (PutStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new PutStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GetFieldInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GetFieldInstruction AsGetField()
         {
-            if (OpCode != OpCode.GetField)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GetField'.");
+            if (IsNil || OpCode != OpCode.GetField)
+                throw CreateCastException(this, OpCode.GetField);
 
-            if (GetFieldInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new GetFieldInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PutFieldInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PutFieldInstruction AsPutField()
         {
-            if (OpCode != OpCode.PutField)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'PutField'.");
+            if (IsNil || OpCode != OpCode.PutField)
+                throw CreateCastException(this, OpCode.PutField);
 
-            if (PutFieldInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new PutFieldInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeVirtualInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeVirtualInstruction AsInvokeVirtual()
         {
-            if (OpCode != OpCode.InvokeVirtual)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeVirtual'.");
+            if (IsNil || OpCode != OpCode.InvokeVirtual)
+                throw CreateCastException(this, OpCode.InvokeVirtual);
 
-            if (InvokeVirtualInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InvokeVirtualInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeSpecialInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeSpecialInstruction AsInvokeSpecial()
         {
-            if (OpCode != OpCode.InvokeSpecial)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeSpecial'.");
+            if (IsNil || OpCode != OpCode.InvokeSpecial)
+                throw CreateCastException(this, OpCode.InvokeSpecial);
 
-            if (InvokeSpecialInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InvokeSpecialInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeStaticInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeStaticInstruction AsInvokeStatic()
         {
-            if (OpCode != OpCode.InvokeStatic)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeStatic'.");
+            if (IsNil || OpCode != OpCode.InvokeStatic)
+                throw CreateCastException(this, OpCode.InvokeStatic);
 
-            if (InvokeStaticInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InvokeStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeInterfaceInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeInterfaceInstruction AsInvokeInterface()
         {
-            if (OpCode != OpCode.InvokeInterface)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeInterface'.");
+            if (IsNil || OpCode != OpCode.InvokeInterface)
+                throw CreateCastException(this, OpCode.InvokeInterface);
 
-            if (InvokeInterfaceInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InvokeInterfaceInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)), ReadU1(3), ReadU1(4));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeDynamicInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeDynamicInstruction AsInvokeDynamic()
         {
-            if (OpCode != OpCode.InvokeDynamic)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InvokeDynamic'.");
+            if (IsNil || OpCode != OpCode.InvokeDynamic)
+                throw CreateCastException(this, OpCode.InvokeDynamic);
 
-            if (InvokeDynamicInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InvokeDynamicInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)), ReadU1(3), ReadU1(4));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NewInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NewInstruction AsNew()
         {
-            if (OpCode != OpCode.New)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'New'.");
+            if (IsNil || OpCode != OpCode.New)
+                throw CreateCastException(this, OpCode.New);
 
-            if (NewInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new NewInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NewarrayInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NewarrayInstruction AsNewarray()
         {
-            if (OpCode != OpCode.Newarray)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Newarray'.");
+            if (IsNil || OpCode != OpCode.Newarray)
+                throw CreateCastException(this, OpCode.Newarray);
 
-            if (NewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new NewarrayInstruction(Offset, ReadU1(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AnewarrayInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AnewarrayInstruction AsAnewarray()
         {
-            if (OpCode != OpCode.Anewarray)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Anewarray'.");
+            if (IsNil || OpCode != OpCode.Anewarray)
+                throw CreateCastException(this, OpCode.Anewarray);
 
-            if (AnewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AnewarrayInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ArraylengthInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ArraylengthInstruction AsArraylength()
         {
-            if (OpCode != OpCode.Arraylength)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Arraylength'.");
+            if (IsNil || OpCode != OpCode.Arraylength)
+                throw CreateCastException(this, OpCode.Arraylength);
 
-            if (ArraylengthInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new ArraylengthInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AthrowInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AthrowInstruction AsAthrow()
         {
-            if (OpCode != OpCode.Athrow)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Athrow'.");
+            if (IsNil || OpCode != OpCode.Athrow)
+                throw CreateCastException(this, OpCode.Athrow);
 
-            if (AthrowInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new AthrowInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CheckcastInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CheckcastInstruction AsCheckcast()
         {
-            if (OpCode != OpCode.Checkcast)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Checkcast'.");
+            if (IsNil || OpCode != OpCode.Checkcast)
+                throw CreateCastException(this, OpCode.Checkcast);
 
-            if (CheckcastInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new CheckcastInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InstanceOfInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InstanceOfInstruction AsInstanceOf()
         {
-            if (OpCode != OpCode.InstanceOf)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'InstanceOf'.");
+            if (IsNil || OpCode != OpCode.InstanceOf)
+                throw CreateCastException(this, OpCode.InstanceOf);
 
-            if (InstanceOfInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new InstanceOfInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MonitorEnterInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MonitorEnterInstruction AsMonitorEnter()
         {
-            if (OpCode != OpCode.MonitorEnter)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'MonitorEnter'.");
+            if (IsNil || OpCode != OpCode.MonitorEnter)
+                throw CreateCastException(this, OpCode.MonitorEnter);
 
-            if (MonitorEnterInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new MonitorEnterInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MonitorExitInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MonitorExitInstruction AsMonitorExit()
         {
-            if (OpCode != OpCode.MonitorExit)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'MonitorExit'.");
+            if (IsNil || OpCode != OpCode.MonitorExit)
+                throw CreateCastException(this, OpCode.MonitorExit);
 
-            if (MonitorExitInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new MonitorExitInstruction(Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MultianewarrayInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MultianewarrayInstruction AsMultianewarray()
         {
-            if (OpCode != OpCode.Multianewarray)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'Multianewarray'.");
+            if (IsNil || OpCode != OpCode.Multianewarray)
+                throw CreateCastException(this, OpCode.Multianewarray);
 
-            if (MultianewarrayInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new MultianewarrayInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, ReadU2(1)), ReadU1(3));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfNullInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfNullInstruction AsIfNull()
         {
-            if (OpCode != OpCode.IfNull)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfNull'.");
+            if (IsNil || OpCode != OpCode.IfNull)
+                throw CreateCastException(this, OpCode.IfNull);
 
-            if (IfNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfNullInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfNonNullInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfNonNullInstruction AsIfNonNull()
         {
-            if (OpCode != OpCode.IfNonNull)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'IfNonNull'.");
+            if (IsNil || OpCode != OpCode.IfNonNull)
+                throw CreateCastException(this, OpCode.IfNonNull);
 
-            if (IfNonNullInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new IfNonNullInstruction(Offset, (short)ReadU2(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GotoWInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GotoWInstruction AsGotoW()
         {
-            if (OpCode != OpCode.GotoW)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'GotoW'.");
+            if (IsNil || OpCode != OpCode.GotoW)
+                throw CreateCastException(this, OpCode.GotoW);
 
-            if (GotoWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new GotoWInstruction(Offset, (int)ReadU4(1));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="JsrWInstruction" /> if possible.
         /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JsrWInstruction AsJsrW()
         {
-            if (OpCode != OpCode.JsrW)
-                throw new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to 'JsrW'.");
+            if (IsNil || OpCode != OpCode.JsrW)
+                throw CreateCastException(this, OpCode.JsrW);
 
-            if (JsrWInstruction.TryRead(Data, Offset, out var instruction) == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-
-            return instruction;
+            return new JsrWInstruction(Offset, (int)ReadU4(1));
         }
 
         /// <summary>
@@ -3456,618 +2414,67 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="builder"></param>
         /// <param name="offsets">The offsets of the instructions in the copy.</param>
         /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, CodeOffsetMap offsets)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
             switch (OpCode)
             {
-                case OpCode.Nop:
-                    ((NopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.AconstNull:
-                    ((AconstNullInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.IconstM1:
-                    ((IconstM1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst0:
-                    ((Iconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst1:
-                    ((Iconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst2:
-                    ((Iconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst3:
-                    ((Iconst3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst4:
-                    ((Iconst4Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst5:
-                    ((Iconst5Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lconst0:
-                    ((Lconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lconst1:
-                    ((Lconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst0:
-                    ((Fconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst1:
-                    ((Fconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst2:
-                    ((Fconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dconst0:
-                    ((Dconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dconst1:
-                    ((Dconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Bipush:
-                    ((BipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Sipush:
-                    ((SipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
                 case OpCode.Ldc:
-                    ((LdcInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                    builder.WriteLdc(constantPool.Get(constantView.Get(Constant)));
                     break;
                 case OpCode.LdcW:
-                    ((LdcWInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
                 case OpCode.Ldc2W:
-                    ((Ldc2WInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload:
-                    ((IloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload:
-                    ((LloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload:
-                    ((FloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload:
-                    ((DloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload:
-                    ((AloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload0:
-                    ((Iload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload1:
-                    ((Iload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload2:
-                    ((Iload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload3:
-                    ((Iload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload0:
-                    ((Lload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload1:
-                    ((Lload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload2:
-                    ((Lload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload3:
-                    ((Lload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload0:
-                    ((Fload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload1:
-                    ((Fload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload2:
-                    ((Fload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload3:
-                    ((Fload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload0:
-                    ((Dload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload1:
-                    ((Dload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload2:
-                    ((Dload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload3:
-                    ((Dload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload0:
-                    ((Aload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload1:
-                    ((Aload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload2:
-                    ((Aload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload3:
-                    ((Aload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iaload:
-                    ((IaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Laload:
-                    ((LaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Faload:
-                    ((FaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Daload:
-                    ((DaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aaload:
-                    ((AaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Baload:
-                    ((BaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Caload:
-                    ((CaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Saload:
-                    ((SaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore:
-                    ((IstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore:
-                    ((LstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore:
-                    ((FstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore:
-                    ((DstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore:
-                    ((AstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore0:
-                    ((Istore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore1:
-                    ((Istore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore2:
-                    ((Istore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore3:
-                    ((Istore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore0:
-                    ((Lstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore1:
-                    ((Lstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore2:
-                    ((Lstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore3:
-                    ((Lstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore0:
-                    ((Fstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore1:
-                    ((Fstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore2:
-                    ((Fstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore3:
-                    ((Fstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore0:
-                    ((Dstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore1:
-                    ((Dstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore2:
-                    ((Dstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore3:
-                    ((Dstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore0:
-                    ((Astore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore1:
-                    ((Astore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore2:
-                    ((Astore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore3:
-                    ((Astore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iastore:
-                    ((IastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lastore:
-                    ((LastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fastore:
-                    ((FastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dastore:
-                    ((DastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aastore:
-                    ((AastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Bastore:
-                    ((BastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Castore:
-                    ((CastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Sastore:
-                    ((SastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Pop:
-                    ((PopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Pop2:
-                    ((Pop2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup:
-                    ((DupInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.DupX1:
-                    ((DupX1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.DupX2:
-                    ((DupX2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2:
-                    ((Dup2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2X1:
-                    ((Dup2X1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2X2:
-                    ((Dup2X2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Swap:
-                    ((SwapInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iadd:
-                    ((IaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ladd:
-                    ((LaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fadd:
-                    ((FaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dadd:
-                    ((DaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Isub:
-                    ((IsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lsub:
-                    ((LsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fsub:
-                    ((FsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dsub:
-                    ((DsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Imul:
-                    ((ImulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lmul:
-                    ((LmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fmul:
-                    ((FmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dmul:
-                    ((DmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Idiv:
-                    ((IdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ldiv:
-                    ((LdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fdiv:
-                    ((FdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ddiv:
-                    ((DdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Irem:
-                    ((IremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lrem:
-                    ((LremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Frem:
-                    ((FremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Drem:
-                    ((DremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ineg:
-                    ((InegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lneg:
-                    ((LnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fneg:
-                    ((FnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dneg:
-                    ((DnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ishl:
-                    ((IshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lshl:
-                    ((LshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ishr:
-                    ((IshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lshr:
-                    ((LshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iushr:
-                    ((IushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lushr:
-                    ((LushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iand:
-                    ((IandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Land:
-                    ((LandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ior:
-                    ((IorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lor:
-                    ((LorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ixor:
-                    ((IxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lxor:
-                    ((LxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iinc:
-                    ((IincInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2l:
-                    ((I2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2f:
-                    ((I2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2d:
-                    ((I2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2i:
-                    ((L2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2f:
-                    ((L2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2d:
-                    ((L2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2i:
-                    ((F2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2l:
-                    ((F2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2d:
-                    ((F2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2i:
-                    ((D2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2l:
-                    ((D2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2f:
-                    ((D2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2b:
-                    ((I2bInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2c:
-                    ((I2cInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2s:
-                    ((I2sInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lcmp:
-                    ((LcmpInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fcmpl:
-                    ((FcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fcmpg:
-                    ((FcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dcmpl:
-                    ((DcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dcmpg:
-                    ((DcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                case OpCode.GetStatic:
+                case OpCode.PutStatic:
+                case OpCode.GetField:
+                case OpCode.PutField:
+                case OpCode.InvokeVirtual:
+                case OpCode.InvokeSpecial:
+                case OpCode.InvokeStatic:
+                case OpCode.InvokeInterface:
+                case OpCode.InvokeDynamic:
+                case OpCode.New:
+                case OpCode.Anewarray:
+                case OpCode.Checkcast:
+                case OpCode.InstanceOf:
+                case OpCode.Multianewarray:
+                    BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Get(constantView.Get(Constant)).Slot);
                     break;
                 case OpCode.Ifeq:
-                    ((IfeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifne:
-                    ((IfneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Iflt:
-                    ((IfltInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifge:
-                    ((IfgeInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifgt:
-                    ((IfgtInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifle:
-                    ((IfleInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpeq:
-                    ((IfIcmpeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpne:
-                    ((IfIcmpneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmplt:
-                    ((IfIcmpltInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpge:
-                    ((IfIcmpgeInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpgt:
-                    ((IfIcmpgtInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmple:
-                    ((IfIcmpleInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfAcmpeq:
-                    ((IfAcmpeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfAcmpne:
-                    ((IfAcmpneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Goto:
-                    ((GotoInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Jsr:
-                    ((JsrInstruction)this).CopyTo(builder, offsets);
-                    break;
-                case OpCode.Ret:
-                    ((RetInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                case OpCode.IfNull:
+                case OpCode.IfNonNull:
+                    BinaryPrimitives.WriteInt16BigEndian(WriteTo(builder).Slice(1), offsets.GetShortTarget(OpCode, Offset, (short)Target));
                     break;
                 case OpCode.TableSwitch:
-                    ((TableSwitchInstruction)this).CopyTo(builder, Offset, offsets);
+                    AsTableSwitch().CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.LookupSwitch:
-                    ((LookupSwitchInstruction)this).CopyTo(builder, Offset, offsets);
-                    break;
-                case OpCode.Ireturn:
-                    ((IreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lreturn:
-                    ((LreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Freturn:
-                    ((FreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dreturn:
-                    ((DreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Areturn:
-                    ((AreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Return:
-                    ((ReturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.GetStatic:
-                    ((GetStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.PutStatic:
-                    ((PutStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.GetField:
-                    ((GetFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.PutField:
-                    ((PutFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeVirtual:
-                    ((InvokeVirtualInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeSpecial:
-                    ((InvokeSpecialInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeStatic:
-                    ((InvokeStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeInterface:
-                    ((InvokeInterfaceInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeDynamic:
-                    ((InvokeDynamicInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.New:
-                    ((NewInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Newarray:
-                    ((NewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Anewarray:
-                    ((AnewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Arraylength:
-                    ((ArraylengthInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Athrow:
-                    ((AthrowInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Checkcast:
-                    ((CheckcastInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InstanceOf:
-                    ((InstanceOfInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.MonitorEnter:
-                    ((MonitorEnterInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.MonitorExit:
-                    ((MonitorExitInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Multianewarray:
-                    ((MultianewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.IfNull:
-                    ((IfNullInstruction)this).CopyTo(builder, offsets);
-                    break;
-                case OpCode.IfNonNull:
-                    ((IfNonNullInstruction)this).CopyTo(builder, offsets);
+                    AsLookupSwitch().CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.GotoW:
-                    ((GotoWInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.JsrW:
-                    ((JsrWInstruction)this).CopyTo(builder, offsets);
+                    BinaryPrimitives.WriteInt32BigEndian(WriteTo(builder).Slice(1), offsets.GetTarget(Offset, Target));
                     break;
                 default:
-                    throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
+                    // nothing else in an instruction depends on the constants or on the offsets
+                    WriteTo(builder);
+                    break;
             }
         }
     
@@ -4087,68 +2494,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator NopInstruction(Instruction value) => value.AsNop();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Nop)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Nop, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out NopInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out NopInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out NopInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Nop)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Nop, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new NopInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Nop, out var value);
+            instruction = result ? value.AsNop() : default;
+            return result;
         }
         
         /// <summary>
@@ -4185,68 +2541,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AconstNullInstruction(Instruction value) => value.AsAconstNull();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.AconstNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.AconstNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AconstNullInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AconstNullInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AconstNullInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.AconstNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.AconstNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new AconstNullInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.AconstNull, out var value);
+            instruction = result ? value.AsAconstNull() : default;
+            return result;
         }
         
         /// <summary>
@@ -4283,68 +2588,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IconstM1Instruction(Instruction value) => value.AsIconstM1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IconstM1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IconstM1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IconstM1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IconstM1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IconstM1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IconstM1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IconstM1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IconstM1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IconstM1, out var value);
+            instruction = result ? value.AsIconstM1() : default;
+            return result;
         }
         
         /// <summary>
@@ -4381,68 +2635,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst0Instruction(Instruction value) => value.AsIconst0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst0, out var value);
+            instruction = result ? value.AsIconst0() : default;
+            return result;
         }
         
         /// <summary>
@@ -4479,68 +2682,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst1Instruction(Instruction value) => value.AsIconst1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst1, out var value);
+            instruction = result ? value.AsIconst1() : default;
+            return result;
         }
         
         /// <summary>
@@ -4577,68 +2729,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst2Instruction(Instruction value) => value.AsIconst2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst2, out var value);
+            instruction = result ? value.AsIconst2() : default;
+            return result;
         }
         
         /// <summary>
@@ -4675,68 +2776,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst3Instruction(Instruction value) => value.AsIconst3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst3, out var value);
+            instruction = result ? value.AsIconst3() : default;
+            return result;
         }
         
         /// <summary>
@@ -4773,68 +2823,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst4Instruction(Instruction value) => value.AsIconst4();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst4)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst4, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst4Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst4Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst4Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst4)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst4, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst4Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst4, out var value);
+            instruction = result ? value.AsIconst4() : default;
+            return result;
         }
         
         /// <summary>
@@ -4871,68 +2870,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iconst5Instruction(Instruction value) => value.AsIconst5();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst5)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst5, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iconst5Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iconst5Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iconst5Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iconst5)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iconst5, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iconst5Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iconst5, out var value);
+            instruction = result ? value.AsIconst5() : default;
+            return result;
         }
         
         /// <summary>
@@ -4969,68 +2917,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lconst0Instruction(Instruction value) => value.AsLconst0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lconst0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lconst0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lconst0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lconst0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lconst0, out var value);
+            instruction = result ? value.AsLconst0() : default;
+            return result;
         }
         
         /// <summary>
@@ -5067,68 +2964,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lconst1Instruction(Instruction value) => value.AsLconst1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lconst1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lconst1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lconst1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lconst1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lconst1, out var value);
+            instruction = result ? value.AsLconst1() : default;
+            return result;
         }
         
         /// <summary>
@@ -5165,68 +3011,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fconst0Instruction(Instruction value) => value.AsFconst0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fconst0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fconst0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fconst0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fconst0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fconst0, out var value);
+            instruction = result ? value.AsFconst0() : default;
+            return result;
         }
         
         /// <summary>
@@ -5263,68 +3058,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fconst1Instruction(Instruction value) => value.AsFconst1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fconst1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fconst1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fconst1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fconst1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fconst1, out var value);
+            instruction = result ? value.AsFconst1() : default;
+            return result;
         }
         
         /// <summary>
@@ -5361,68 +3105,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fconst2Instruction(Instruction value) => value.AsFconst2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fconst2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fconst2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fconst2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fconst2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fconst2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fconst2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fconst2, out var value);
+            instruction = result ? value.AsFconst2() : default;
+            return result;
         }
         
         /// <summary>
@@ -5459,68 +3152,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dconst0Instruction(Instruction value) => value.AsDconst0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dconst0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dconst0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dconst0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dconst0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dconst0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dconst0, out var value);
+            instruction = result ? value.AsDconst0() : default;
+            return result;
         }
         
         /// <summary>
@@ -5557,68 +3199,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dconst1Instruction(Instruction value) => value.AsDconst1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dconst1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dconst1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dconst1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dconst1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dconst1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dconst1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dconst1, out var value);
+            instruction = result ? value.AsDconst1() : default;
+            return result;
         }
         
         /// <summary>
@@ -5656,76 +3247,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator BipushInstruction(Instruction value) => value.AsBipush();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Bipush)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bipush, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Value
-            if (Instruction.TryMeasureS1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out BipushInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out BipushInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out BipushInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Bipush)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bipush, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Value
-            if (Instruction.TryReadS1(ref reader, out var value) == false)
-                return false;
-
-            instruction = new BipushInstruction(offset, value);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Bipush, out var value);
+            instruction = result ? value.AsBipush() : default;
+            return result;
         }
 
         /// <summary>
@@ -5769,76 +3301,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator SipushInstruction(Instruction value) => value.AsSipush();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Sipush)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sipush, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Value
-            if (Instruction.TryMeasureS2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out SipushInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out SipushInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out SipushInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Sipush)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sipush, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Value
-            if (Instruction.TryReadS2(ref reader, out var value) == false)
-                return false;
-
-            instruction = new SipushInstruction(offset, value);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Sipush, out var value);
+            instruction = result ? value.AsSipush() : default;
+            return result;
         }
 
         /// <summary>
@@ -5882,76 +3355,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LdcInstruction(Instruction value) => value.AsLdc();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldc)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Constant
-            if (Instruction.TryMeasureC1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LdcInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LdcInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LdcInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldc)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Constant
-            if (Instruction.TryReadC1(ref reader, out var constant) == false)
-                return false;
-
-            instruction = new LdcInstruction(offset, constant);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ldc, out var value);
+            instruction = result ? value.AsLdc() : default;
+            return result;
         }
 
         /// <summary>
@@ -5995,76 +3409,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LdcWInstruction(Instruction value) => value.AsLdcW();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.LdcW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LdcW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Constant
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LdcWInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LdcWInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LdcWInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.LdcW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.LdcW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Constant
-            if (Instruction.TryReadC2(ref reader, out var constant) == false)
-                return false;
-
-            instruction = new LdcWInstruction(offset, constant);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.LdcW, out var value);
+            instruction = result ? value.AsLdcW() : default;
+            return result;
         }
 
         /// <summary>
@@ -6108,76 +3463,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Ldc2WInstruction(Instruction value) => value.AsLdc2W();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldc2W)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc2W, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Constant
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Ldc2WInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Ldc2WInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Ldc2WInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldc2W)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldc2W, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Constant
-            if (Instruction.TryReadC2(ref reader, out var constant) == false)
-                return false;
-
-            instruction = new Ldc2WInstruction(offset, constant);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ldc2W, out var value);
+            instruction = result ? value.AsLdc2W() : default;
+            return result;
         }
 
         /// <summary>
@@ -6221,95 +3517,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IloadInstruction(Instruction value) => value.AsIload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new IloadInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new IloadInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iload, out var value);
+            instruction = result ? value.AsIload() : default;
+            return result;
         }
 
         /// <summary>
@@ -6373,95 +3591,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LloadInstruction(Instruction value) => value.AsLload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new LloadInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new LloadInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lload, out var value);
+            instruction = result ? value.AsLload() : default;
+            return result;
         }
 
         /// <summary>
@@ -6525,95 +3665,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FloadInstruction(Instruction value) => value.AsFload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new FloadInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new FloadInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fload, out var value);
+            instruction = result ? value.AsFload() : default;
+            return result;
         }
 
         /// <summary>
@@ -6677,95 +3739,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DloadInstruction(Instruction value) => value.AsDload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new DloadInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new DloadInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dload, out var value);
+            instruction = result ? value.AsDload() : default;
+            return result;
         }
 
         /// <summary>
@@ -6829,95 +3813,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AloadInstruction(Instruction value) => value.AsAload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new AloadInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new AloadInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aload, out var value);
+            instruction = result ? value.AsAload() : default;
+            return result;
         }
 
         /// <summary>
@@ -6980,68 +3886,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iload0Instruction(Instruction value) => value.AsIload0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iload0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iload0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iload0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iload0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iload0, out var value);
+            instruction = result ? value.AsIload0() : default;
+            return result;
         }
         
         /// <summary>
@@ -7078,68 +3933,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iload1Instruction(Instruction value) => value.AsIload1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iload1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iload1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iload1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iload1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iload1, out var value);
+            instruction = result ? value.AsIload1() : default;
+            return result;
         }
         
         /// <summary>
@@ -7176,68 +3980,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iload2Instruction(Instruction value) => value.AsIload2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iload2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iload2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iload2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iload2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iload2, out var value);
+            instruction = result ? value.AsIload2() : default;
+            return result;
         }
         
         /// <summary>
@@ -7274,68 +4027,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Iload3Instruction(Instruction value) => value.AsIload3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Iload3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Iload3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Iload3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Iload3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iload3, out var value);
+            instruction = result ? value.AsIload3() : default;
+            return result;
         }
         
         /// <summary>
@@ -7372,68 +4074,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lload0Instruction(Instruction value) => value.AsLload0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lload0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lload0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lload0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lload0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lload0, out var value);
+            instruction = result ? value.AsLload0() : default;
+            return result;
         }
         
         /// <summary>
@@ -7470,68 +4121,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lload1Instruction(Instruction value) => value.AsLload1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lload1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lload1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lload1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lload1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lload1, out var value);
+            instruction = result ? value.AsLload1() : default;
+            return result;
         }
         
         /// <summary>
@@ -7568,68 +4168,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lload2Instruction(Instruction value) => value.AsLload2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lload2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lload2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lload2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lload2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lload2, out var value);
+            instruction = result ? value.AsLload2() : default;
+            return result;
         }
         
         /// <summary>
@@ -7666,68 +4215,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lload3Instruction(Instruction value) => value.AsLload3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lload3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lload3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lload3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lload3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lload3, out var value);
+            instruction = result ? value.AsLload3() : default;
+            return result;
         }
         
         /// <summary>
@@ -7764,68 +4262,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fload0Instruction(Instruction value) => value.AsFload0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fload0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fload0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fload0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fload0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fload0, out var value);
+            instruction = result ? value.AsFload0() : default;
+            return result;
         }
         
         /// <summary>
@@ -7862,68 +4309,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fload1Instruction(Instruction value) => value.AsFload1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fload1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fload1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fload1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fload1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fload1, out var value);
+            instruction = result ? value.AsFload1() : default;
+            return result;
         }
         
         /// <summary>
@@ -7960,68 +4356,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fload2Instruction(Instruction value) => value.AsFload2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fload2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fload2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fload2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fload2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fload2, out var value);
+            instruction = result ? value.AsFload2() : default;
+            return result;
         }
         
         /// <summary>
@@ -8058,68 +4403,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fload3Instruction(Instruction value) => value.AsFload3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fload3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fload3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fload3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fload3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fload3, out var value);
+            instruction = result ? value.AsFload3() : default;
+            return result;
         }
         
         /// <summary>
@@ -8156,68 +4450,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dload0Instruction(Instruction value) => value.AsDload0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dload0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dload0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dload0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dload0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dload0, out var value);
+            instruction = result ? value.AsDload0() : default;
+            return result;
         }
         
         /// <summary>
@@ -8254,68 +4497,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dload1Instruction(Instruction value) => value.AsDload1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dload1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dload1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dload1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dload1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dload1, out var value);
+            instruction = result ? value.AsDload1() : default;
+            return result;
         }
         
         /// <summary>
@@ -8352,68 +4544,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dload2Instruction(Instruction value) => value.AsDload2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dload2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dload2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dload2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dload2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dload2, out var value);
+            instruction = result ? value.AsDload2() : default;
+            return result;
         }
         
         /// <summary>
@@ -8450,68 +4591,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dload3Instruction(Instruction value) => value.AsDload3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dload3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dload3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dload3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dload3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dload3, out var value);
+            instruction = result ? value.AsDload3() : default;
+            return result;
         }
         
         /// <summary>
@@ -8548,68 +4638,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Aload0Instruction(Instruction value) => value.AsAload0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Aload0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Aload0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Aload0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Aload0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aload0, out var value);
+            instruction = result ? value.AsAload0() : default;
+            return result;
         }
         
         /// <summary>
@@ -8646,68 +4685,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Aload1Instruction(Instruction value) => value.AsAload1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Aload1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Aload1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Aload1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Aload1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aload1, out var value);
+            instruction = result ? value.AsAload1() : default;
+            return result;
         }
         
         /// <summary>
@@ -8744,68 +4732,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Aload2Instruction(Instruction value) => value.AsAload2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Aload2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Aload2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Aload2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Aload2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aload2, out var value);
+            instruction = result ? value.AsAload2() : default;
+            return result;
         }
         
         /// <summary>
@@ -8842,68 +4779,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Aload3Instruction(Instruction value) => value.AsAload3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Aload3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Aload3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Aload3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aload3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aload3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Aload3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aload3, out var value);
+            instruction = result ? value.AsAload3() : default;
+            return result;
         }
         
         /// <summary>
@@ -8940,68 +4826,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IaloadInstruction(Instruction value) => value.AsIaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iaload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iaload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iaload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iaload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iaload, out var value);
+            instruction = result ? value.AsIaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9038,68 +4873,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LaloadInstruction(Instruction value) => value.AsLaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Laload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Laload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Laload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Laload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Laload, out var value);
+            instruction = result ? value.AsLaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9136,68 +4920,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FaloadInstruction(Instruction value) => value.AsFaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Faload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Faload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Faload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Faload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Faload, out var value);
+            instruction = result ? value.AsFaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9234,68 +4967,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DaloadInstruction(Instruction value) => value.AsDaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Daload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Daload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Daload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Daload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Daload, out var value);
+            instruction = result ? value.AsDaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9332,68 +5014,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AaloadInstruction(Instruction value) => value.AsAaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aaload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aaload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aaload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aaload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new AaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aaload, out var value);
+            instruction = result ? value.AsAaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9430,68 +5061,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator BaloadInstruction(Instruction value) => value.AsBaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Baload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Baload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out BaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out BaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out BaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Baload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Baload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new BaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Baload, out var value);
+            instruction = result ? value.AsBaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9528,68 +5108,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator CaloadInstruction(Instruction value) => value.AsCaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Caload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Caload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out CaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out CaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out CaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Caload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Caload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new CaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Caload, out var value);
+            instruction = result ? value.AsCaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9626,68 +5155,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator SaloadInstruction(Instruction value) => value.AsSaload();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Saload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Saload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out SaloadInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out SaloadInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out SaloadInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Saload)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Saload, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new SaloadInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Saload, out var value);
+            instruction = result ? value.AsSaload() : default;
+            return result;
         }
         
         /// <summary>
@@ -9725,95 +5203,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IstoreInstruction(Instruction value) => value.AsIstore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IstoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IstoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IstoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new IstoreInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new IstoreInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Istore, out var value);
+            instruction = result ? value.AsIstore() : default;
+            return result;
         }
 
         /// <summary>
@@ -9877,95 +5277,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LstoreInstruction(Instruction value) => value.AsLstore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LstoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LstoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LstoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new LstoreInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new LstoreInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lstore, out var value);
+            instruction = result ? value.AsLstore() : default;
+            return result;
         }
 
         /// <summary>
@@ -10029,95 +5351,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FstoreInstruction(Instruction value) => value.AsFstore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FstoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FstoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FstoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new FstoreInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new FstoreInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fstore, out var value);
+            instruction = result ? value.AsFstore() : default;
+            return result;
         }
 
         /// <summary>
@@ -10181,95 +5425,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DstoreInstruction(Instruction value) => value.AsDstore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DstoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DstoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DstoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new DstoreInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new DstoreInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dstore, out var value);
+            instruction = result ? value.AsDstore() : default;
+            return result;
         }
 
         /// <summary>
@@ -10333,95 +5499,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AstoreInstruction(Instruction value) => value.AsAstore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AstoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AstoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AstoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new AstoreInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new AstoreInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Astore, out var value);
+            instruction = result ? value.AsAstore() : default;
+            return result;
         }
 
         /// <summary>
@@ -10484,68 +5572,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Istore0Instruction(Instruction value) => value.AsIstore0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Istore0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Istore0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Istore0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Istore0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Istore0, out var value);
+            instruction = result ? value.AsIstore0() : default;
+            return result;
         }
         
         /// <summary>
@@ -10582,68 +5619,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Istore1Instruction(Instruction value) => value.AsIstore1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Istore1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Istore1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Istore1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Istore1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Istore1, out var value);
+            instruction = result ? value.AsIstore1() : default;
+            return result;
         }
         
         /// <summary>
@@ -10680,68 +5666,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Istore2Instruction(Instruction value) => value.AsIstore2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Istore2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Istore2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Istore2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Istore2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Istore2, out var value);
+            instruction = result ? value.AsIstore2() : default;
+            return result;
         }
         
         /// <summary>
@@ -10778,68 +5713,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Istore3Instruction(Instruction value) => value.AsIstore3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Istore3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Istore3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Istore3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Istore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Istore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Istore3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Istore3, out var value);
+            instruction = result ? value.AsIstore3() : default;
+            return result;
         }
         
         /// <summary>
@@ -10876,68 +5760,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lstore0Instruction(Instruction value) => value.AsLstore0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lstore0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lstore0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lstore0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lstore0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lstore0, out var value);
+            instruction = result ? value.AsLstore0() : default;
+            return result;
         }
         
         /// <summary>
@@ -10974,68 +5807,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lstore1Instruction(Instruction value) => value.AsLstore1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lstore1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lstore1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lstore1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lstore1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lstore1, out var value);
+            instruction = result ? value.AsLstore1() : default;
+            return result;
         }
         
         /// <summary>
@@ -11072,68 +5854,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lstore2Instruction(Instruction value) => value.AsLstore2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lstore2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lstore2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lstore2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lstore2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lstore2, out var value);
+            instruction = result ? value.AsLstore2() : default;
+            return result;
         }
         
         /// <summary>
@@ -11170,68 +5901,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Lstore3Instruction(Instruction value) => value.AsLstore3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Lstore3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Lstore3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Lstore3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Lstore3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lstore3, out var value);
+            instruction = result ? value.AsLstore3() : default;
+            return result;
         }
         
         /// <summary>
@@ -11268,68 +5948,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fstore0Instruction(Instruction value) => value.AsFstore0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fstore0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fstore0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fstore0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fstore0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fstore0, out var value);
+            instruction = result ? value.AsFstore0() : default;
+            return result;
         }
         
         /// <summary>
@@ -11366,68 +5995,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fstore1Instruction(Instruction value) => value.AsFstore1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fstore1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fstore1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fstore1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fstore1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fstore1, out var value);
+            instruction = result ? value.AsFstore1() : default;
+            return result;
         }
         
         /// <summary>
@@ -11464,68 +6042,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fstore2Instruction(Instruction value) => value.AsFstore2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fstore2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fstore2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fstore2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fstore2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fstore2, out var value);
+            instruction = result ? value.AsFstore2() : default;
+            return result;
         }
         
         /// <summary>
@@ -11562,68 +6089,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Fstore3Instruction(Instruction value) => value.AsFstore3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Fstore3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Fstore3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Fstore3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Fstore3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fstore3, out var value);
+            instruction = result ? value.AsFstore3() : default;
+            return result;
         }
         
         /// <summary>
@@ -11660,68 +6136,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dstore0Instruction(Instruction value) => value.AsDstore0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dstore0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dstore0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dstore0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dstore0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dstore0, out var value);
+            instruction = result ? value.AsDstore0() : default;
+            return result;
         }
         
         /// <summary>
@@ -11758,68 +6183,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dstore1Instruction(Instruction value) => value.AsDstore1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dstore1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dstore1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dstore1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dstore1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dstore1, out var value);
+            instruction = result ? value.AsDstore1() : default;
+            return result;
         }
         
         /// <summary>
@@ -11856,68 +6230,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dstore2Instruction(Instruction value) => value.AsDstore2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dstore2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dstore2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dstore2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dstore2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dstore2, out var value);
+            instruction = result ? value.AsDstore2() : default;
+            return result;
         }
         
         /// <summary>
@@ -11954,68 +6277,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dstore3Instruction(Instruction value) => value.AsDstore3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dstore3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dstore3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dstore3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dstore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dstore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dstore3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dstore3, out var value);
+            instruction = result ? value.AsDstore3() : default;
+            return result;
         }
         
         /// <summary>
@@ -12052,68 +6324,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Astore0Instruction(Instruction value) => value.AsAstore0();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Astore0Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Astore0Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Astore0Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore0)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore0, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Astore0Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Astore0, out var value);
+            instruction = result ? value.AsAstore0() : default;
+            return result;
         }
         
         /// <summary>
@@ -12150,68 +6371,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Astore1Instruction(Instruction value) => value.AsAstore1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Astore1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Astore1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Astore1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Astore1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Astore1, out var value);
+            instruction = result ? value.AsAstore1() : default;
+            return result;
         }
         
         /// <summary>
@@ -12248,68 +6418,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Astore2Instruction(Instruction value) => value.AsAstore2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Astore2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Astore2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Astore2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Astore2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Astore2, out var value);
+            instruction = result ? value.AsAstore2() : default;
+            return result;
         }
         
         /// <summary>
@@ -12346,68 +6465,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Astore3Instruction(Instruction value) => value.AsAstore3();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Astore3Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Astore3Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Astore3Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Astore3)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Astore3, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Astore3Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Astore3, out var value);
+            instruction = result ? value.AsAstore3() : default;
+            return result;
         }
         
         /// <summary>
@@ -12444,68 +6512,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IastoreInstruction(Instruction value) => value.AsIastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iastore, out var value);
+            instruction = result ? value.AsIastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -12542,68 +6559,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LastoreInstruction(Instruction value) => value.AsLastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lastore, out var value);
+            instruction = result ? value.AsLastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -12640,68 +6606,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FastoreInstruction(Instruction value) => value.AsFastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fastore, out var value);
+            instruction = result ? value.AsFastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -12738,68 +6653,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DastoreInstruction(Instruction value) => value.AsDastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dastore, out var value);
+            instruction = result ? value.AsDastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -12836,68 +6700,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AastoreInstruction(Instruction value) => value.AsAastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Aastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Aastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new AastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Aastore, out var value);
+            instruction = result ? value.AsAastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -12934,68 +6747,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator BastoreInstruction(Instruction value) => value.AsBastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Bastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out BastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out BastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out BastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Bastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Bastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new BastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Bastore, out var value);
+            instruction = result ? value.AsBastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -13032,68 +6794,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator CastoreInstruction(Instruction value) => value.AsCastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Castore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Castore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out CastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out CastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out CastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Castore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Castore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new CastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Castore, out var value);
+            instruction = result ? value.AsCastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -13130,68 +6841,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator SastoreInstruction(Instruction value) => value.AsSastore();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Sastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out SastoreInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out SastoreInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out SastoreInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Sastore)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Sastore, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new SastoreInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Sastore, out var value);
+            instruction = result ? value.AsSastore() : default;
+            return result;
         }
         
         /// <summary>
@@ -13228,68 +6888,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator PopInstruction(Instruction value) => value.AsPop();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Pop)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out PopInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out PopInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out PopInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Pop)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new PopInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Pop, out var value);
+            instruction = result ? value.AsPop() : default;
+            return result;
         }
         
         /// <summary>
@@ -13326,68 +6935,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Pop2Instruction(Instruction value) => value.AsPop2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Pop2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Pop2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Pop2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Pop2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Pop2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Pop2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Pop2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Pop2, out var value);
+            instruction = result ? value.AsPop2() : default;
+            return result;
         }
         
         /// <summary>
@@ -13424,68 +6982,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DupInstruction(Instruction value) => value.AsDup();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DupInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DupInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DupInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DupInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dup, out var value);
+            instruction = result ? value.AsDup() : default;
+            return result;
         }
         
         /// <summary>
@@ -13522,68 +7029,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DupX1Instruction(Instruction value) => value.AsDupX1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.DupX1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DupX1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DupX1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DupX1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.DupX1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DupX1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.DupX1, out var value);
+            instruction = result ? value.AsDupX1() : default;
+            return result;
         }
         
         /// <summary>
@@ -13620,68 +7076,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DupX2Instruction(Instruction value) => value.AsDupX2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.DupX2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DupX2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DupX2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DupX2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.DupX2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.DupX2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DupX2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.DupX2, out var value);
+            instruction = result ? value.AsDupX2() : default;
+            return result;
         }
         
         /// <summary>
@@ -13718,68 +7123,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dup2Instruction(Instruction value) => value.AsDup2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dup2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dup2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dup2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dup2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dup2, out var value);
+            instruction = result ? value.AsDup2() : default;
+            return result;
         }
         
         /// <summary>
@@ -13816,68 +7170,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dup2X1Instruction(Instruction value) => value.AsDup2X1();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2X1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dup2X1Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dup2X1Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dup2X1Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2X1)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X1, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dup2X1Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dup2X1, out var value);
+            instruction = result ? value.AsDup2X1() : default;
+            return result;
         }
         
         /// <summary>
@@ -13914,68 +7217,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator Dup2X2Instruction(Instruction value) => value.AsDup2X2();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2X2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out Dup2X2Instruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out Dup2X2Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out Dup2X2Instruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dup2X2)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dup2X2, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new Dup2X2Instruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dup2X2, out var value);
+            instruction = result ? value.AsDup2X2() : default;
+            return result;
         }
         
         /// <summary>
@@ -14012,68 +7264,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator SwapInstruction(Instruction value) => value.AsSwap();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Swap)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Swap, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out SwapInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out SwapInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out SwapInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Swap)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Swap, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new SwapInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Swap, out var value);
+            instruction = result ? value.AsSwap() : default;
+            return result;
         }
         
         /// <summary>
@@ -14110,68 +7311,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IaddInstruction(Instruction value) => value.AsIadd();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IaddInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IaddInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IaddInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IaddInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iadd, out var value);
+            instruction = result ? value.AsIadd() : default;
+            return result;
         }
         
         /// <summary>
@@ -14208,68 +7358,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LaddInstruction(Instruction value) => value.AsLadd();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ladd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ladd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LaddInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LaddInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LaddInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ladd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ladd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LaddInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ladd, out var value);
+            instruction = result ? value.AsLadd() : default;
+            return result;
         }
         
         /// <summary>
@@ -14306,68 +7405,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FaddInstruction(Instruction value) => value.AsFadd();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FaddInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FaddInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FaddInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FaddInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fadd, out var value);
+            instruction = result ? value.AsFadd() : default;
+            return result;
         }
         
         /// <summary>
@@ -14404,68 +7452,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DaddInstruction(Instruction value) => value.AsDadd();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DaddInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DaddInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DaddInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dadd)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dadd, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DaddInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dadd, out var value);
+            instruction = result ? value.AsDadd() : default;
+            return result;
         }
         
         /// <summary>
@@ -14502,68 +7499,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IsubInstruction(Instruction value) => value.AsIsub();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Isub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Isub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IsubInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IsubInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IsubInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Isub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Isub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IsubInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Isub, out var value);
+            instruction = result ? value.AsIsub() : default;
+            return result;
         }
         
         /// <summary>
@@ -14600,68 +7546,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LsubInstruction(Instruction value) => value.AsLsub();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LsubInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LsubInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LsubInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LsubInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lsub, out var value);
+            instruction = result ? value.AsLsub() : default;
+            return result;
         }
         
         /// <summary>
@@ -14698,68 +7593,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FsubInstruction(Instruction value) => value.AsFsub();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FsubInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FsubInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FsubInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FsubInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fsub, out var value);
+            instruction = result ? value.AsFsub() : default;
+            return result;
         }
         
         /// <summary>
@@ -14796,68 +7640,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DsubInstruction(Instruction value) => value.AsDsub();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DsubInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DsubInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DsubInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dsub)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dsub, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DsubInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dsub, out var value);
+            instruction = result ? value.AsDsub() : default;
+            return result;
         }
         
         /// <summary>
@@ -14894,68 +7687,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator ImulInstruction(Instruction value) => value.AsImul();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Imul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Imul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out ImulInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out ImulInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out ImulInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Imul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Imul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new ImulInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Imul, out var value);
+            instruction = result ? value.AsImul() : default;
+            return result;
         }
         
         /// <summary>
@@ -14992,68 +7734,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LmulInstruction(Instruction value) => value.AsLmul();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LmulInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LmulInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LmulInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LmulInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lmul, out var value);
+            instruction = result ? value.AsLmul() : default;
+            return result;
         }
         
         /// <summary>
@@ -15090,68 +7781,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FmulInstruction(Instruction value) => value.AsFmul();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FmulInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FmulInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FmulInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FmulInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fmul, out var value);
+            instruction = result ? value.AsFmul() : default;
+            return result;
         }
         
         /// <summary>
@@ -15188,68 +7828,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DmulInstruction(Instruction value) => value.AsDmul();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DmulInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DmulInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DmulInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dmul)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dmul, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DmulInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dmul, out var value);
+            instruction = result ? value.AsDmul() : default;
+            return result;
         }
         
         /// <summary>
@@ -15286,68 +7875,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IdivInstruction(Instruction value) => value.AsIdiv();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Idiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Idiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IdivInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IdivInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IdivInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Idiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Idiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IdivInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Idiv, out var value);
+            instruction = result ? value.AsIdiv() : default;
+            return result;
         }
         
         /// <summary>
@@ -15384,68 +7922,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LdivInstruction(Instruction value) => value.AsLdiv();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LdivInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LdivInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LdivInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ldiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ldiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LdivInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ldiv, out var value);
+            instruction = result ? value.AsLdiv() : default;
+            return result;
         }
         
         /// <summary>
@@ -15482,68 +7969,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FdivInstruction(Instruction value) => value.AsFdiv();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fdiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fdiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FdivInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FdivInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FdivInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fdiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fdiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FdivInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fdiv, out var value);
+            instruction = result ? value.AsFdiv() : default;
+            return result;
         }
         
         /// <summary>
@@ -15580,68 +8016,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DdivInstruction(Instruction value) => value.AsDdiv();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ddiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ddiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DdivInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DdivInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DdivInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ddiv)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ddiv, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DdivInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ddiv, out var value);
+            instruction = result ? value.AsDdiv() : default;
+            return result;
         }
         
         /// <summary>
@@ -15678,68 +8063,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IremInstruction(Instruction value) => value.AsIrem();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Irem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Irem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IremInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IremInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IremInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Irem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Irem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IremInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Irem, out var value);
+            instruction = result ? value.AsIrem() : default;
+            return result;
         }
         
         /// <summary>
@@ -15776,68 +8110,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LremInstruction(Instruction value) => value.AsLrem();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lrem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lrem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LremInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LremInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LremInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lrem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lrem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LremInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lrem, out var value);
+            instruction = result ? value.AsLrem() : default;
+            return result;
         }
         
         /// <summary>
@@ -15874,68 +8157,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FremInstruction(Instruction value) => value.AsFrem();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Frem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Frem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FremInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FremInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FremInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Frem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Frem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FremInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Frem, out var value);
+            instruction = result ? value.AsFrem() : default;
+            return result;
         }
         
         /// <summary>
@@ -15972,68 +8204,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DremInstruction(Instruction value) => value.AsDrem();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Drem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Drem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DremInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DremInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DremInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Drem)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Drem, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DremInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Drem, out var value);
+            instruction = result ? value.AsDrem() : default;
+            return result;
         }
         
         /// <summary>
@@ -16070,68 +8251,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InegInstruction(Instruction value) => value.AsIneg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ineg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ineg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InegInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InegInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InegInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ineg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ineg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new InegInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ineg, out var value);
+            instruction = result ? value.AsIneg() : default;
+            return result;
         }
         
         /// <summary>
@@ -16168,68 +8298,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LnegInstruction(Instruction value) => value.AsLneg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LnegInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LnegInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LnegInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LnegInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lneg, out var value);
+            instruction = result ? value.AsLneg() : default;
+            return result;
         }
         
         /// <summary>
@@ -16266,68 +8345,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FnegInstruction(Instruction value) => value.AsFneg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FnegInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FnegInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FnegInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FnegInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fneg, out var value);
+            instruction = result ? value.AsFneg() : default;
+            return result;
         }
         
         /// <summary>
@@ -16364,68 +8392,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DnegInstruction(Instruction value) => value.AsDneg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DnegInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DnegInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DnegInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dneg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dneg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DnegInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dneg, out var value);
+            instruction = result ? value.AsDneg() : default;
+            return result;
         }
         
         /// <summary>
@@ -16462,68 +8439,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IshlInstruction(Instruction value) => value.AsIshl();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ishl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IshlInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IshlInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IshlInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ishl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IshlInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ishl, out var value);
+            instruction = result ? value.AsIshl() : default;
+            return result;
         }
         
         /// <summary>
@@ -16560,68 +8486,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LshlInstruction(Instruction value) => value.AsLshl();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lshl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LshlInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LshlInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LshlInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lshl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LshlInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lshl, out var value);
+            instruction = result ? value.AsLshl() : default;
+            return result;
         }
         
         /// <summary>
@@ -16658,68 +8533,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IshrInstruction(Instruction value) => value.AsIshr();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ishr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IshrInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IshrInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IshrInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ishr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ishr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IshrInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ishr, out var value);
+            instruction = result ? value.AsIshr() : default;
+            return result;
         }
         
         /// <summary>
@@ -16756,68 +8580,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LshrInstruction(Instruction value) => value.AsLshr();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lshr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LshrInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LshrInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LshrInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lshr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lshr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LshrInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lshr, out var value);
+            instruction = result ? value.AsLshr() : default;
+            return result;
         }
         
         /// <summary>
@@ -16854,68 +8627,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IushrInstruction(Instruction value) => value.AsIushr();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iushr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iushr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IushrInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IushrInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IushrInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iushr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iushr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IushrInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iushr, out var value);
+            instruction = result ? value.AsIushr() : default;
+            return result;
         }
         
         /// <summary>
@@ -16952,68 +8674,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LushrInstruction(Instruction value) => value.AsLushr();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lushr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lushr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LushrInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LushrInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LushrInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lushr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lushr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LushrInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lushr, out var value);
+            instruction = result ? value.AsLushr() : default;
+            return result;
         }
         
         /// <summary>
@@ -17050,68 +8721,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IandInstruction(Instruction value) => value.AsIand();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iand)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iand, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IandInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IandInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IandInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iand)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iand, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IandInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iand, out var value);
+            instruction = result ? value.AsIand() : default;
+            return result;
         }
         
         /// <summary>
@@ -17148,68 +8768,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LandInstruction(Instruction value) => value.AsLand();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Land)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Land, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LandInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LandInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LandInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Land)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Land, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LandInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Land, out var value);
+            instruction = result ? value.AsLand() : default;
+            return result;
         }
         
         /// <summary>
@@ -17246,68 +8815,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IorInstruction(Instruction value) => value.AsIor();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ior)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ior, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IorInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IorInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IorInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ior)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ior, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IorInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ior, out var value);
+            instruction = result ? value.AsIor() : default;
+            return result;
         }
         
         /// <summary>
@@ -17344,68 +8862,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LorInstruction(Instruction value) => value.AsLor();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LorInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LorInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LorInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LorInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lor, out var value);
+            instruction = result ? value.AsLor() : default;
+            return result;
         }
         
         /// <summary>
@@ -17442,68 +8909,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IxorInstruction(Instruction value) => value.AsIxor();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ixor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ixor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IxorInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IxorInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IxorInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ixor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ixor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IxorInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ixor, out var value);
+            instruction = result ? value.AsIxor() : default;
+            return result;
         }
         
         /// <summary>
@@ -17540,68 +8956,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LxorInstruction(Instruction value) => value.AsLxor();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lxor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lxor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LxorInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LxorInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LxorInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lxor)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lxor, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LxorInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lxor, out var value);
+            instruction = result ? value.AsLxor() : default;
+            return result;
         }
         
         /// <summary>
@@ -17640,111 +9005,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IincInstruction(Instruction value) => value.AsIinc();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iinc)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iinc, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-
-                // arg2: Value
-                if (Instruction.TryMeasureS2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-
-                // arg2: Value
-                if (Instruction.TryMeasureS1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IincInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IincInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IincInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iinc)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iinc, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                // arg2: Value
-                if (Instruction.TryReadS2(ref reader, out var value) == false)
-                    return false;
-
-                instruction = new IincInstruction(offset, local, value) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                // arg2: Value
-                if (Instruction.TryReadS1(ref reader, out var value) == false)
-                    return false;
-
-                instruction = new IincInstruction(offset, local, value);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iinc, out var value);
+            instruction = result ? value.AsIinc() : default;
+            return result;
         }
 
         /// <summary>
@@ -17817,68 +9088,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2lInstruction(Instruction value) => value.AsI2l();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2lInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2lInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2lInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2lInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2l, out var value);
+            instruction = result ? value.AsI2l() : default;
+            return result;
         }
         
         /// <summary>
@@ -17915,68 +9135,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2fInstruction(Instruction value) => value.AsI2f();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2fInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2fInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2fInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2fInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2f, out var value);
+            instruction = result ? value.AsI2f() : default;
+            return result;
         }
         
         /// <summary>
@@ -18013,68 +9182,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2dInstruction(Instruction value) => value.AsI2d();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2dInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2dInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2dInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2dInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2d, out var value);
+            instruction = result ? value.AsI2d() : default;
+            return result;
         }
         
         /// <summary>
@@ -18111,68 +9229,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator L2iInstruction(Instruction value) => value.AsL2i();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out L2iInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out L2iInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out L2iInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new L2iInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.L2i, out var value);
+            instruction = result ? value.AsL2i() : default;
+            return result;
         }
         
         /// <summary>
@@ -18209,68 +9276,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator L2fInstruction(Instruction value) => value.AsL2f();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out L2fInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out L2fInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out L2fInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new L2fInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.L2f, out var value);
+            instruction = result ? value.AsL2f() : default;
+            return result;
         }
         
         /// <summary>
@@ -18307,68 +9323,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator L2dInstruction(Instruction value) => value.AsL2d();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out L2dInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out L2dInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out L2dInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.L2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.L2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new L2dInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.L2d, out var value);
+            instruction = result ? value.AsL2d() : default;
+            return result;
         }
         
         /// <summary>
@@ -18405,68 +9370,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator F2iInstruction(Instruction value) => value.AsF2i();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out F2iInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out F2iInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out F2iInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new F2iInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.F2i, out var value);
+            instruction = result ? value.AsF2i() : default;
+            return result;
         }
         
         /// <summary>
@@ -18503,68 +9417,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator F2lInstruction(Instruction value) => value.AsF2l();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out F2lInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out F2lInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out F2lInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new F2lInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.F2l, out var value);
+            instruction = result ? value.AsF2l() : default;
+            return result;
         }
         
         /// <summary>
@@ -18601,68 +9464,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator F2dInstruction(Instruction value) => value.AsF2d();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out F2dInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out F2dInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out F2dInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.F2d)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.F2d, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new F2dInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.F2d, out var value);
+            instruction = result ? value.AsF2d() : default;
+            return result;
         }
         
         /// <summary>
@@ -18699,68 +9511,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator D2iInstruction(Instruction value) => value.AsD2i();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out D2iInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out D2iInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out D2iInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2i)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2i, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new D2iInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.D2i, out var value);
+            instruction = result ? value.AsD2i() : default;
+            return result;
         }
         
         /// <summary>
@@ -18797,68 +9558,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator D2lInstruction(Instruction value) => value.AsD2l();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out D2lInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out D2lInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out D2lInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2l)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2l, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new D2lInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.D2l, out var value);
+            instruction = result ? value.AsD2l() : default;
+            return result;
         }
         
         /// <summary>
@@ -18895,68 +9605,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator D2fInstruction(Instruction value) => value.AsD2f();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out D2fInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out D2fInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out D2fInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.D2f)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.D2f, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new D2fInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.D2f, out var value);
+            instruction = result ? value.AsD2f() : default;
+            return result;
         }
         
         /// <summary>
@@ -18993,68 +9652,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2bInstruction(Instruction value) => value.AsI2b();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2b)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2b, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2bInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2bInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2bInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2b)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2b, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2bInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2b, out var value);
+            instruction = result ? value.AsI2b() : default;
+            return result;
         }
         
         /// <summary>
@@ -19091,68 +9699,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2cInstruction(Instruction value) => value.AsI2c();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2c)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2c, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2cInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2cInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2cInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2c)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2c, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2cInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2c, out var value);
+            instruction = result ? value.AsI2c() : default;
+            return result;
         }
         
         /// <summary>
@@ -19189,68 +9746,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator I2sInstruction(Instruction value) => value.AsI2s();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2s)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2s, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out I2sInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out I2sInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out I2sInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.I2s)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.I2s, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new I2sInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.I2s, out var value);
+            instruction = result ? value.AsI2s() : default;
+            return result;
         }
         
         /// <summary>
@@ -19287,68 +9793,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LcmpInstruction(Instruction value) => value.AsLcmp();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lcmp)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lcmp, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LcmpInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LcmpInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LcmpInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lcmp)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lcmp, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LcmpInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lcmp, out var value);
+            instruction = result ? value.AsLcmp() : default;
+            return result;
         }
         
         /// <summary>
@@ -19385,68 +9840,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FcmplInstruction(Instruction value) => value.AsFcmpl();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fcmpl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FcmplInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FcmplInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FcmplInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fcmpl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FcmplInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fcmpl, out var value);
+            instruction = result ? value.AsFcmpl() : default;
+            return result;
         }
         
         /// <summary>
@@ -19483,68 +9887,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FcmpgInstruction(Instruction value) => value.AsFcmpg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fcmpg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FcmpgInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FcmpgInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FcmpgInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Fcmpg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Fcmpg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FcmpgInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Fcmpg, out var value);
+            instruction = result ? value.AsFcmpg() : default;
+            return result;
         }
         
         /// <summary>
@@ -19581,68 +9934,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DcmplInstruction(Instruction value) => value.AsDcmpl();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dcmpl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DcmplInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DcmplInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DcmplInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dcmpl)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpl, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DcmplInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dcmpl, out var value);
+            instruction = result ? value.AsDcmpl() : default;
+            return result;
         }
         
         /// <summary>
@@ -19679,68 +9981,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DcmpgInstruction(Instruction value) => value.AsDcmpg();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dcmpg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DcmpgInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DcmpgInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DcmpgInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dcmpg)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dcmpg, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DcmpgInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dcmpg, out var value);
+            instruction = result ? value.AsDcmpg() : default;
+            return result;
         }
         
         /// <summary>
@@ -19778,76 +10029,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfeqInstruction(Instruction value) => value.AsIfeq();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfeqInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfeqInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfeqInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfeqInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ifeq, out var value);
+            instruction = result ? value.AsIfeq() : default;
+            return result;
         }
 
         /// <summary>
@@ -19873,19 +10065,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifeq);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifeq, Offset, Target));
         }
 
     }
@@ -19905,76 +10084,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfneInstruction(Instruction value) => value.AsIfne();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfneInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfneInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfneInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfneInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ifne, out var value);
+            instruction = result ? value.AsIfne() : default;
+            return result;
         }
 
         /// <summary>
@@ -20000,19 +10120,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifne, Offset, Target));
         }
 
     }
@@ -20032,76 +10139,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfltInstruction(Instruction value) => value.AsIflt();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iflt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iflt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfltInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfltInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfltInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Iflt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Iflt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfltInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Iflt, out var value);
+            instruction = result ? value.AsIflt() : default;
+            return result;
         }
 
         /// <summary>
@@ -20127,19 +10175,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Iflt);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Iflt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Iflt, Offset, Target));
         }
 
     }
@@ -20159,76 +10194,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfgeInstruction(Instruction value) => value.AsIfge();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifge)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifge, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfgeInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfgeInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfgeInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifge)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifge, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfgeInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ifge, out var value);
+            instruction = result ? value.AsIfge() : default;
+            return result;
         }
 
         /// <summary>
@@ -20254,19 +10230,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifge, Offset, Target));
         }
 
     }
@@ -20286,76 +10249,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfgtInstruction(Instruction value) => value.AsIfgt();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifgt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifgt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfgtInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfgtInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfgtInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifgt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifgt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfgtInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ifgt, out var value);
+            instruction = result ? value.AsIfgt() : default;
+            return result;
         }
 
         /// <summary>
@@ -20381,19 +10285,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifgt);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifgt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifgt, Offset, Target));
         }
 
     }
@@ -20413,76 +10304,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfleInstruction(Instruction value) => value.AsIfle();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifle)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifle, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfleInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfleInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfleInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ifle)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ifle, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfleInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ifle, out var value);
+            instruction = result ? value.AsIfle() : default;
+            return result;
         }
 
         /// <summary>
@@ -20508,19 +10340,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifle, Offset, Target));
         }
 
     }
@@ -20540,76 +10359,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpeqInstruction(Instruction value) => value.AsIfIcmpeq();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpeqInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpeqInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpeqInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpeqInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmpeq, out var value);
+            instruction = result ? value.AsIfIcmpeq() : default;
+            return result;
         }
 
         /// <summary>
@@ -20635,19 +10395,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpeq);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpeq, Offset, Target));
         }
 
     }
@@ -20667,76 +10414,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpneInstruction(Instruction value) => value.AsIfIcmpne();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpneInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpneInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpneInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpneInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmpne, out var value);
+            instruction = result ? value.AsIfIcmpne() : default;
+            return result;
         }
 
         /// <summary>
@@ -20762,19 +10450,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpne, Offset, Target));
         }
 
     }
@@ -20794,76 +10469,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpltInstruction(Instruction value) => value.AsIfIcmplt();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmplt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmplt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpltInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpltInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpltInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmplt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmplt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpltInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmplt, out var value);
+            instruction = result ? value.AsIfIcmplt() : default;
+            return result;
         }
 
         /// <summary>
@@ -20889,19 +10505,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmplt);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmplt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmplt, Offset, Target));
         }
 
     }
@@ -20921,76 +10524,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpgeInstruction(Instruction value) => value.AsIfIcmpge();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpge)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpge, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpgeInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpgeInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpgeInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpge)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpge, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpgeInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmpge, out var value);
+            instruction = result ? value.AsIfIcmpge() : default;
+            return result;
         }
 
         /// <summary>
@@ -21016,19 +10560,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpge, Offset, Target));
         }
 
     }
@@ -21048,76 +10579,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpgtInstruction(Instruction value) => value.AsIfIcmpgt();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpgt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpgt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpgtInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpgtInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpgtInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmpgt)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmpgt, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpgtInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmpgt, out var value);
+            instruction = result ? value.AsIfIcmpgt() : default;
+            return result;
         }
 
         /// <summary>
@@ -21143,19 +10615,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpgt);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpgt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpgt, Offset, Target));
         }
 
     }
@@ -21175,76 +10634,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfIcmpleInstruction(Instruction value) => value.AsIfIcmple();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmple)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmple, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfIcmpleInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfIcmpleInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfIcmpleInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfIcmple)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfIcmple, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfIcmpleInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfIcmple, out var value);
+            instruction = result ? value.AsIfIcmple() : default;
+            return result;
         }
 
         /// <summary>
@@ -21270,19 +10670,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmple, Offset, Target));
         }
 
     }
@@ -21302,76 +10689,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfAcmpeqInstruction(Instruction value) => value.AsIfAcmpeq();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfAcmpeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfAcmpeqInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfAcmpeqInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfAcmpeqInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfAcmpeq)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpeq, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfAcmpeqInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfAcmpeq, out var value);
+            instruction = result ? value.AsIfAcmpeq() : default;
+            return result;
         }
 
         /// <summary>
@@ -21397,19 +10725,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpeq);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpeq, Offset, Target));
         }
 
     }
@@ -21429,76 +10744,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfAcmpneInstruction(Instruction value) => value.AsIfAcmpne();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfAcmpne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfAcmpneInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfAcmpneInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfAcmpneInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfAcmpne)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfAcmpne, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfAcmpneInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfAcmpne, out var value);
+            instruction = result ? value.AsIfAcmpne() : default;
+            return result;
         }
 
         /// <summary>
@@ -21524,19 +10780,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpne, Offset, Target));
         }
 
     }
@@ -21556,76 +10799,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator GotoInstruction(Instruction value) => value.AsGoto();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Goto)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Goto, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out GotoInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out GotoInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out GotoInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Goto)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Goto, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new GotoInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Goto, out var value);
+            instruction = result ? value.AsGoto() : default;
+            return result;
         }
 
         /// <summary>
@@ -21651,19 +10835,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Goto);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Goto);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Goto, Offset, Target));
         }
 
     }
@@ -21683,76 +10854,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator JsrInstruction(Instruction value) => value.AsJsr();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Jsr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Jsr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out JsrInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out JsrInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out JsrInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Jsr)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Jsr, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new JsrInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Jsr, out var value);
+            instruction = result ? value.AsJsr() : default;
+            return result;
         }
 
         /// <summary>
@@ -21780,19 +10892,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Jsr);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Jsr, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -21810,95 +10909,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator RetInstruction(Instruction value) => value.AsRet();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ret)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ret, opcode, offset);
-
-            if (wide)
-            {
-                // advance by opcode and prefix
-                size += 2;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL2(ref reader, ref size) == false)
-                    return false;
-            }
-            else
-            {
-                // advance by opcode size
-                size += 1;
-
-                // arg1: Local
-                if (Instruction.TryMeasureL1(ref reader, ref size) == false)
-                    return false;
-            }
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out RetInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out RetInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out RetInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ret)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ret, opcode, offset);
-
-            if (wide)
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL2(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new RetInstruction(offset, local) { IsWide = true };
-            }
-            else
-            {
-
-                // arg1: Local
-                if (Instruction.TryReadL1(ref reader, out var local) == false)
-                    return false;
-
-                instruction = new RetInstruction(offset, local);
-            }
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ret, out var value);
+            instruction = result ? value.AsRet() : default;
+            return result;
         }
 
         /// <summary>
@@ -21961,68 +10982,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IreturnInstruction(Instruction value) => value.AsIreturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ireturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ireturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IreturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IreturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IreturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Ireturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Ireturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new IreturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Ireturn, out var value);
+            instruction = result ? value.AsIreturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22059,68 +11029,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator LreturnInstruction(Instruction value) => value.AsLreturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lreturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lreturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out LreturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out LreturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out LreturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Lreturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Lreturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new LreturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Lreturn, out var value);
+            instruction = result ? value.AsLreturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22157,68 +11076,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator FreturnInstruction(Instruction value) => value.AsFreturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Freturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Freturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out FreturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out FreturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out FreturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Freturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Freturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new FreturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Freturn, out var value);
+            instruction = result ? value.AsFreturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22255,68 +11123,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator DreturnInstruction(Instruction value) => value.AsDreturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dreturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dreturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out DreturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out DreturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out DreturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Dreturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Dreturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new DreturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Dreturn, out var value);
+            instruction = result ? value.AsDreturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22353,68 +11170,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AreturnInstruction(Instruction value) => value.AsAreturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Areturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Areturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AreturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AreturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AreturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Areturn)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Areturn, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new AreturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Areturn, out var value);
+            instruction = result ? value.AsAreturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22451,68 +11217,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator ReturnInstruction(Instruction value) => value.AsReturn();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Return)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Return, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out ReturnInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out ReturnInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out ReturnInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Return)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Return, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new ReturnInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Return, out var value);
+            instruction = result ? value.AsReturn() : default;
+            return result;
         }
         
         /// <summary>
@@ -22550,76 +11265,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator GetStaticInstruction(Instruction value) => value.AsGetStatic();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GetStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Field
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out GetStaticInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out GetStaticInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out GetStaticInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GetStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Field
-            if (Instruction.TryReadC2(ref reader, out var field) == false)
-                return false;
-
-            instruction = new GetStaticInstruction(offset, field);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.GetStatic, out var value);
+            instruction = result ? value.AsGetStatic() : default;
+            return result;
         }
 
         /// <summary>
@@ -22663,76 +11319,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator PutStaticInstruction(Instruction value) => value.AsPutStatic();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.PutStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Field
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out PutStaticInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out PutStaticInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out PutStaticInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.PutStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Field
-            if (Instruction.TryReadC2(ref reader, out var field) == false)
-                return false;
-
-            instruction = new PutStaticInstruction(offset, field);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.PutStatic, out var value);
+            instruction = result ? value.AsPutStatic() : default;
+            return result;
         }
 
         /// <summary>
@@ -22776,76 +11373,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator GetFieldInstruction(Instruction value) => value.AsGetField();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GetField)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetField, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Field
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out GetFieldInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out GetFieldInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out GetFieldInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GetField)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GetField, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Field
-            if (Instruction.TryReadC2(ref reader, out var field) == false)
-                return false;
-
-            instruction = new GetFieldInstruction(offset, field);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.GetField, out var value);
+            instruction = result ? value.AsGetField() : default;
+            return result;
         }
 
         /// <summary>
@@ -22889,76 +11427,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator PutFieldInstruction(Instruction value) => value.AsPutField();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.PutField)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutField, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Field
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out PutFieldInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out PutFieldInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out PutFieldInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.PutField)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.PutField, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Field
-            if (Instruction.TryReadC2(ref reader, out var field) == false)
-                return false;
-
-            instruction = new PutFieldInstruction(offset, field);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.PutField, out var value);
+            instruction = result ? value.AsPutField() : default;
+            return result;
         }
 
         /// <summary>
@@ -23002,76 +11481,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InvokeVirtualInstruction(Instruction value) => value.AsInvokeVirtual();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeVirtual)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeVirtual, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Method
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InvokeVirtualInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InvokeVirtualInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InvokeVirtualInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeVirtual)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeVirtual, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Method
-            if (Instruction.TryReadC2(ref reader, out var method) == false)
-                return false;
-
-            instruction = new InvokeVirtualInstruction(offset, method);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InvokeVirtual, out var value);
+            instruction = result ? value.AsInvokeVirtual() : default;
+            return result;
         }
 
         /// <summary>
@@ -23115,76 +11535,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InvokeSpecialInstruction(Instruction value) => value.AsInvokeSpecial();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeSpecial)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeSpecial, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Method
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InvokeSpecialInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InvokeSpecialInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InvokeSpecialInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeSpecial)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeSpecial, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Method
-            if (Instruction.TryReadC2(ref reader, out var method) == false)
-                return false;
-
-            instruction = new InvokeSpecialInstruction(offset, method);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InvokeSpecial, out var value);
+            instruction = result ? value.AsInvokeSpecial() : default;
+            return result;
         }
 
         /// <summary>
@@ -23228,76 +11589,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InvokeStaticInstruction(Instruction value) => value.AsInvokeStatic();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Method
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InvokeStaticInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InvokeStaticInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InvokeStaticInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeStatic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeStatic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Method
-            if (Instruction.TryReadC2(ref reader, out var method) == false)
-                return false;
-
-            instruction = new InvokeStaticInstruction(offset, method);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InvokeStatic, out var value);
+            instruction = result ? value.AsInvokeStatic() : default;
+            return result;
         }
 
         /// <summary>
@@ -23343,92 +11645,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InvokeInterfaceInstruction(Instruction value) => value.AsInvokeInterface();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeInterface)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeInterface, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Method
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            // arg2: Count
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            // arg3: Zero
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InvokeInterfaceInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InvokeInterfaceInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InvokeInterfaceInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeInterface)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeInterface, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Method
-            if (Instruction.TryReadC2(ref reader, out var method) == false)
-                return false;
-
-            // arg2: Count
-            if (Instruction.TryReadU1(ref reader, out var count) == false)
-                return false;
-
-            // arg3: Zero
-            if (Instruction.TryReadU1(ref reader, out var zero) == false)
-                return false;
-
-            instruction = new InvokeInterfaceInstruction(offset, method, count, zero);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InvokeInterface, out var value);
+            instruction = result ? value.AsInvokeInterface() : default;
+            return result;
         }
 
         /// <summary>
@@ -23486,92 +11713,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InvokeDynamicInstruction(Instruction value) => value.AsInvokeDynamic();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeDynamic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeDynamic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Method
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            // arg2: Zero
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            // arg3: Zero2
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InvokeDynamicInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InvokeDynamicInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InvokeDynamicInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InvokeDynamic)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InvokeDynamic, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Method
-            if (Instruction.TryReadC2(ref reader, out var method) == false)
-                return false;
-
-            // arg2: Zero
-            if (Instruction.TryReadU1(ref reader, out var zero) == false)
-                return false;
-
-            // arg3: Zero2
-            if (Instruction.TryReadU1(ref reader, out var zero2) == false)
-                return false;
-
-            instruction = new InvokeDynamicInstruction(offset, method, zero, zero2);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InvokeDynamic, out var value);
+            instruction = result ? value.AsInvokeDynamic() : default;
+            return result;
         }
 
         /// <summary>
@@ -23627,76 +11779,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator NewInstruction(Instruction value) => value.AsNew();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.New)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.New, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Constant
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out NewInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out NewInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out NewInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.New)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.New, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Constant
-            if (Instruction.TryReadC2(ref reader, out var constant) == false)
-                return false;
-
-            instruction = new NewInstruction(offset, constant);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.New, out var value);
+            instruction = result ? value.AsNew() : default;
+            return result;
         }
 
         /// <summary>
@@ -23740,76 +11833,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator NewarrayInstruction(Instruction value) => value.AsNewarray();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Newarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Newarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Value
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out NewarrayInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out NewarrayInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out NewarrayInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Newarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Newarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Value
-            if (Instruction.TryReadU1(ref reader, out var value) == false)
-                return false;
-
-            instruction = new NewarrayInstruction(offset, value);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Newarray, out var value);
+            instruction = result ? value.AsNewarray() : default;
+            return result;
         }
 
         /// <summary>
@@ -23853,76 +11887,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AnewarrayInstruction(Instruction value) => value.AsAnewarray();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Anewarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Anewarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Constant
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AnewarrayInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AnewarrayInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AnewarrayInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Anewarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Anewarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Constant
-            if (Instruction.TryReadC2(ref reader, out var constant) == false)
-                return false;
-
-            instruction = new AnewarrayInstruction(offset, constant);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Anewarray, out var value);
+            instruction = result ? value.AsAnewarray() : default;
+            return result;
         }
 
         /// <summary>
@@ -23965,68 +11940,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator ArraylengthInstruction(Instruction value) => value.AsArraylength();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Arraylength)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Arraylength, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out ArraylengthInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out ArraylengthInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out ArraylengthInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Arraylength)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Arraylength, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new ArraylengthInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Arraylength, out var value);
+            instruction = result ? value.AsArraylength() : default;
+            return result;
         }
         
         /// <summary>
@@ -24063,68 +11987,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator AthrowInstruction(Instruction value) => value.AsAthrow();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Athrow)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Athrow, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out AthrowInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out AthrowInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out AthrowInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Athrow)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Athrow, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new AthrowInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Athrow, out var value);
+            instruction = result ? value.AsAthrow() : default;
+            return result;
         }
         
         /// <summary>
@@ -24162,76 +12035,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator CheckcastInstruction(Instruction value) => value.AsCheckcast();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Checkcast)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Checkcast, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Type
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out CheckcastInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out CheckcastInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out CheckcastInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Checkcast)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Checkcast, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Type
-            if (Instruction.TryReadC2(ref reader, out var type) == false)
-                return false;
-
-            instruction = new CheckcastInstruction(offset, type);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Checkcast, out var value);
+            instruction = result ? value.AsCheckcast() : default;
+            return result;
         }
 
         /// <summary>
@@ -24275,76 +12089,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator InstanceOfInstruction(Instruction value) => value.AsInstanceOf();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InstanceOf)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InstanceOf, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Type
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out InstanceOfInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out InstanceOfInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out InstanceOfInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.InstanceOf)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.InstanceOf, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Type
-            if (Instruction.TryReadC2(ref reader, out var type) == false)
-                return false;
-
-            instruction = new InstanceOfInstruction(offset, type);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.InstanceOf, out var value);
+            instruction = result ? value.AsInstanceOf() : default;
+            return result;
         }
 
         /// <summary>
@@ -24387,68 +12142,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator MonitorEnterInstruction(Instruction value) => value.AsMonitorEnter();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.MonitorEnter)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorEnter, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out MonitorEnterInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out MonitorEnterInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out MonitorEnterInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.MonitorEnter)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorEnter, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new MonitorEnterInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.MonitorEnter, out var value);
+            instruction = result ? value.AsMonitorEnter() : default;
+            return result;
         }
         
         /// <summary>
@@ -24485,68 +12189,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator MonitorExitInstruction(Instruction value) => value.AsMonitorExit();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.MonitorExit)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorExit, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out MonitorExitInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out MonitorExitInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out MonitorExitInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.MonitorExit)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.MonitorExit, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            instruction = new MonitorExitInstruction(offset);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.MonitorExit, out var value);
+            instruction = result ? value.AsMonitorExit() : default;
+            return result;
         }
         
         /// <summary>
@@ -24585,84 +12238,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator MultianewarrayInstruction(Instruction value) => value.AsMultianewarray();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Multianewarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Multianewarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Type
-            if (Instruction.TryMeasureC2(ref reader, ref size) == false)
-                return false;
-
-            // arg2: Dimensions
-            if (Instruction.TryMeasureU1(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out MultianewarrayInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out MultianewarrayInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out MultianewarrayInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.Multianewarray)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.Multianewarray, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Type
-            if (Instruction.TryReadC2(ref reader, out var type) == false)
-                return false;
-
-            // arg2: Dimensions
-            if (Instruction.TryReadU1(ref reader, out var dimensions) == false)
-                return false;
-
-            instruction = new MultianewarrayInstruction(offset, type, dimensions);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.Multianewarray, out var value);
+            instruction = result ? value.AsMultianewarray() : default;
+            return result;
         }
 
         /// <summary>
@@ -24712,76 +12298,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfNullInstruction(Instruction value) => value.AsIfNull();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfNullInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfNullInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfNullInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfNullInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfNull, out var value);
+            instruction = result ? value.AsIfNull() : default;
+            return result;
         }
 
         /// <summary>
@@ -24807,19 +12334,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfNull);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfNull);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNull, Offset, Target));
         }
 
     }
@@ -24839,76 +12353,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator IfNonNullInstruction(Instruction value) => value.AsIfNonNull();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfNonNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNonNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ2(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out IfNonNullInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out IfNonNullInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out IfNonNullInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.IfNonNull)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.IfNonNull, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ2(ref reader, out var target) == false)
-                return false;
-
-            instruction = new IfNonNullInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.IfNonNull, out var value);
+            instruction = result ? value.AsIfNonNull() : default;
+            return result;
         }
 
         /// <summary>
@@ -24936,19 +12391,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfNonNull);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNonNull, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -24966,76 +12408,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator GotoWInstruction(Instruction value) => value.AsGotoW();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GotoW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GotoW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ4(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out GotoWInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out GotoWInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out GotoWInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.GotoW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.GotoW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ4(ref reader, out var target) == false)
-                return false;
-
-            instruction = new GotoWInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.GotoW, out var value);
+            instruction = result ? value.AsGotoW() : default;
+            return result;
         }
 
         /// <summary>
@@ -25061,19 +12444,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.GotoW);
             builder.WriteJ4((int)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.GotoW);
-            builder.WriteJ4(offsets.GetTarget(Offset, Target));
         }
 
     }
@@ -25093,76 +12463,17 @@ namespace IKVM.ByteCode.Decoding
         public static explicit operator JsrWInstruction(Instruction value) => value.AsJsrW();
         
         /// <summary>
-        /// Attempts to measure this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, ref int size)
-        {
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.JsrW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.JsrW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-            
-            // advance by opcode size
-            size += 1;
-
-            // arg1: Target
-            if (Instruction.TryMeasureJ4(ref reader, ref size) == false)
-                return false;
-
-            return true;
-        }
-        
-        /// <summary>
         /// Attempts to read this instruction.
         /// </summary>
         /// <param name="data"></param>
         /// <param name="offset"></param>
         /// <param name="instruction"></param>
         /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool TryRead(ReadOnlySequence<byte> data, int offset, out JsrWInstruction instruction)
+        public static bool TryRead(ReadOnlyMemory<byte> data, int offset, out JsrWInstruction instruction)
         {
-            var reader = new SequenceReader<byte>(data);
-            return TryRead(ref reader, offset, out instruction);
-        }
-        
-        /// <summary>
-        /// Attempts to read this instruction.
-        /// </summary>
-        /// <param name="reader"></param>
-        /// <param name="offset"></param>
-        /// <param name="instruction"></param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, int offset, out JsrWInstruction instruction)
-        {
-            instruction = default;
-
-            if (Instruction.TryReadOpCode(ref reader, offset, out var opcode, out var wide) == false)
-                return false;
-
-            if (opcode != OpCode.JsrW)
-                throw ByteCodeErrors.UnexpectedOpCode(OpCode.JsrW, opcode, offset);
-
-            if (wide)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-            // arg1: Target
-            if (Instruction.TryReadJ4(ref reader, out var target) == false)
-                return false;
-
-            instruction = new JsrWInstruction(offset, target);
-
-            return true;
+            var result = Instruction.TryRead(data, offset, OpCode.JsrW, out var value);
+            instruction = result ? value.AsJsrW() : default;
+            return result;
         }
 
         /// <summary>
@@ -25188,19 +12499,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
             builder.WriteJ4((int)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
-            builder.WriteJ4(offsets.GetTarget(Offset, Target));
         }
 
     }

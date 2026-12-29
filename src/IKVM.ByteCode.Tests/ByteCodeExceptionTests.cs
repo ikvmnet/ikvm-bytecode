@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,7 +33,7 @@ namespace IKVM.ByteCode.Tests
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         }
 
-        static ReadOnlySequence<byte> Data(params byte[] data) => new(data);
+        static ReadOnlyMemory<byte> Data(params byte[] data) => data;
 
         /// <summary>
         /// Creates a constant table with the first constant at index one.
@@ -571,7 +570,7 @@ namespace IKVM.ByteCode.Tests
             count.Should().Be(1);
 
             // without the valid instruction, and told where it was instead
-            Check(() => { var data = Data(code).Slice(1); int size = 0; Instruction.TryMeasure(ref data, 1, ref size); });
+            Check(() => { int size = 0; Instruction.TryMeasure(Data(code).Slice(1), 1, ref size); });
         }
 
         /// <summary>

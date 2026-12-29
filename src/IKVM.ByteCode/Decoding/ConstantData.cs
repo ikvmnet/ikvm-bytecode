@@ -1,9 +1,9 @@
-using System.Buffers;
+using System;
 
 namespace IKVM.ByteCode.Decoding
 {
 
-    public readonly record struct ConstantData(ConstantKind Kind, ReadOnlySequence<byte> Data)
+    public readonly record struct ConstantData(ConstantKind Kind, ReadOnlyMemory<byte> Data)
     {
 
         /// <summary>
@@ -420,7 +420,7 @@ namespace IKVM.ByteCode.Decoding
         }
 
         public readonly ConstantKind Kind = Kind;
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
         readonly bool _isNotNil = true;
 
         /// <summary>

@@ -1,5 +1,4 @@
-﻿using System.Buffers;
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 
 using FluentAssertions;
 
@@ -28,9 +27,9 @@ namespace IKVM.ByteCode.Tests.Decoding
             MUTF8Encoding.GetMUTF8(50).GetBytes("Code").CopyTo(codeName, 2);
 
             var constants = new ConstantTable(new ClassFormatVersion(50, 0), [
-                new(ConstantKind.Unknown, new ReadOnlySequence<byte>()),
-                new(ConstantKind.Integer, new ReadOnlySequence<byte>(int32)),
-                new(ConstantKind.Utf8, new ReadOnlySequence<byte>(codeName)),
+                new(ConstantKind.Unknown, default),
+                new(ConstantKind.Integer, int32),
+                new(ConstantKind.Utf8, codeName),
             ]);
 
             var codeBuffer1 = new BlobBuilder();
@@ -50,7 +49,7 @@ namespace IKVM.ByteCode.Tests.Decoding
             // fake up a code attribute
             var excpReader1 = new ClassFormatReader(excpBuffer1.ToArray());
             ExceptionHandlerTable.TryRead(ref excpReader1, out var excpTable1).Should().BeTrue();
-            var codeAttr1 = new CodeAttribute(10, 11, new ReadOnlySequence<byte>(codeBuffer1.ToArray()), excpTable1, new AttributeTable([]));
+            var codeAttr1 = new CodeAttribute(10, 11, codeBuffer1.ToArray(), excpTable1, new AttributeTable([]));
 
             // copy code attribute to new attribute table encoder
             var attrTable2 = new BlobBuilder();

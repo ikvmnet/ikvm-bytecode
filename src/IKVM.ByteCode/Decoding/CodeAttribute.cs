@@ -1,6 +1,4 @@
 using System;
-using System.Buffers;
-using System.Buffers.Binary;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -16,7 +14,7 @@ namespace IKVM.ByteCode.Decoding
     /// <param name="Code">The raw bytecode sequence.</param>
     /// <param name="ExceptionTable">Table of exception handlers.</param>
     /// <param name="Attributes">Nested attributes such as <c>LineNumberTable</c> and <c>LocalVariableTable</c>.</param>
-    public readonly record struct CodeAttribute(ushort MaxStack, ushort MaxLocals, ReadOnlySequence<byte> Code, ExceptionHandlerTable ExceptionTable, AttributeTable Attributes)
+    public readonly record struct CodeAttribute(ushort MaxStack, ushort MaxLocals, ReadOnlyMemory<byte> Code, ExceptionHandlerTable ExceptionTable, AttributeTable Attributes)
     {
 
         /// <summary>
@@ -40,7 +38,7 @@ namespace IKVM.ByteCode.Decoding
                 return false;
             if (reader.TryReadU4(out uint codeLength) == false)
                 return false;
-            if (reader.TryReadMany(codeLength, out ReadOnlySequence<byte> code) == false)
+            if (reader.TryReadMany(codeLength, out ReadOnlyMemory<byte> code) == false)
                 return false;
 
             if (ExceptionHandlerTable.TryRead(ref reader, out var exceptionTable) == false)
@@ -78,7 +76,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the raw bytecode sequence.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Code = Code;
+        public readonly ReadOnlyMemory<byte> Code = Code;
 
         /// <summary>
         /// Gets the exception handler table.

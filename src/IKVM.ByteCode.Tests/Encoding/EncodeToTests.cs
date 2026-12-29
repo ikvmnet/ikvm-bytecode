@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Buffers;
 using System.IO;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Decoding;
 using IKVM.ByteCode.Encoding;
 
@@ -26,7 +24,7 @@ namespace IKVM.ByteCode.Tests.Encoding
                         Decode(src, m, ((CodeAttribute)a).Code);
         }
 
-        void Decode(ClassFile src, Method m, ReadOnlySequence<byte> code)
+        void Decode(ClassFile src, Method m, ReadOnlyMemory<byte> code)
         {
             var dec = new CodeDecoder(code);
 

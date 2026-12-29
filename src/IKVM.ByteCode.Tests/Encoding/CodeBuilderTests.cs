@@ -1,9 +1,9 @@
 ﻿using System;
-using System.Buffers;
 
 using FluentAssertions;
 
 using IKVM.ByteCode.Buffers;
+using IKVM.ByteCode.Decoding;
 using IKVM.ByteCode.Encoding;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -29,18 +29,18 @@ namespace IKVM.ByteCode.Tests.Encoding
             code.MarkLabel(label);
             code.Return();
 
-            var b = new SequenceReader<byte>(new ReadOnlySequence<byte>(blob.ToArray()));
+            var b = new ClassFormatReader(blob.ToArray());
 
             // start with instruction
-            b.TryRead(out byte opcode).Should().BeTrue();
+            b.TryReadU1(out var opcode).Should().BeTrue();
             opcode.Should().Be((byte)OpCode.Goto);
 
             // argument of branch instruction should be offset to label
-            b.TryReadBigEndian(out short argument).Should().BeTrue();
-            argument.Should().Be(checked((short)(labelOffset - branchOffset)));
+            b.TryReadU2(out var argument).Should().BeTrue();
+            ((short)argument).Should().Be(checked((short)(labelOffset - branchOffset)));
 
             // last value should be return instruction
-            b.TryRead(out byte returnInstruction).Should().BeTrue();
+            b.TryReadU1(out var returnInstruction).Should().BeTrue();
             returnInstruction.Should().Be((byte)OpCode.Return);
         }
 
@@ -58,18 +58,18 @@ namespace IKVM.ByteCode.Tests.Encoding
             code.MarkLabel(label);
             code.Return();
 
-            var b = new SequenceReader<byte>(new ReadOnlySequence<byte>(blob.ToArray()));
+            var b = new ClassFormatReader(blob.ToArray());
 
             // start with instruction
-            b.TryRead(out byte opcode).Should().BeTrue();
+            b.TryReadU1(out var opcode).Should().BeTrue();
             opcode.Should().Be((byte)OpCode.GotoW);
 
             // argument of branch instruction should be offset to label
-            b.TryReadBigEndian(out int argument).Should().BeTrue();
+            b.TryReadS4(out var argument).Should().BeTrue();
             argument.Should().Be(labelOffset - branchOffset);
 
             // last value should be return instruction
-            b.TryRead(out byte returnInstruction).Should().BeTrue();
+            b.TryReadU1(out var returnInstruction).Should().BeTrue();
             returnInstruction.Should().Be((byte)OpCode.Return);
         }
 
@@ -85,12 +85,12 @@ namespace IKVM.ByteCode.Tests.Encoding
                 .Label(label, true)
                 .MarkLabel(label);
 
-            var b = new SequenceReader<byte>(new ReadOnlySequence<byte>(blob.ToArray()));
+            var b = new ClassFormatReader(blob.ToArray());
 
-            b.TryReadBigEndian(out int l1).Should().BeTrue();
-            b.TryReadBigEndian(out int l2).Should().BeTrue();
-            b.TryReadBigEndian(out int l3).Should().BeTrue();
-            b.TryReadBigEndian(out int l4).Should().BeTrue();
+            b.TryReadS4(out var l1).Should().BeTrue();
+            b.TryReadS4(out var l2).Should().BeTrue();
+            b.TryReadS4(out var l3).Should().BeTrue();
+            b.TryReadS4(out var l4).Should().BeTrue();
 
             // labels values should be progrssively lower as we approach the end
             l1.Should().Be(16);
@@ -120,39 +120,39 @@ namespace IKVM.ByteCode.Tests.Encoding
             code.MarkLabel(case2Label);
             code.Return();
 
-            var b = new SequenceReader<byte>(new ReadOnlySequence<byte>(blob.ToArray()));
+            var b = new ClassFormatReader(blob.ToArray());
 
             // start with instruction
-            b.TryRead(out byte opcode).Should().BeTrue();
+            b.TryReadU1(out var opcode).Should().BeTrue();
             opcode.Should().Be((byte)OpCode.TableSwitch);
 
             // advance past padding
-            b.TryRead(out byte _).Should().BeTrue();
-            b.TryRead(out byte _).Should().BeTrue();
-            b.TryRead(out byte _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
 
             // default value should be 32 bit signed integer which is offset from instruction to label
-            b.TryReadBigEndian(out int defaultValue).Should().BeTrue();
+            b.TryReadS4(out var defaultValue).Should().BeTrue();
             defaultValue.Should().Be(labelOffset - tableOffset);
 
             // low should be starting value: 0
-            b.TryReadBigEndian(out int low).Should().BeTrue();
+            b.TryReadS4(out var low).Should().BeTrue();
             low.Should().Be(0);
 
             // high should be ending value: 1
-            b.TryReadBigEndian(out int high).Should().BeTrue();
+            b.TryReadS4(out var high).Should().BeTrue();
             high.Should().Be(1);
 
             // first case should be distance from instruction to return
-            b.TryReadBigEndian(out int case1Offset).Should().BeTrue();
+            b.TryReadS4(out var case1Offset).Should().BeTrue();
             case1Offset.Should().Be(labelOffset - tableOffset);
 
             // second case should be distance from instruction to return
-            b.TryReadBigEndian(out int case2Offset).Should().BeTrue();
+            b.TryReadS4(out var case2Offset).Should().BeTrue();
             case2Offset.Should().Be(labelOffset - tableOffset);
 
             // last value should be return instruction
-            b.TryRead(out byte returnInstruction).Should().BeTrue();
+            b.TryReadU1(out var returnInstruction).Should().BeTrue();
             returnInstruction.Should().Be((byte)OpCode.Return);
         }
 
@@ -177,43 +177,43 @@ namespace IKVM.ByteCode.Tests.Encoding
             code.MarkLabel(case2Label);
             code.Return();
 
-            var b = new SequenceReader<byte>(new ReadOnlySequence<byte>(blob.ToArray()));
+            var b = new ClassFormatReader(blob.ToArray());
 
             // start with instruction
-            b.TryRead(out byte opcode).Should().BeTrue();
+            b.TryReadU1(out var opcode).Should().BeTrue();
             opcode.Should().Be((byte)OpCode.LookupSwitch);
 
             // advance past padding
-            b.TryRead(out byte _).Should().BeTrue();
-            b.TryRead(out byte _).Should().BeTrue();
-            b.TryRead(out byte _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
+            b.TryReadU1(out _).Should().BeTrue();
 
             // default value should be 32 bit signed integer which is offset from instruction to label
-            b.TryReadBigEndian(out int defaultValue).Should().BeTrue();
+            b.TryReadS4(out var defaultValue).Should().BeTrue();
             defaultValue.Should().Be(labelOffset - lookupOffset);
 
             // npairs, count of pairs
-            b.TryReadBigEndian(out int npairs).Should().BeTrue();
+            b.TryReadS4(out var npairs).Should().BeTrue();
             npairs.Should().Be(2);
 
             // first case key
-            b.TryReadBigEndian(out int case1Key).Should().BeTrue();
+            b.TryReadS4(out var case1Key).Should().BeTrue();
             case1Key.Should().Be(1);
 
             // first case offset should be distance from instruction to return
-            b.TryReadBigEndian(out int case1Offset).Should().BeTrue();
+            b.TryReadS4(out var case1Offset).Should().BeTrue();
             case1Offset.Should().Be(labelOffset - lookupOffset);
 
             // second case key
-            b.TryReadBigEndian(out int case2Key).Should().BeTrue();
+            b.TryReadS4(out var case2Key).Should().BeTrue();
             case2Key.Should().Be(2);
 
             // second case offset should be distance from instruction to return
-            b.TryReadBigEndian(out int case2Offset).Should().BeTrue();
+            b.TryReadS4(out var case2Offset).Should().BeTrue();
             case2Offset.Should().Be(labelOffset - lookupOffset);
 
             // last value should be return instruction
-            b.TryRead(out byte returnInstruction).Should().BeTrue();
+            b.TryReadU1(out var returnInstruction).Should().BeTrue();
             returnInstruction.Should().Be((byte)OpCode.Return);
         }
 
@@ -277,46 +277,46 @@ namespace IKVM.ByteCode.Tests.Encoding
                 .Return()
                 .WriteExceptionsTo(ref excpEncoder);
 
-            var codeReader = new SequenceReader<byte>(new ReadOnlySequence<byte>(code.ToArray()));
-            var excpReader = new SequenceReader<byte>(new ReadOnlySequence<byte>(excp.ToArray()));
+            var codeReader = new ClassFormatReader(code.ToArray());
+            var excpReader = new ClassFormatReader(excp.ToArray());
 
-            codeReader.TryRead(out byte i1).Should().BeTrue();
+            codeReader.TryReadU1(out var i1).Should().BeTrue();
             i1.Should().Be((byte)OpCode.Nop);
 
-            codeReader.TryRead(out byte i2).Should().BeTrue();
+            codeReader.TryReadU1(out var i2).Should().BeTrue();
             i2.Should().Be((byte)OpCode.Athrow);
 
-            codeReader.TryRead(out byte i3).Should().BeTrue();
+            codeReader.TryReadU1(out var i3).Should().BeTrue();
             i3.Should().Be((byte)OpCode.Goto);
 
-            codeReader.TryReadBigEndian(out ushort t3).Should().BeTrue();
+            codeReader.TryReadU2(out var t3).Should().BeTrue();
             t3.Should().Be(7);
 
-            codeReader.TryRead(out byte i4).Should().BeTrue();
+            codeReader.TryReadU1(out var i4).Should().BeTrue();
             i4.Should().Be((byte)OpCode.Nop);
 
-            codeReader.TryRead(out byte i5).Should().BeTrue();
+            codeReader.TryReadU1(out var i5).Should().BeTrue();
             i5.Should().Be((byte)OpCode.Goto);
 
-            codeReader.TryReadBigEndian(out ushort t5).Should().BeTrue();
+            codeReader.TryReadU2(out var t5).Should().BeTrue();
             t5.Should().Be(3);
 
-            codeReader.TryRead(out byte i6).Should().BeTrue();
+            codeReader.TryReadU1(out var i6).Should().BeTrue();
             i6.Should().Be((byte)OpCode.Return);
 
-            excpReader.TryReadBigEndian(out ushort eL).Should().BeTrue();
+            excpReader.TryReadU2(out var eL).Should().BeTrue();
             eL.Should().Be(1);
 
-            excpReader.TryReadBigEndian(out ushort e1S).Should().BeTrue();
+            excpReader.TryReadU2(out var e1S).Should().BeTrue();
             e1S.Should().Be(0);
 
-            excpReader.TryReadBigEndian(out ushort e1E).Should().BeTrue();
+            excpReader.TryReadU2(out var e1E).Should().BeTrue();
             e1E.Should().Be(5);
 
-            excpReader.TryReadBigEndian(out ushort e1H).Should().BeTrue();
+            excpReader.TryReadU2(out var e1H).Should().BeTrue();
             e1H.Should().Be(5);
 
-            excpReader.TryReadBigEndian(out ushort e1T).Should().BeTrue();
+            excpReader.TryReadU2(out var e1T).Should().BeTrue();
             e1T.Should().Be(0);
         }
 

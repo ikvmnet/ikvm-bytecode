@@ -1,9 +1,9 @@
-﻿using System.Buffers;
+﻿using System;
 
 namespace IKVM.ByteCode.Decoding
 {
 
-    public readonly record struct UnknownAttribute(ReadOnlySequence<byte> Data)
+    public readonly record struct UnknownAttribute(ReadOnlyMemory<byte> Data)
     {
 
         public static bool TryRead(ref ClassFormatReader reader, out UnknownAttribute attribute)
@@ -17,7 +17,7 @@ namespace IKVM.ByteCode.Decoding
             return true;
         }
 
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
         readonly bool _isNotNil = true;
 
         /// <summary>

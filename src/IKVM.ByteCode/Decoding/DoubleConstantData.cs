@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 
@@ -36,7 +35,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="data">The raw data buffer.</param>
         /// <param name="skip">The number of bytes to skip.</param>
-        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlySequence<byte> data, out int skip)
+        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlyMemory<byte> data, out int skip)
         {
             skip = 1;
 
