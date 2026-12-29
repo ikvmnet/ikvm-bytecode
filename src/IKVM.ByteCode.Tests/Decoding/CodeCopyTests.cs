@@ -245,7 +245,6 @@ namespace IKVM.ByteCode.Tests.Decoding
         {
 
             public ConstantHandle Get(in Constant value) => builder.Add(value);
-            public ConstantHandle Get(in ConstantTable table, ConstantHandle handle) => Get(table.Get(handle));
             public Utf8ConstantHandle Get(in Utf8Constant value) => throw new NotSupportedException();
             public IntegerConstantHandle Get(in IntegerConstant value) => throw new NotSupportedException();
             public FloatConstantHandle Get(in FloatConstant value) => throw new NotSupportedException();

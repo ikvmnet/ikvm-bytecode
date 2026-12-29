@@ -1028,15 +1028,6 @@ namespace IKVM.ByteCode.Decoding
             };
         }
 
-        readonly ConstantHandle IConstantPool.Get(in ConstantTable table, ConstantHandle handle)
-        {
-            // within the same class, it is the constant itself
-            if (IsSame(table))
-                return new ConstantHandle(GetRequiredKind(handle), handle.Slot);
-
-            return ((IConstantPool)this).Get(table.Get(handle));
-        }
-
         readonly Utf8ConstantHandle IConstantPool.Get(in Utf8Constant value)
         {
             if (value.IsNil)

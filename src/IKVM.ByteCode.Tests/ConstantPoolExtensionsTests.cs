@@ -51,6 +51,33 @@ namespace IKVM.ByteCode.Tests
         }
 
         /// <summary>
+        /// A pool that is not one of the library, and gives a class another name if it is asked for the handle of a class.
+        /// </summary>
+        class RenamingPool(IConstantPool pool) : IConstantPool
+        {
+
+            public ConstantHandle Get(in Constant value) => pool.Get(value);
+            public ClassConstantHandle Get(in ClassConstant value) => pool.Get(new ClassConstant("renamed/" + value.Name));
+            public Utf8ConstantHandle Get(in Utf8Constant value) => pool.Get(value);
+            public IntegerConstantHandle Get(in IntegerConstant value) => pool.Get(value);
+            public FloatConstantHandle Get(in FloatConstant value) => pool.Get(value);
+            public LongConstantHandle Get(in LongConstant value) => pool.Get(value);
+            public DoubleConstantHandle Get(in DoubleConstant value) => pool.Get(value);
+            public StringConstantHandle Get(in StringConstant value) => pool.Get(value);
+            public FieldrefConstantHandle Get(in FieldrefConstant value) => pool.Get(value);
+            public MethodrefConstantHandle Get(in MethodrefConstant value) => pool.Get(value);
+            public InterfaceMethodrefConstantHandle Get(in InterfaceMethodrefConstant value) => pool.Get(value);
+            public NameAndTypeConstantHandle Get(in NameAndTypeConstant value) => pool.Get(value);
+            public MethodHandleConstantHandle Get(in MethodHandleConstant value) => pool.Get(value);
+            public MethodTypeConstantHandle Get(in MethodTypeConstant value) => pool.Get(value);
+            public DynamicConstantHandle Get(in DynamicConstant value) => pool.Get(value);
+            public InvokeDynamicConstantHandle Get(in InvokeDynamicConstant value) => pool.Get(value);
+            public ModuleConstantHandle Get(in ModuleConstant value) => pool.Get(value);
+            public PackageConstantHandle Get(in PackageConstant value) => pool.Get(value);
+
+        }
+
+        /// <summary>
         /// Creates constants that have these bytes.
         /// </summary>
         static ConstantTable CreateConstants(params ConstantData[] constants) => new(Version, [default, .. constants]);
@@ -141,6 +168,25 @@ namespace IKVM.ByteCode.Tests
 
             var written = Read(builder);
             imported.Select(i => written.Get(i)).Should().Equal(values);
+        }
+
+        [TestMethod]
+        public void ShouldAskAnotherPoolForTheValue()
+        {
+            // each type of handle has its own method, which can do something else on the way
+            var constants = CreateEveryKind(out var values, out var handles);
+            var builder = new ConstantBuilder(Version);
+            var pool = new RenamingPool(builder);
+            var imported = handles.Select(i => Import(pool, constants, i)).ToArray();
+            var clazz = Array.FindIndex(handles, i => i.Kind == ConstantKind.Class);
+            var withoutType = pool.Import(constants, handles[clazz]);
+
+            var written = Read(builder);
+            written.Get(imported[clazz]).Should().Be((Constant)new ClassConstant("renamed/A"));
+            written.Get(withoutType).Should().Be((Constant)new ClassConstant("A"));
+            for (var i = 0; i < handles.Length; i++)
+                if (i != clazz)
+                    written.Get(imported[i]).Should().Be(values[i]);
         }
 
         [TestMethod]

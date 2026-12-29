@@ -1354,7 +1354,7 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="table">The constants of the class file.</param>
         /// <param name="handle">The handle of the constant in the class file.</param>
         /// <returns>The handle of the constant here.</returns>
-        ConstantHandle Import(in ConstantTable table, ConstantHandle handle)
+        internal ConstantHandle Import(in ConstantTable table, ConstantHandle handle)
         {
             if (_source.IsSame(table) == false)
             {
@@ -1421,11 +1421,6 @@ namespace IKVM.ByteCode.Encoding
         ConstantHandle IConstantPool.Get(in Constant value)
         {
             return value.IsNotNil ? GetOrAdd(value) : default;
-        }
-
-        ConstantHandle IConstantPool.Get(in ConstantTable table, ConstantHandle handle)
-        {
-            return Import(table, handle);
         }
 
         Utf8ConstantHandle IConstantPool.Get(in Utf8Constant value)

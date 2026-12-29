@@ -1,4 +1,5 @@
 ﻿using IKVM.ByteCode.Decoding;
+using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode
 {
@@ -9,13 +10,39 @@ namespace IKVM.ByteCode
     public static class ConstantPoolExtensions
     {
 
+        /// <summary>
+        /// Attempts to import a constant by its bytes, which gives the same as importing its value. Only a class file has the bytes, and any other pool has to be asked for the value.
+        /// </summary>
+        static bool TryImportBytes<TConstantView, TConstantPool>(TConstantPool pool, TConstantView view, ConstantHandle handle, out ConstantHandle imported)
+            where TConstantView : IConstantView
+            where TConstantPool : IConstantPool
+        {
+            imported = default;
+            if (handle.IsNil || view is not ConstantTable table)
+                return false;
+
+            if (pool is ConstantBuilder builder)
+            {
+                imported = builder.Import(table, handle);
+                return true;
+            }
+
+            // within the same class, it is the constant itself
+            if (pool is ConstantTable constants && constants.IsSame(table))
+            {
+                imported = new ConstantHandle(table.GetRequiredKind(handle), handle.Slot);
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Imports a <see cref="ConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
         public static ConstantHandle Import<TConstantView, TConstantPool>(this TConstantPool pool, TConstantView view, in ConstantHandle handle)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            // a class file has the bytes of its constants, which the pool can use as they are; any other view only has the values
-            return view is ConstantTable table ? pool.Get(table, handle) : pool.Get(view.Get(handle));
+            return TryImportBytes(pool, view, handle, out var imported) ? imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="Utf8ConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -23,7 +50,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? Utf8ConstantHandle.Nil : (Utf8ConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (Utf8ConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports an <see cref="IntegerConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -31,7 +58,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? IntegerConstantHandle.Nil : (IntegerConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (IntegerConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="FloatConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -39,7 +66,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? FloatConstantHandle.Nil : (FloatConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (FloatConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="LongConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -47,7 +74,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? LongConstantHandle.Nil : (LongConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (LongConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="DoubleConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -55,7 +82,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? DoubleConstantHandle.Nil : (DoubleConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (DoubleConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="ClassConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -63,7 +90,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? ClassConstantHandle.Nil : (ClassConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (ClassConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="StringConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -71,7 +98,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? StringConstantHandle.Nil : (StringConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (StringConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="FieldrefConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -79,7 +106,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? FieldrefConstantHandle.Nil : (FieldrefConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (FieldrefConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="MethodrefConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -87,7 +114,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? MethodrefConstantHandle.Nil : (MethodrefConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (MethodrefConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports an <see cref="InterfaceMethodrefConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -95,7 +122,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? InterfaceMethodrefConstantHandle.Nil : (InterfaceMethodrefConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (InterfaceMethodrefConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="NameAndTypeConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -103,7 +130,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? NameAndTypeConstantHandle.Nil : (NameAndTypeConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (NameAndTypeConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="MethodHandleConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -111,7 +138,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? MethodHandleConstantHandle.Nil : (MethodHandleConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (MethodHandleConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="MethodTypeConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -119,7 +146,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? MethodTypeConstantHandle.Nil : (MethodTypeConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (MethodTypeConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="DynamicConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -127,7 +154,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? DynamicConstantHandle.Nil : (DynamicConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (DynamicConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports an <see cref="InvokeDynamicConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -135,7 +162,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? InvokeDynamicConstantHandle.Nil : (InvokeDynamicConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (InvokeDynamicConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="ModuleConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -143,7 +170,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? ModuleConstantHandle.Nil : (ModuleConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (ModuleConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
         /// <summary>Imports a <see cref="PackageConstantHandle"/> from <paramref name="view"/> into <paramref name="pool"/>.</summary>
@@ -151,7 +178,7 @@ namespace IKVM.ByteCode
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            return handle.IsNil ? PackageConstantHandle.Nil : (PackageConstantHandle)pool.Import(view, (ConstantHandle)handle);
+            return TryImportBytes(pool, view, handle, out var imported) ? (PackageConstantHandle)imported : pool.Get(view.Get(handle));
         }
 
     }
