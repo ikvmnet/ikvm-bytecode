@@ -62,13 +62,23 @@ namespace IKVM.ByteCode.Decoding
         {
             constant = default;
 
-            if (reader.TryReadU2(out var length) == false)
-                return false;
-            if (reader.TryReadMany(length, out var value) == false)
+            if (TryReadBytes(ref reader, out var bytes) == false)
                 return false;
 
-            constant = new Utf8ConstantData(Decode(value, majorVersion));
+            constant = new Utf8ConstantData(Decode(bytes, majorVersion));
             return true;
+        }
+
+        /// <summary>
+        /// Attempts to read the bytes of the string, without the length in front of them.
+        /// </summary>
+        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="bytes">The bytes of the string.</param>
+        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        internal static bool TryReadBytes(ref ClassFormatReader reader, out ReadOnlyMemory<byte> bytes)
+        {
+            bytes = default;
+            return reader.TryReadU2(out var length) && reader.TryReadMany(length, out bytes);
         }
 
         /// <summary>

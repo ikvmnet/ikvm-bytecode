@@ -334,6 +334,24 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets the bytes of a string as they are in the class, without decoding them. That is enough to compare the string with a known one, such as the name of an attribute.
+        /// </summary>
+        /// <param name="handle">The constant handle.</param>
+        /// <returns>The bytes in the modified UTF-8 of Java, or none if the handle is nil. For a string of ASCII characters other than null, they are the same as in ASCII.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        public readonly ReadOnlyMemory<byte> GetBytes(Utf8ConstantHandle handle)
+        {
+            if (handle.IsNil)
+                return default;
+
+            var reader = new ClassFormatReader(ReadData(handle.Slot, ConstantKind.Utf8).Data);
+            if (Utf8ConstantData.TryReadBytes(ref reader, out var bytes) == false)
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Utf8);
+
+            return bytes;
+        }
+
+        /// <summary>
         /// Gets the <see cref="IntegerConstantData"/> value refered to by the <see cref="IntegerConstantHandle"/>.
         /// </summary>
         /// <param name="handle">The constant handle.</param>

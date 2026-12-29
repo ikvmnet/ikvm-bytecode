@@ -2,11 +2,13 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 using FluentAssertions;
 
 using IKVM.ByteCode.Decoding;
+using IKVM.ByteCode.Text;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -116,18 +118,56 @@ namespace IKVM.ByteCode.Tests.Decoding
         [TestMethod]
         public void ShouldThrowIfUtf8ConstantIsIncomplete()
         {
-            static string Read(ReadOnlyMemory<byte> data) => new ConstantTable(new ClassFormatVersion(52, 0), [default, new(ConstantKind.Utf8, data)]).Read(new Utf8ConstantHandle(1)).Value;
+            static ConstantTable Create(ReadOnlyMemory<byte> data) => new(new ClassFormatVersion(52, 0), [default, new(ConstantKind.Utf8, data)]);
 
             // the array goes on after the constant
             byte[] data = [0, 3, 0x41, 0x42, 0x43];
             for (int length = 0; length < data.Length; length++)
             {
-                var e = FluentActions.Invoking(() => Read(data.AsMemory(0, length))).Should().ThrowExactly<InvalidClassException>().Which;
-                e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
-                e.ConstantIndex.Should().Be(1);
+                var constants = Create(data.AsMemory(0, length));
+                foreach (var read in new Action[] { () => constants.Read(new Utf8ConstantHandle(1)), () => constants.GetBytes(new Utf8ConstantHandle(1)) })
+                {
+                    var e = read.Should().ThrowExactly<InvalidClassException>().Which;
+                    e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
+                    e.ConstantIndex.Should().Be(1);
+                }
             }
 
-            Read(data).Should().Be("ABC");
+            Create(data).Read(new Utf8ConstantHandle(1)).Value.Should().Be("ABC");
+            Create(data).GetBytes(new Utf8ConstantHandle(1)).ToArray().Should().Equal(0x41, 0x42, 0x43);
+        }
+
+        /// <summary>
+        /// The bytes are part of the class, so nothing is copied, and decoding them gives the string.
+        /// </summary>
+        [TestMethod]
+        public void ShouldGetBytesOfUtf8Constant()
+        {
+            var data = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(typeof(ConstantTableTests).Assembly.Location), nameof(Decoding), "ConstantReaderTests.class"));
+            using var c = ClassFile.Read(data);
+            var encoding = MUTF8Encoding.GetMUTF8(c.Version.Major);
+
+            var count = 0;
+            foreach (var i in c.Constants.Where(i => i.Kind == ConstantKind.Utf8))
+            {
+                var bytes = c.Constants.GetBytes((Utf8ConstantHandle)i);
+                bytes.ToArray().Should().Equal(encoding.GetBytes(c.Constants.Read((Utf8ConstantHandle)i).Value));
+                MemoryMarshal.TryGetArray(bytes, out var segment).Should().BeTrue();
+                segment.Array.Should().BeSameAs(data);
+                count++;
+            }
+
+            count.Should().BeGreaterThan(10);
+            c.Attributes.Count(i => c.Constants.GetBytes(i.Name).Span.SequenceEqual("SourceFile"u8)).Should().Be(1);
+        }
+
+        [TestMethod]
+        public void ShouldGetNoBytesWithoutUtf8Constant()
+        {
+            var c = ReadClass();
+            c.Constants.GetBytes(Utf8ConstantHandle.Nil).IsEmpty.Should().BeTrue();
+            FluentActions.Invoking(() => c.Constants.GetBytes(new Utf8ConstantHandle(c.This.Slot))).Should().Throw<ByteCodeException>();
+            FluentActions.Invoking(() => c.Constants.GetBytes(new Utf8ConstantHandle(ushort.MaxValue))).Should().Throw<ByteCodeException>();
         }
 
     }
