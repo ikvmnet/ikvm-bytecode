@@ -64,6 +64,14 @@ public static class Util
     }
     
     /// <summary>
+    /// Returns <c>true</c> if the opcode arguments are those of a switch, whose size depends on their values.
+    /// </summary>
+    public static bool HasSwitch(OpCodeArg[] args)
+    {
+        return args.Any(i => i.Type is "TableSwitch" or "LookupSwitch");
+    }
+    
+    /// <summary>
     /// Returns <c>true</c> if any of the opcode arguments has a wide version.
     /// </summary>
     public static bool HasWide(OpCodeArg[] args)

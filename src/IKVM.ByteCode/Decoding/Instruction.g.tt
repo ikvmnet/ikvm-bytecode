@@ -111,7 +111,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
 #>
                 case OpCode.<#= name #>:
 <#
-    if (inst is "tableswitch" or "lookupswitch")
+    if (Util.HasSwitch(args))
     {
 #>
                     ((<#= name #>Instruction)this).CopyTo(builder, Offset, offsets);
@@ -151,7 +151,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     var name = i.Value.Name;
     var args = i.Value.Args ?? [];
 
-    if (inst is "tableswitch" or "lookupswitch")
+    if (Util.HasSwitch(args))
         continue;
 #>
     /// <summary>
