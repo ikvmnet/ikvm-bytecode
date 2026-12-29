@@ -1,5 +1,7 @@
-﻿using System.Buffers;
+﻿using System;
+using System.Buffers;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 
 using FluentAssertions;
 
@@ -204,6 +206,101 @@ namespace IKVM.ByteCode.Tests.Decoding
             e.ErrorCode.Should().Be(ByteCodeErrorCode.UnknownOpCode);
             e.OpCode.Should().Be((OpCode)0xCB);
             e.Offset.Should().Be(1);
+        }
+
+        /// <summary>
+        /// Gets the code of a method with every instruction that has operands of a fixed size, each of them followed by its operands 1, 2, 3 and 4.
+        /// </summary>
+        static byte[] GetCodeWithOperands()
+        {
+            var code = new List<byte>();
+            foreach (var opcode in (OpCode[])Enum.GetValues(typeof(OpCode)))
+            {
+                if (opcode is OpCode.Wide or OpCode.TableSwitch or OpCode.LookupSwitch)
+                    continue;
+
+                var instruction = new CodeDecoder(new byte[] { (byte)opcode, 1, 2, 3, 4 }).ReadNext();
+                code.AddRange(instruction.Data.ToArray());
+            }
+
+            return code.ToArray();
+        }
+
+        /// <summary>
+        /// The decoder keeps the operands of an instruction, which must not make a difference to one that was created from the same data.
+        /// </summary>
+        [TestMethod]
+        public void ShouldEqualInstructionWithSameData()
+        {
+            foreach (var instruction in new CodeDecoder(GetCodeWithOperands()))
+            {
+                var created = new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data);
+                created.Should().Be(instruction);
+                created.GetHashCode().Should().Be(instruction.GetHashCode());
+                created.ToString().Should().Be(instruction.ToString());
+                created.Should().NotBe(new Instruction(instruction.Offset + 1, instruction.OpCode, instruction.IsWide, instruction.Data));
+            }
+        }
+
+        [TestMethod]
+        public void ShouldReadSameOperandsAtEndOfCodeAndInSeveralSegments()
+        {
+            static int GetSum(Instruction instruction) => instruction.OpCode switch
+            {
+                OpCode.Bipush => instruction.AsBipush().Value,
+                OpCode.Sipush => instruction.AsSipush().Value,
+                OpCode.Ldc => instruction.AsLdc().Constant.Slot,
+                OpCode.Iload => instruction.AsIload().Local,
+                OpCode.Iinc => instruction.AsIinc().Local * 1000 + instruction.AsIinc().Value,
+                OpCode.Goto => instruction.AsGoto().Target,
+                OpCode.GotoW => instruction.AsGotoW().Target,
+                OpCode.GetField => instruction.AsGetField().Field.Slot,
+                OpCode.InvokeInterface => instruction.AsInvokeInterface().Method.Slot * 1000 + instruction.AsInvokeInterface().Count * 10 + instruction.AsInvokeInterface().Zero,
+                OpCode.Multianewarray => instruction.AsMultianewarray().Type.Slot * 1000 + instruction.AsMultianewarray().Dimensions,
+                _ => -1,
+            };
+
+            foreach (var (opcode, expected) in new[] { (OpCode.Bipush, 1), (OpCode.Sipush, 0x0102), (OpCode.Ldc, 1), (OpCode.Iload, 1), (OpCode.Iinc, 1002), (OpCode.Goto, 0x0102), (OpCode.GotoW, 0x01020304), (OpCode.GetField, 0x0102), (OpCode.InvokeInterface, 0x0102 * 1000 + 3 * 10 + 4), (OpCode.Multianewarray, 0x0102 * 1000 + 3) })
+            {
+                var data = new CodeDecoder(new byte[] { (byte)opcode, 1, 2, 3, 4 }).ReadNext().Data.ToArray();
+
+                // nothing follows, although the array goes on
+                byte[] array = [0xFF, .. data, 0xFF, 0xFF, 0xFF, 0xFF];
+                GetSum(new CodeDecoder(array.AsMemory(1, data.Length)).ReadNext()).Should().Be(expected);
+
+                // cut at each position
+                for (int i = 1; i < data.Length; i++)
+                {
+                    var first = new Segment(data.AsMemory(0, i), null);
+                    var last = new Segment(data.AsMemory(i), first);
+                    var instruction = new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length)).ReadNext();
+                    instruction.Data.ToArray().Should().Equal(data);
+                    GetSum(instruction).Should().Be(expected);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A part of a sequence.
+        /// </summary>
+        sealed class Segment : ReadOnlySequenceSegment<byte>
+        {
+
+            /// <summary>
+            /// Initializes a new instance.
+            /// </summary>
+            /// <param name="memory"></param>
+            /// <param name="previous"></param>
+            public Segment(ReadOnlyMemory<byte> memory, Segment previous)
+            {
+                Memory = memory;
+                if (previous != null)
+                {
+                    RunningIndex = previous.RunningIndex + previous.Memory.Length;
+                    previous.Next = this;
+                }
+            }
+
         }
 
         static int ReadAll(byte[] code)

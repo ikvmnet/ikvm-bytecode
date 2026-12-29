@@ -288,7 +288,14 @@ namespace IKVM.ByteCode.Buffers
         /// <returns></returns>
         public static bool TryAdvance(ref this SequenceReader<byte> reader, long count)
         {
-            return reader.TryReadExact(count, out _);
+            if (count < 0)
+                throw new ArgumentOutOfRangeException(nameof(count));
+
+            if (count > reader.Remaining)
+                return false;
+
+            reader.Advance(count);
+            return true;
         }
 
 

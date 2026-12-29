@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -35,8 +36,7 @@ namespace IKVM.ByteCode.Decoding
             /// <inheritdoc />
             public bool MoveNext()
             {
-                _current = _decoder.ReadNext();
-                return _current.IsNotNil;
+                return _decoder.TryReadNext(out _current);
             }
 
             /// <inheritdoc />
@@ -54,6 +54,8 @@ namespace IKVM.ByteCode.Decoding
         }
 
         SequenceReader<byte> _reader;
+        readonly byte[]? _array;
+        readonly int _arrayOffset;
 
         /// <summary>
         /// Initializes a new instance.
@@ -62,6 +64,13 @@ namespace IKVM.ByteCode.Decoding
         public CodeDecoder(ReadOnlySequence<byte> data)
         {
             _reader = new SequenceReader<byte>(data);
+
+            // the code of a method is nearly always part of an array, which makes it faster to get the data of each instruction
+            if (SequenceMarshal.TryGetArray(data, out var segment))
+            {
+                _array = segment.Array;
+                _arrayOffset = segment.Offset;
+            }
         }
 
         /// <summary>
@@ -81,7 +90,7 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         public bool TryReadNext(out Instruction instruction)
         {
-            return Instruction.TryRead(ref _reader, out instruction);
+            return Instruction.TryRead(ref _reader, _array, _arrayOffset, out instruction);
         }
 
         /// <summary>
@@ -90,7 +99,8 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         public Instruction ReadNext()
         {
-            return Instruction.Read(ref _reader);
+            // if we don't have any data, we have no instruction to read, so return nil
+            return TryReadNext(out var instruction) ? instruction : default;
         }
 
         /// <summary>
