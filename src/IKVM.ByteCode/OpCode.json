@@ -1348,7 +1348,7 @@
     "jsr": {
         "byte": 168,
         "name": "Jsr",
-        "flow": "Next",
+        "flow": "Branch",
         "frequency": 0.0001,
         "args": [
             {
@@ -1360,7 +1360,7 @@
     "ret": {
         "byte": 169,
         "name": "Ret",
-        "flow": "Next",
+        "flow": "Branch",
         "frequency": 0.0000,
         "args": [
             {
@@ -1697,7 +1697,7 @@
     "goto_w": {
         "byte": 200,
         "name": "GotoW",
-        "flow": "Next",
+        "flow": "Branch",
         "frequency": 0.0000,
         "args": [
             {
@@ -1709,7 +1709,7 @@
     "jsr_w": {
         "byte": 201,
         "name": "JsrW",
-        "flow": "Next",
+        "flow": "Branch",
         "frequency": 0.0000,
         "args": [
             {
