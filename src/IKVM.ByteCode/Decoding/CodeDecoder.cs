@@ -80,30 +80,12 @@ namespace IKVM.ByteCode.Decoding
             if (_position >= _span.Length)
                 return false;
 
-            // the opcode is enough to know the size of nearly every instruction
-            var opcode = _span[_position];
-            int size = Instruction.Sizes[opcode];
-            if (size != 0 && size <= _span.Length - _position)
-                instruction = new Instruction(_position, (OpCode)opcode, false, _code.Slice(_position, size));
-            else
-                instruction = ReadOther(_code.Slice(_position), _position);
-
-            _position += instruction.Data.Length;
+            int size = Instruction.GetSize(_span.Slice(_position), _position);
+            var wide = _span[_position] == (byte)OpCode.Wide;
+            var opcode = (OpCode)_span[wide ? _position + 1 : _position];
+            instruction = new Instruction(_position, opcode, wide, _code.Slice(_position, size));
+            _position += size;
             return true;
-        }
-
-        /// <summary>
-        /// Reads an instruction that has a prefix or cases, that is not complete, or that is invalid.
-        /// </summary>
-        /// <param name="data">The code from the instruction on, which is not empty.</param>
-        /// <param name="offset">The bytecode offset of the instruction.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        static Instruction ReadOther(ReadOnlyMemory<byte> data, int offset)
-        {
-            int size = 0;
-            var reader = new ClassFormatReader(data);
-            Instruction.TryMeasure(ref reader, offset, out var opcode, out var wide, ref size);
-            return new Instruction(offset, opcode, wide, data.Slice(0, size));
         }
 
         /// <summary>

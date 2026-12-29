@@ -19,50 +19,6 @@ namespace IKVM.ByteCode.Decoding
     {
 
         /// <summary>
-        /// Attempts to peek at the next opcode.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
-        /// <param name="opcode">The opcode.</param>
-        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        /// <exception cref="ByteCodeException"></exception>
-        static bool TryPeekOpCode(ref ClassFormatReader reader, int offset, out OpCode opcode, out bool wide)
-        {
-            opcode = default;
-            wide = false;
-
-            // first instruction
-            if (reader.TryReadU1(out var opcodeByte) == false)
-                return false;
-
-            opcode = (OpCode)opcodeByte;
-            if (opcode.IsValid() == false)
-                throw ByteCodeErrors.UnknownOpCode(opcode, offset);
-
-            // opcode is first byte, if it's WIDE, the next one is needed as well
-            if (opcode == OpCode.Wide)
-            {
-                wide = true;
-
-                // read next opcode, which is modified opcode; wide alone is no instruction
-                if (reader.TryReadU1(out opcodeByte) == false)
-                    throw ByteCodeErrors.UnexpectedEndOfInstruction(opcode, offset);
-
-                opcode = (OpCode)opcodeByte;
-                if (opcode.IsValid() == false)
-                    throw ByteCodeErrors.UnknownOpCode(opcode, offset);
-                if (opcode == OpCode.Wide)
-                    throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
-
-                reader.Rewind(1);
-            }
-
-            reader.Rewind(1);
-            return true;
-        }
-
-        /// <summary>
         /// Attempts to read the next opcode.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
@@ -104,81 +60,74 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
-        /// Attempts to measure the instruction at the current position.
+        /// Attempts to measure the instruction at the start of the data.
         /// </summary>
         /// <param name="data">The raw data buffer.</param>
         /// <param name="offset">The bytecode offset.</param>
         /// <param name="size">The number of bytes read.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        /// <exception cref="InvalidOperationException"></exception>
         public static bool TryMeasure(ReadOnlyMemory<byte> data, int offset, ref int size)
         {
-            var reader = new ClassFormatReader(data);
-            return TryMeasure(ref reader, offset, ref size);
-        }
-
-        /// <summary>
-        /// Attempts to measure the instruction at the current position.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="offset">The bytecode offset.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        /// <exception cref="ByteCodeException"></exception>
-        /// <exception cref="InvalidOperationException"></exception>
-        internal static bool TryMeasure(ref ClassFormatReader reader, int offset, ref int size)
-        {
-            return TryMeasure(ref reader, offset, out _, out _, ref size);
-        }
-
-        /// <summary>
-        /// Attempts to measure the instruction at the current position.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="offset">The bytecode offset.</param>
-        /// <param name="opcode">The opcode.</param>
-        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        /// <exception cref="ByteCodeException"></exception>
-        internal static bool TryMeasure(ref ClassFormatReader reader, int offset, out OpCode opcode, out bool wide, ref int size)
-        {
-            // peek at the opcode so we can determine how to measure the instruction
-            if (TryPeekOpCode(ref reader, offset, out opcode, out wide) == false)
+            if (data.IsEmpty)
                 return false;
 
-            var measured = opcode switch
-            {
-                OpCode.TableSwitch => TableSwitchInstruction.TryMeasure(ref reader, offset, ref size),
-                OpCode.LookupSwitch => LookupSwitchInstruction.TryMeasure(ref reader, offset, ref size),
-                _ => TryMeasureFixed(ref reader, opcode, wide, offset, ref size),
-            };
-
-            if (measured == false)
-                throw ByteCodeErrors.UnexpectedEndOfInstruction(opcode, offset);
-
+            size += GetSize(data.Span, offset);
             return true;
         }
 
         /// <summary>
-        /// Attempts to measure an instruction whose size only depends on the opcode and the prefix.
+        /// Gets the number of bytes of the instruction at the start of the data.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="opcode">The opcode.</param>
-        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
-        /// <param name="offset">The bytecode offset.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        /// <exception cref="ByteCodeException"></exception>
-        static bool TryMeasureFixed(ref ClassFormatReader reader, OpCode opcode, bool wide, int offset, ref int size)
+        /// <param name="data">The code from the instruction on, which is not empty.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <exception cref="ByteCodeException">The instruction is invalid, or not complete.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static int GetSize(ReadOnlySpan<byte> data, int offset)
         {
-            int fixedSize = wide ? WideSizes[(int)opcode] : Sizes[(int)opcode];
-            if (fixedSize == 0)
-                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
+            // the opcode is enough to know the size of nearly every instruction
+            int size = Sizes[data[0]];
+            if (size == 0)
+                size = GetVariableSize(data, offset);
 
-            size += fixedSize;
-            return reader.TryAdvance(fixedSize);
+            if (size > data.Length)
+                throw ByteCodeErrors.UnexpectedEndOfInstruction((OpCode)data[0], offset);
+
+            return size;
+        }
+
+        /// <summary>
+        /// Gets the number of bytes of an instruction that is a switch or has a prefix.
+        /// </summary>
+        /// <param name="data">The code from the instruction on.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        static int GetVariableSize(ReadOnlySpan<byte> data, int offset)
+        {
+            switch ((OpCode)data[0])
+            {
+                case OpCode.TableSwitch:
+                    return TableSwitchInstruction.GetSize(data, offset);
+                case OpCode.LookupSwitch:
+                    return LookupSwitchInstruction.GetSize(data, offset);
+                case OpCode.Wide:
+                    if (data.Length < 2)
+                        throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.Wide, offset);
+
+                    var opcode = (OpCode)data[1];
+                    if (opcode.IsValid() == false)
+                        throw ByteCodeErrors.UnknownOpCode(opcode, offset);
+
+                    int size = WideSizes[(int)opcode];
+                    if (size == 0)
+                        throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
+                    if (size > data.Length)
+                        throw ByteCodeErrors.UnexpectedEndOfInstruction(opcode, offset);
+
+                    return size;
+                default:
+                    throw ByteCodeErrors.UnknownOpCode((OpCode)data[0], offset);
+            }
         }
 
         /// <summary>

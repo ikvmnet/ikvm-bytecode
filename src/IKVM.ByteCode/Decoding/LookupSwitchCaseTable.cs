@@ -63,27 +63,18 @@ namespace IKVM.ByteCode.Decoding
         const int MaxCount = (ushort.MaxValue - 12) / 8;
 
         /// <summary>
-        /// Attepmpts to measure the structure.
+        /// Checks the number of cases.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
+        /// <param name="count">The number of cases.</param>
         /// <param name="offset">The bytecode offset of the instruction, which is reported by errors.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref ClassFormatReader reader, int offset, ref int size)
+        /// <returns>The same number.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        internal static int CheckCount(int count, int offset)
         {
-            size += 4;
-            if (reader.TryReadS4(out var npairs) == false)
-                return false;
+            if (count is < 0 or > MaxCount)
+                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, count, offset);
 
-            if (npairs is < 0 or > MaxCount)
-                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
-
-            var pairsSize = npairs * 8;
-            size += pairsSize;
-            if (reader.TryAdvance(pairsSize) == false)
-                return false;
-
-            return true;
+            return count;
         }
 
         /// <summary>
@@ -100,10 +91,7 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadS4(out var npairs) == false)
                 return false;
 
-            if (npairs is < 0 or > MaxCount)
-                throw ByteCodeErrors.InvalidSwitchCaseCount(OpCode.LookupSwitch, npairs, offset);
-
-            var pairsSize = npairs * 8;
+            var pairsSize = CheckCount(npairs, offset) * 8;
             if (reader.TryReadMany(pairsSize, out var items) == false)
                 return false;
 

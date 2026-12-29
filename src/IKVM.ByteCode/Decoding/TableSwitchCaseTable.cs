@@ -63,23 +63,6 @@ namespace IKVM.ByteCode.Decoding
         internal const int MaxCount = (ushort.MaxValue - 16) / 4;
 
         /// <summary>
-        /// Attepmpts to measure the structure.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="size">The number of bytes read.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref ClassFormatReader reader, int count, ref int size)
-        {
-            // each item between low/high inclusive is a 4 byte label
-            var l = count * 4;
-            size += l;
-            if (reader.TryAdvance(l) == false)
-                return false;
-
-            return true;
-        }
-
-        /// <summary>
         /// Attempts to read the structure.
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
