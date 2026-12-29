@@ -491,6 +491,53 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         /// <summary>
+        /// The cases can be read one after the other or by their index, and also if the data is not in one piece.
+        /// </summary>
+        [TestMethod]
+        public void ShouldReadCasesOfSwitches()
+        {
+            byte[] tableSwitch = [(byte)OpCode.TableSwitch, 0, 0, 0, 0, 0, 0, 50, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 1, 0, 0, 0, 60, 0xFF, 0xFF, 0xFF, 0xFE, 1, 2, 3, 4];
+            byte[] lookupSwitch = [(byte)OpCode.LookupSwitch, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 2, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 60, 1, 2, 3, 4, 0xFF, 0xFF, 0xFF, 0xFE];
+
+            for (int i = 0; i < 28; i++)
+            {
+                var table = new CodeDecoder(Cut(tableSwitch, i)).ReadNext().AsTableSwitch();
+                table.DefaultTarget.Should().Be(50);
+                table.Low.Should().Be(-1);
+                table.High.Should().Be(1);
+                table.Cases.Should().Equal(60, -2, 0x01020304);
+                new[] { table.Cases[0], table.Cases[1], table.Cases[2] }.Should().Equal(60, -2, 0x01020304);
+                TableSwitchInstruction.TryRead(Cut(tableSwitch, i), 0, out var read).Should().BeTrue();
+                read.Cases.Should().Equal(table.Cases);
+
+                var lookup = new CodeDecoder(Cut(lookupSwitch, i)).ReadNext().AsLookupSwitch();
+                lookup.DefaultTarget.Should().Be(50);
+                lookup.Cases.Should().Equal(new LookupSwitchCase(-1, 60), new LookupSwitchCase(0x01020304, -2));
+                new[] { lookup.Cases[0], lookup.Cases[1] }.Should().Equal(lookup.Cases);
+                FluentActions.Invoking(() => lookup.Cases[2]).Should().Throw<ArgumentOutOfRangeException>();
+                FluentActions.Invoking(() => lookup.Cases[-1]).Should().Throw<ArgumentOutOfRangeException>();
+            }
+
+            default(TableSwitchCaseTable).Should().BeEmpty();
+            LookupSwitchCaseTable.Empty.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Gets a sequence of two parts, or of one that is in an array if the first part would be empty.
+        /// </summary>
+        /// <param name="data">The data.</param>
+        /// <param name="length">The length of the first part.</param>
+        static ReadOnlySequence<byte> Cut(byte[] data, int length)
+        {
+            if (length == 0)
+                return new ReadOnlySequence<byte>(data);
+
+            var first = new Segment(data.AsMemory(0, length), null);
+            var last = new Segment(data.AsMemory(length), first);
+            return new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length);
+        }
+
+        /// <summary>
         /// What somebody creates does not have to be an instruction, so the data is only read after it has been checked.
         /// </summary>
         [TestMethod]

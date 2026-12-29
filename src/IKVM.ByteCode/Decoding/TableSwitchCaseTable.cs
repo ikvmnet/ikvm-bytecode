@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -17,38 +18,26 @@ namespace IKVM.ByteCode.Decoding
         public struct Enumerator : IEnumerator<int>
         {
 
-            readonly ReadOnlySequence<byte> _data;
+            readonly TableSwitchCaseTable _table;
             int _index;
 
             /// <summary>
             /// Initializes a new instance.
             /// </summary>
-            /// <param name="data">The raw data buffer.</param>
-            internal Enumerator(ReadOnlySequence<byte> data)
+            /// <param name="table">The table to enumerate the items of.</param>
+            internal Enumerator(TableSwitchCaseTable table)
             {
-                _data = data;
+                _table = table;
                 _index = -1;
             }
 
             /// <inheritdoc />
-            public readonly int Current
-            {
-                get
-                {
-                    var reader = new SequenceReader<byte>(_data);
-                    if (reader.TryAdvance(_index * 4) == false)
-                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
-                    if (reader.TryReadBigEndian(out int target) == false)
-                        throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
-
-                    return target;
-                }
-            }
+            public readonly int Current => _table.GetItem(_index);
 
             /// <inheritdoc />
             public bool MoveNext()
             {
-                return ++_index < (_data.Length / 4);
+                return ++_index < _table.Count;
             }
 
             /// <inheritdoc />
@@ -114,7 +103,9 @@ namespace IKVM.ByteCode.Decoding
 
         public static readonly TableSwitchCaseTable Empty = new(ReadOnlySequence<byte>.Empty);
 
-        readonly ReadOnlySequence<byte> _data;
+        readonly object? _source;
+        readonly int _start;
+        readonly int _count;
 
         /// <summary>
         /// Initializes a new instance.
@@ -122,7 +113,8 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="data">The raw data buffer.</param>
         internal TableSwitchCaseTable(ReadOnlySequence<byte> data)
         {
-            _data = data;
+            _source = ByteSource.GetSource(ByteSource.GetMemory(data), out _start);
+            _count = (int)data.Length / 4;
         }
 
         /// <summary>
@@ -142,24 +134,18 @@ namespace IKVM.ByteCode.Decoding
             if (index >= Count || index < 0)
                 throw new ArgumentOutOfRangeException(nameof(index));
 
-            var reader = new SequenceReader<byte>(_data);
-            if (reader.TryAdvance(index * 4) == false)
-                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
-            if (reader.TryReadBigEndian(out int target) == false)
-                throw ByteCodeErrors.UnexpectedEndOfSwitchCases(OpCode.TableSwitch);
-
-            return target;
+            return BinaryPrimitives.ReadInt32BigEndian(ByteSource.GetSpan(_source!, _start + index * 4, 4));
         }
 
         /// <summary>
         /// Gets the number of matches.
         /// </summary>
-        public readonly int Count => (int)_data.Length / 4;
+        public readonly int Count => _count;
 
         /// <summary>
         /// Gets an enumerator over the matches.
         /// </summary>
-        public readonly Enumerator GetEnumerator() => new Enumerator(_data);
+        public readonly Enumerator GetEnumerator() => new Enumerator(this);
 
         /// <inheritdoc />
         readonly IEnumerator<int> IEnumerable<int>.GetEnumerator() => GetEnumerator();

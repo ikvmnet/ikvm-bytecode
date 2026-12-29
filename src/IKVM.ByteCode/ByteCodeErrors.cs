@@ -523,18 +523,6 @@ namespace IKVM.ByteCode
         }
 
         /// <summary>
-        /// The data of the cases of a switch instruction ended before the requested case.
-        /// </summary>
-        /// <param name="opcode">The opcode of the instruction.</param>
-        public static InvalidCodeException UnexpectedEndOfSwitchCases(OpCode opcode)
-        {
-            return new InvalidCodeException(ByteCodeErrorCode.UnexpectedEndOfData, $"Unexpected end of data while reading cases of {opcode} instruction.")
-            {
-                OpCode = opcode,
-            };
-        }
-
-        /// <summary>
         /// A jump cannot be written since the distance to its target does not fit in two bytes.
         /// </summary>
         /// <param name="opcode">The opcode of the jump.</param>
