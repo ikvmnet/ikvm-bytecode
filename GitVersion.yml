@@ -20,5 +20,8 @@ calculation:
       # with develop here too, a pull request to main would get the next minor version
       source-branches:
       - main
+    # any other branch: count the commits, so that each build gets a version of its own
+    unknown:
+      mode: ContinuousDelivery
 output:
   assembly-file-versioning-format: '{Major}.{Minor}.{Patch}.{WeightedPreReleaseNumber ?? 0}'
