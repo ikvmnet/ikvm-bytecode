@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/dist/">
+    <Project Path="src/dist-nuget/dist-nuget.csproj" />
+    <Project Path="src/dist-tests/dist-tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
+    <File Path=".github/workflows/IKVM.ByteCode.yml" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="FUNDING.yml" />
+    <File Path="GitVersion.yml" />
+    <File Path="global.json" />
+    <File Path="IKVM.ByteCode.dist.msbuildproj" />
+    <File Path="LICENSE" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="src/IKVM.ByteCode.Console/IKVM.ByteCode.Console.csproj" />
+  <Project Path="src/IKVM.ByteCode.Tests/IKVM.ByteCode.Tests.csproj" />
+  <Project Path="src/IKVM.ByteCode/IKVM.ByteCode.csproj" />
+</Solution>

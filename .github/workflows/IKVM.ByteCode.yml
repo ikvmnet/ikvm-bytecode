@@ -2,6 +2,11 @@ name: IKVM.ByteCode
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this build to nuget.org, creating the GitHub release if one does not exist.
+        type: boolean
+        default: false
   push:
     branches:
     - main
@@ -13,6 +18,11 @@ on:
   release:
     types:
     - created
+
+# A new push to a pull request cancels its earlier runs. Every other run has a group of its own, so it is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -54,7 +64,7 @@ jobs:
         GITHUB_REPOS: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     - name: NuGet Restore
-      run: dotnet restore IKVM.ByteCode.sln
+      run: dotnet restore IKVM.ByteCode.slnx
     - name: Build
       run: |
         dotnet msbuild /m /bl \
@@ -235,6 +245,10 @@ jobs:
       contents: write
       packages: write
       id-token: write
+    env:
+      # The GitHub release and the push to nuget.org need a tag, or a manual run that asks for them.
+      # The push to GitHub Packages doesn't depend on this.
+      PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish == true }}
     steps:
     - name: Checkout Source
       uses: actions/checkout@v7
@@ -258,15 +272,18 @@ jobs:
       with:
         name: nuget
         path: dist/nuget
+    # Without a tag, the action creates one on the commit that was built. A release that already exists keeps its notes.
     - name: Create Release
-      if: github.ref_type == 'tag'
+      if: env.PUBLISH == 'true'
       uses: ncipollo/release-action@v1
       with:
         tag: ${{ steps.GitVersion.outputs.semVer }}
+        commit: ${{ github.sha }}
         allowUpdates: true
         omitBodyDuringUpdate: true
         artifacts: dist/nuget/*.nupkg,dist/nuget/*.snupkg
-        makeLatest: true
+        prerelease: ${{ contains(steps.GitVersion.outputs.semVer, '-') }}
+        makeLatest: ${{ !contains(steps.GitVersion.outputs.semVer, '-') }}
         token: ${{ secrets.GITHUB_TOKEN }}
     - name: Push NuGet (GitHub)
       if: github.event_name != 'pull_request'
@@ -277,13 +294,13 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     # NUGET_USER is the nuget.org username, not an organization, that created the trusted publishing policy
     - name: NuGet Login
-      if: github.ref_type == 'tag'
+      if: env.PUBLISH == 'true'
       id: NuGetLogin
       uses: NuGet/login@v1
       with:
         user: ${{ secrets.NUGET_USER }}
     - name: Push NuGet
-      if: github.ref_type == 'tag'
+      if: env.PUBLISH == 'true'
       shell: pwsh
       run: dotnet nuget push dist/nuget/*.nupkg --source $env:NUGET_REPOS --api-key $env:NUGET_TOKEN --skip-duplicate
       env:
