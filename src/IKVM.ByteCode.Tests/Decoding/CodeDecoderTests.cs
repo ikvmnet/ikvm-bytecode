@@ -273,6 +273,49 @@ namespace IKVM.ByteCode.Tests.Decoding
             count.Should().Be(199 + 13);
         }
 
+        /// <summary>
+        /// The properties for the operands have to return the same as the struct for each opcode, whatever the operand is called there.
+        /// </summary>
+        [TestMethod]
+        public void ShouldReadOperandsWithoutKnowingOpCode()
+        {
+            byte[] code = [.. GetCodeWithOperands(), (byte)OpCode.Wide, (byte)OpCode.Iload, 1, 2, (byte)OpCode.Wide, (byte)OpCode.Iinc, 1, 2, 0xFF, 0xFE, (byte)OpCode.Iinc, 1, 0xFE, (byte)OpCode.Bipush, 0xFF, (byte)OpCode.Goto, 0xFF, 0xFE];
+
+            foreach (var instruction in new CodeDecoder(code))
+            {
+                var converted = typeof(Instruction).GetMethod($"As{instruction.OpCode}").Invoke(instruction, null);
+                var operands = new Dictionary<string, object>();
+                foreach (var field in converted.GetType().GetFields())
+                {
+                    var value = field.GetValue(converted);
+                    var name = value is ConstantHandle ? "Constant" : field.Name is "Local" or "Target" ? field.Name : "Value";
+                    if (operands.ContainsKey(name) == false)
+                        operands.Add(name, value);
+                }
+
+                // also without what the decoder knows about it
+                foreach (var i in new[] { instruction, new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data) })
+                {
+                    i.Constant.Should().Be(operands.TryGetValue("Constant", out var constant) ? (ConstantHandle)constant : ConstantHandle.Nil);
+
+                    foreach (var name in new[] { "Local", "Target", "Value" })
+                    {
+                        Func<int> get = () => name switch { "Local" => i.Local, "Target" => i.Target, _ => i.Value };
+                        if (operands.TryGetValue(name, out var expected))
+                            get().Should().Be(Convert.ToInt32(expected));
+                        else
+                            get.Should().Throw<InvalidOperationException>();
+                    }
+                }
+            }
+        }
+
+        [TestMethod]
+        public void ShouldPrintInstructionWithoutItsOperands()
+        {
+            new CodeDecoder(new byte[] { (byte)OpCode.Bipush, 1 }).ReadNext().ToString().Should().Be("Instruction { IsNil = False, IsNotNil = True, Offset = 0, OpCode = Bipush, IsWide = False, Data = System.ReadOnlyMemory<Byte>[2] }");
+        }
+
         [TestMethod]
         public void ShouldKeepPrefixInConvertedInstruction()
         {
@@ -367,6 +410,7 @@ namespace IKVM.ByteCode.Tests.Decoding
                 foreach (var i in new[] { instruction, new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data) })
                 {
                     convert.Invoke(i, null).Should().Be(convert.Invoke(expected, null));
+                    i.Constant.Should().Be(expected.Constant);
                 }
             }
 

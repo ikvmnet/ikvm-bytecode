@@ -5,6 +5,7 @@
 <#@ import namespace="System.IO" #>
 <#@ import namespace="System.Collections.Generic" #>
 <#@ import namespace="System.Linq" #>
+<#@ import namespace="System.Text.RegularExpressions" #>
 <#@ import namespace="Newtonsoft.Json" #>
 <#@ import namespace="Newtonsoft.Json.Linq" #>
 <#@ output extension=".cs" #>
@@ -38,6 +39,61 @@ namespace IKVM.ByteCode.Decoding
         [
 <#= BuildSizes(OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))), true) #>
         ];
+
+        /// <summary>
+        /// Gets the size of the index of the constant that an instruction refers to by its opcode, or 0 if it refers to none.
+        /// </summary>
+        static readonly byte[] ConstantSizes =
+        [
+<#= BuildOperandSizes(OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))), "C") #>
+        ];
+
+        /// <summary>
+        /// Gets the size of the index of the local variable that an instruction uses by its opcode, or 0 if it uses none.
+        /// </summary>
+        static readonly byte[] LocalSizes =
+        [
+<#= BuildOperandSizes(OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))), "L") #>
+        ];
+
+        /// <summary>
+        /// Gets the size of the target that an instruction jumps to by its opcode, or 0 if it has none. A switch has several.
+        /// </summary>
+        static readonly byte[] TargetSizes =
+        [
+<#= BuildOperandSizes(OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))), "J") #>
+        ];
+
+        /// <summary>
+        /// Reads the number among the operands of an instruction.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidOperationException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int ReadValue(object? source, int start, long offsetAndSize, int bits)
+        {
+            switch ((OpCode)(byte)bits)
+            {
+<#
+foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))))
+{
+    var arg = (i.Value.Args ?? []).FirstOrDefault(arg => arg.Type[0] is 'S' or 'U');
+    if (i.Value.Hide || arg == null)
+        continue;
+#>
+                case OpCode.<#= i.Value.Name #>:
+                    return Read<#= i.Value.Name #>(source, start, offsetAndSize, bits).<#= arg.Name #>;
+<#
+}
+#>
+                default:
+                    throw CreateOperandException((OpCode)(byte)bits, "number");
+            }
+        }
 
 <#
 foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))))
@@ -496,6 +552,20 @@ static int GetSize(OpCodeArg arg, bool wide)
     return Util.GetRealType(arg, wide)[1] - '0';
 }
 
+/// <summary>
+/// Returns the size of the first operand of each opcode whose type begins with the given letter, or 0 if there is none.
+/// </summary>
+static string BuildOperandSizes(OpCodeFile file, string type)
+{
+    var sizes = new int[256];
+
+    foreach (var i in file)
+        if (i.Value.Hide == false && i.Value.Args?.FirstOrDefault(arg => Regex.IsMatch(arg.Type, $"^{type}[0-9]$")) is { } arg)
+            sizes[i.Value.Byte] = GetSize(arg, false);
+
+    return BuildTable(sizes);
+}
+
 static string BuildSizes(OpCodeFile file, bool wide)
 {
     var sizes = new int[256];
@@ -509,6 +579,11 @@ static string BuildSizes(OpCodeFile file, bool wide)
         sizes[i.Value.Byte] = (wide ? 2 : 1) + args.Sum(arg => GetSize(arg, wide));
     }
 
+    return BuildTable(sizes);
+}
+
+static string BuildTable(int[] sizes)
+{
     return string.Join("\r\n", Enumerable.Range(0, 16).Select(row => "            " + string.Join(", ", sizes.Skip(row * 16).Take(16)) + ","));
 }
 

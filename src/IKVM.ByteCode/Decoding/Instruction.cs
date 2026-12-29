@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -444,6 +445,74 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Reads the constant of an instruction for which <see cref="Constant"/> has no shortcut.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static ConstantHandle ReadConstant(object? source, int start, long offsetAndSize, int bits)
+        {
+            var opcode = (OpCode)(byte)bits;
+            if (ConstantSizes[(int)opcode] == 2)
+                return new ConstantHandle(ConstantKind.Unknown, (ushort)(ReadOperands(source, start, offsetAndSize, bits, opcode) >> 16));
+
+            var inArray = (bits & InArray) == InArray;
+            return new ConstantHandle(ConstantKind.Unknown, inArray ? ByteSource.AsArray(source)[start + 1] : (byte)(ReadOperands(source, start, offsetAndSize, bits, opcode) >> 24));
+        }
+
+        /// <summary>
+        /// Reads the local variable of an instruction for which <see cref="Local"/> has no shortcut.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidOperationException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static ushort ReadLocal(object? source, int start, long offsetAndSize, int bits)
+        {
+            var opcode = (OpCode)(byte)bits;
+            if (LocalSizes[(int)opcode] == 0)
+                throw CreateOperandException(opcode, "local variable");
+
+            return (ushort)(ReadOperands(source, start, offsetAndSize, bits, opcode) >> 16);
+        }
+
+        /// <summary>
+        /// Reads the target of an instruction for which <see cref="Target"/> has no shortcut.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidOperationException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int ReadTarget(object? source, int start, long offsetAndSize, int bits)
+        {
+            var opcode = (OpCode)(byte)bits;
+            if (TargetSizes[(int)opcode] == 0)
+                throw CreateOperandException(opcode, "single target");
+
+            var operands = ReadOperands(source, start, offsetAndSize, bits, opcode);
+            return TargetSizes[(int)opcode] == 2 ? (short)(operands >> 16) : (int)operands;
+        }
+
+        /// <summary>
+        /// Creates the exception for an operand that an instruction does not have.
+        /// </summary>
+        /// <param name="opcode">The opcode of the instruction.</param>
+        /// <param name="operand">What it does not have.</param>
+        static InvalidOperationException CreateOperandException(OpCode opcode, string operand)
+        {
+            return new InvalidOperationException($"An instruction of opcode '{opcode}' has no {operand}.");
+        }
+
+        /// <summary>
         /// The object that holds the bytes of the instruction. It is an array if the bits say so. See <see cref="ByteSource"/>.
         /// </summary>
         readonly object? _source;
@@ -575,6 +644,84 @@ namespace IKVM.ByteCode.Decoding
         /// Gets the underlying data of the instruction. It is part of the memory that the code was read from, or of a copy if the code was split into several pieces.
         /// </summary>
         public readonly ReadOnlyMemory<byte> Data => _source != null ? ByteSource.GetMemory(_source, _start, Size) : default;
+
+        /// <summary>
+        /// Gets the constant that the instruction refers to, or a nil handle if it refers to none.
+        /// </summary>
+        /// <exception cref="ByteCodeException">The instruction did not come from a decoder, and its data is something else.</exception>
+        public readonly ConstantHandle Constant
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                var size = ConstantSizes[(byte)_bits];
+                if (size == 0)
+                    return ConstantHandle.Nil;
+
+                if (size == 2 && (_bits & InArray) == InArray)
+                {
+                    var array = ByteSource.AsArray(_source);
+                    return new ConstantHandle(ConstantKind.Unknown, (ushort)(array[_start + 1] << 8 | array[_start + 2]));
+                }
+
+                return ReadConstant(_source, _start, _offsetAndSize, _bits);
+            }
+        }
+
+        /// <summary>
+        /// Gets the index of the local variable that the instruction loads, stores or changes. The opcodes that contain the index, such as <c>iload_1</c>, have no operand for it.
+        /// </summary>
+        /// <exception cref="ByteCodeException">The instruction did not come from a decoder, and its data is something else.</exception>
+        /// <exception cref="InvalidOperationException">The instruction has no such operand.</exception>
+        public readonly ushort Local
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if (LocalSizes[(byte)_bits] != 0 && (_bits & InArray) == InArray)
+                    return ByteSource.AsArray(_source)[_start + 1];
+
+                return ReadLocal(_source, _start, _offsetAndSize, _bits);
+            }
+        }
+
+        /// <summary>
+        /// Gets how far the instruction that this one jumps to is away from it. A switch has several targets, so this is not for a switch.
+        /// </summary>
+        /// <exception cref="ByteCodeException">The instruction did not come from a decoder, and its data is something else.</exception>
+        /// <exception cref="InvalidOperationException">The instruction has no such operand.</exception>
+        public readonly int Target
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if (TargetSizes[(byte)_bits] == 2 && (_bits & InArray) == InArray)
+                {
+                    var array = ByteSource.AsArray(_source);
+                    return (short)(array[_start + 1] << 8 | array[_start + 2]);
+                }
+
+                return ReadTarget(_source, _start, _offsetAndSize, _bits);
+            }
+        }
+
+        /// <summary>
+        /// Gets the first number among the operands: what <c>bipush</c> and <c>sipush</c> push, what <c>iinc</c> adds, the type of <c>newarray</c>, the count of <c>invokeinterface</c>, or the
+        /// dimensions of <c>multianewarray</c>.
+        /// </summary>
+        /// <exception cref="ByteCodeException">The instruction did not come from a decoder, and its data is something else.</exception>
+        /// <exception cref="InvalidOperationException">The instruction has no such operand.</exception>
+        public readonly int Value => ReadValue(_source, _start, _offsetAndSize, _bits);
+
+        /// <summary>
+        /// Adds the parts that every instruction has to a text. The operands are not among them.
+        /// </summary>
+        /// <param name="builder">Receives the text.</param>
+        readonly bool PrintMembers(StringBuilder builder)
+        {
+            builder.Append($"{nameof(IsNil)} = {IsNil}, {nameof(IsNotNil)} = {IsNotNil}, {nameof(Offset)} = {Offset}, {nameof(OpCode)} = {OpCode}, {nameof(IsWide)} = {IsWide}, {nameof(Data)} = {Data}");
+            return true;
+        }
 
         /// <inheritdoc />
         public readonly bool Equals(Instruction other)
