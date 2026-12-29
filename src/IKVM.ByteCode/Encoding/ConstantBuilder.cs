@@ -16,26 +16,12 @@ namespace IKVM.ByteCode.Encoding
         readonly ClassFormatVersion _version;
         readonly MUTF8Encoding _mutf8;
         readonly BlobBuilder _builder = new();
-        ushort _next = 1;
 
-        Dictionary<ReadOnlyMemory<byte>, Utf8ConstantHandle>? _blobUtf8Cache;
-        Dictionary<string, Utf8ConstantHandle>? _stringUtf8Cache;
-        Dictionary<int, IntegerConstantHandle>? _integerCache;
-        Dictionary<long, LongConstantHandle>? _longCache;
-        Dictionary<float, FloatConstantHandle>? _floatCache;
-        Dictionary<double, DoubleConstantHandle>? _doubleCache;
-        Dictionary<Utf8ConstantHandle, ClassConstantHandle>? _classCache;
-        Dictionary<Utf8ConstantHandle, StringConstantHandle>? _stringCache;
-        Dictionary<(Utf8ConstantHandle, Utf8ConstantHandle), NameAndTypeConstantHandle>? _nameAndTypeCache;
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), FieldrefConstantHandle>? _fieldrefCache;
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), MethodrefConstantHandle>? _methodrefCache;
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), InterfaceMethodrefConstantHandle>? _interfaceMethodrefCache;
-        Dictionary<(MethodHandleKind kind, RefConstantHandle reference), MethodHandleConstantHandle>? _methodHandleCache;
-        Dictionary<Utf8ConstantHandle, MethodTypeConstantHandle>? _methodTypeCache;
-        Dictionary<(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType), DynamicConstantHandle>? _dynamicCache;
-        Dictionary<(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType), InvokeDynamicConstantHandle>? _invokeDynamicCache;
-        Dictionary<Utf8ConstantHandle, ModuleConstantHandle>? _moduleCache;
-        Dictionary<Utf8ConstantHandle, PackageConstantHandle>? _packageCache;
+        // the slot of every constant by its bytes, which begin with the kind, so that one table is enough for all kinds
+        readonly Dictionary<ReadOnlyMemory<byte>, ushort> _slots = new(new ReadOnlyByteMemoryEqualityComparer());
+
+        byte[] _buffer = new byte[256];
+        int _next = 1;
 
         /// <summary>
         /// Initializes a new instance.
@@ -46,42 +32,6 @@ namespace IKVM.ByteCode.Encoding
             _version = version;
             _mutf8 = MUTF8Encoding.GetMUTF8(version.Major);
         }
-
-        Dictionary<ReadOnlyMemory<byte>, Utf8ConstantHandle> BlobUtf8Cache => _blobUtf8Cache ??= new(new ReadOnlyByteMemoryEqualityComparer());
-
-        Dictionary<string, Utf8ConstantHandle> StringUtf8Cache => _stringUtf8Cache ??= [];
-
-        Dictionary<int, IntegerConstantHandle> IntegerCache => _integerCache ??= [];
-
-        Dictionary<long, LongConstantHandle> LongCache => _longCache ??= [];
-
-        Dictionary<float, FloatConstantHandle> FloatCache => _floatCache ??= [];
-
-        Dictionary<double, DoubleConstantHandle> DoubleCache => _doubleCache ??= [];
-
-        Dictionary<Utf8ConstantHandle, ClassConstantHandle> ClassCache => _classCache ??= [];
-
-        Dictionary<Utf8ConstantHandle, StringConstantHandle> StringCache => _stringCache ??= [];
-
-        Dictionary<(Utf8ConstantHandle, Utf8ConstantHandle), NameAndTypeConstantHandle> NameAndTypeCache => _nameAndTypeCache ??= [];
-
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), FieldrefConstantHandle> FieldrefCache => _fieldrefCache ??= [];
-
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), MethodrefConstantHandle> MethodrefCache => _methodrefCache ??= [];
-
-        Dictionary<(ClassConstantHandle, NameAndTypeConstantHandle), InterfaceMethodrefConstantHandle> InterfaceMethodrefCache => _interfaceMethodrefCache ??= [];
-
-        Dictionary<(MethodHandleKind kind, RefConstantHandle reference), MethodHandleConstantHandle> MethodHandleCache => _methodHandleCache ??= [];
-
-        Dictionary<Utf8ConstantHandle, MethodTypeConstantHandle> MethodTypeCache => _methodTypeCache ??= [];
-
-        Dictionary<(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType), DynamicConstantHandle> DynamicCache => _dynamicCache ??= [];
-
-        Dictionary<(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType), InvokeDynamicConstantHandle> InvokeDynamicCache => _invokeDynamicCache ??= [];
-
-        Dictionary<Utf8ConstantHandle, ModuleConstantHandle> ModuleCache => _moduleCache ??= [];
-
-        Dictionary<Utf8ConstantHandle, PackageConstantHandle> PackageCache => _packageCache ??= [];
 
         /// <summary>
         /// Gets the number of constants currently added.
@@ -155,11 +105,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public Utf8ConstantHandle AddUtf8(ReadOnlyMemory<byte> value)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Utf8);
-            w.WriteU2((ushort)value.Length);
-            _builder.WriteBytes(value.Span);
-            return BlobUtf8Cache[value] = new(_next++);
+            return new(AddBytes(WriteUtf8(value.Span)));
         }
 
         /// <summary>
@@ -169,7 +115,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public Utf8ConstantHandle GetOrAddUtf8(ReadOnlyMemory<byte> value)
         {
-            return BlobUtf8Cache.TryGetValue(value, out var w) ? w : AddUtf8(value);
+            return new(GetOrAddBytes(WriteUtf8(value.Span)));
         }
 
         /// <summary>
@@ -179,7 +125,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public Utf8ConstantHandle AddUtf8(string value)
         {
-            return StringUtf8Cache[value] = AddUtf8(_mutf8.GetBytes(value));
+            return new(AddBytes(WriteUtf8(value)));
         }
 
         /// <summary>
@@ -189,7 +135,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public Utf8ConstantHandle GetOrAddUtf8(string value)
         {
-            return StringUtf8Cache.TryGetValue(value, out var w) ? w : StringUtf8Cache[value] = GetOrAddUtf8(_mutf8.GetBytes(value));
+            return new(GetOrAddBytes(WriteUtf8(value)));
         }
 
         /// <summary>
@@ -225,10 +171,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public IntegerConstantHandle AddInteger(int value)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U4).GetBytes());
-            w.WriteU1((byte)ConstantKind.Integer);
-            w.WriteU4((uint)value);
-            return IntegerCache[value] = new(_next++);
+            return new(AddBytes(WriteU4(ConstantKind.Integer, (uint)value)));
         }
 
         /// <summary>
@@ -238,7 +181,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public IntegerConstantHandle GetOrAddInteger(int value)
         {
-            return IntegerCache.TryGetValue(value, out var w) ? w : AddInteger(value);
+            return new(GetOrAddBytes(WriteU4(ConstantKind.Integer, (uint)value)));
         }
 
         /// <summary>
@@ -274,10 +217,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public FloatConstantHandle AddFloat(float value)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U4).GetBytes());
-            w.WriteU1((byte)ConstantKind.Float);
-            w.WriteU4(RawBitConverter.SingleToUInt32Bits(value));
-            return FloatCache[value] = new(_next++);
+            return new(AddBytes(WriteU4(ConstantKind.Float, RawBitConverter.SingleToUInt32Bits(value))));
         }
 
         /// <summary>
@@ -287,7 +227,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public FloatConstantHandle GetOrAddFloat(float value)
         {
-            return FloatCache.TryGetValue(value, out var w) ? w : AddFloat(value);
+            return new(GetOrAddBytes(WriteU4(ConstantKind.Float, RawBitConverter.SingleToUInt32Bits(value))));
         }
 
         /// <summary>
@@ -323,14 +263,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public LongConstantHandle AddLong(long value)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U4 + ClassFormatWriter.U4).GetBytes());
-            w.WriteU1((byte)ConstantKind.Long);
-            w.WriteU4((uint)(value >> 32));
-            w.WriteU4(unchecked((uint)value));
-
-            var n = _next;
-            _next += 2;
-            return LongCache[value] = new(n);
+            return new(AddBytes(WriteU8(ConstantKind.Long, (ulong)value)));
         }
 
         /// <summary>
@@ -340,7 +273,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public LongConstantHandle GetOrAddLong(long value)
         {
-            return LongCache.TryGetValue(value, out var w) ? w : AddLong(value);
+            return new(GetOrAddBytes(WriteU8(ConstantKind.Long, (ulong)value)));
         }
 
         /// <summary>
@@ -376,15 +309,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public DoubleConstantHandle AddDouble(double value)
         {
-            var v = RawBitConverter.DoubleToUInt64Bits(value);
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U4 + ClassFormatWriter.U4).GetBytes());
-            w.WriteU1((byte)ConstantKind.Double);
-            w.WriteU4((uint)(v >> 32));
-            w.WriteU4(unchecked((uint)v));
-
-            var n = _next;
-            _next += 2;
-            return DoubleCache[value] = new(n);
+            return new(AddBytes(WriteU8(ConstantKind.Double, RawBitConverter.DoubleToUInt64Bits(value))));
         }
 
         /// <summary>
@@ -394,7 +319,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public DoubleConstantHandle GetOrAddDouble(double value)
         {
-            return DoubleCache.TryGetValue(value, out var w) ? w : AddDouble(value);
+            return new(GetOrAddBytes(WriteU8(ConstantKind.Double, RawBitConverter.DoubleToUInt64Bits(value))));
         }
 
         /// <summary>
@@ -430,10 +355,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public ClassConstantHandle AddClass(Utf8ConstantHandle name)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Class);
-            w.WriteU2(name.Slot);
-            return ClassCache[name] = new(_next++);
+            return new(AddBytes(WriteU2(ConstantKind.Class, name.Slot)));
         }
 
         /// <summary>
@@ -453,7 +375,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public ClassConstantHandle GetOrAddClass(Utf8ConstantHandle name)
         {
-            return ClassCache.TryGetValue(name, out var w) ? w : AddClass(name);
+            return new(GetOrAddBytes(WriteU2(ConstantKind.Class, name.Slot)));
         }
 
         /// <summary>
@@ -499,10 +421,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public StringConstantHandle AddString(Utf8ConstantHandle name)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.String);
-            w.WriteU2(name.Slot);
-            return StringCache[name] = new(_next++);
+            return new(AddBytes(WriteU2(ConstantKind.String, name.Slot)));
         }
 
         /// <summary>
@@ -522,7 +441,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public StringConstantHandle GetOrAddString(Utf8ConstantHandle value)
         {
-            return StringCache.TryGetValue(value, out var w) ? w : AddString(value);
+            return new(GetOrAddBytes(WriteU2(ConstantKind.String, value.Slot)));
         }
 
         /// <summary>
@@ -569,11 +488,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public FieldrefConstantHandle AddFieldref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Fieldref);
-            w.WriteU2(clazz.Slot);
-            w.WriteU2(nameAndType.Slot);
-            return FieldrefCache[(clazz, nameAndType)] = new(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.Fieldref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -584,7 +499,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public FieldrefConstantHandle GetOrAddFieldref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            return FieldrefCache.TryGetValue((clazz, nameAndType), out var w) ? w : AddFieldref(clazz, nameAndType);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.Fieldref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -633,11 +548,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public MethodrefConstantHandle AddMethodref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Methodref);
-            w.WriteU2(clazz.Slot);
-            w.WriteU2(nameAndType.Slot);
-            return MethodrefCache[(clazz, nameAndType)] = new(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.Methodref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -648,7 +559,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public MethodrefConstantHandle GetOrAddMethodref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            return MethodrefCache.TryGetValue((clazz, nameAndType), out var w) ? w : AddMethodref(clazz, nameAndType);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.Methodref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -697,11 +608,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public InterfaceMethodrefConstantHandle AddInterfaceMethodref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.InterfaceMethodref);
-            w.WriteU2(clazz.Slot);
-            w.WriteU2(nameAndType.Slot);
-            return InterfaceMethodrefCache[(clazz, nameAndType)] = new(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.InterfaceMethodref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -712,7 +619,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public InterfaceMethodrefConstantHandle GetOrAddInterfaceMethodref(ClassConstantHandle clazz, NameAndTypeConstantHandle nameAndType)
         {
-            return InterfaceMethodrefCache.TryGetValue((clazz, nameAndType), out var w) ? w : AddInterfaceMethodref(clazz, nameAndType);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.InterfaceMethodref, clazz.Slot, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -761,11 +668,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public NameAndTypeConstantHandle AddNameAndType(Utf8ConstantHandle name, Utf8ConstantHandle type)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.NameAndType);
-            w.WriteU2(name.Slot);
-            w.WriteU2(type.Slot);
-            return NameAndTypeCache[(name, type)] = new NameAndTypeConstantHandle(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.NameAndType, name.Slot, type.Slot)));
         }
 
         /// <summary>
@@ -776,7 +679,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public NameAndTypeConstantHandle GetOrAddNameAndType(Utf8ConstantHandle name, Utf8ConstantHandle type)
         {
-            return NameAndTypeCache.TryGetValue((name, type), out var w) ? w : AddNameAndType(name, type);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.NameAndType, name.Slot, type.Slot)));
         }
 
         /// <summary>
@@ -825,15 +728,7 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle AddMethodHandle(MethodHandleKind kind, RefConstantHandle reference)
         {
-            // a handle does not always know which kind of constant it refers to
-            if (reference.Kind is not ConstantKind.Unknown)
-                CheckMethodHandleReference(kind, reference.Kind);
-
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.MethodHandle);
-            w.WriteU1((byte)kind);
-            w.WriteU2(reference.Index);
-            return MethodHandleCache[(kind, reference)] = new(_next++);
+            return new(AddBytes(WriteMethodHandle(kind, reference)));
         }
 
         /// <summary>
@@ -860,7 +755,7 @@ namespace IKVM.ByteCode.Encoding
         /// <exception cref="ByteCodeException"></exception>
         public MethodHandleConstantHandle GetOrAddMethodHandle(MethodHandleKind kind, RefConstantHandle reference)
         {
-            return MethodHandleCache.TryGetValue((kind, reference), out var w) ? w : AddMethodHandle(kind, reference);
+            return new(GetOrAddBytes(WriteMethodHandle(kind, reference)));
         }
 
         /// <summary>
@@ -955,10 +850,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public MethodTypeConstantHandle AddMethodType(Utf8ConstantHandle descriptor)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.MethodType);
-            w.WriteU2(descriptor.Slot);
-            return MethodTypeCache[descriptor] = new(_next++);
+            return new(AddBytes(WriteU2(ConstantKind.MethodType, descriptor.Slot)));
         }
 
         /// <summary>
@@ -978,7 +870,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public MethodTypeConstantHandle GetOrAddMethodType(Utf8ConstantHandle type)
         {
-            return MethodTypeCache.TryGetValue(type, out var w) ? w : AddMethodType(type);
+            return new(GetOrAddBytes(WriteU2(ConstantKind.MethodType, type.Slot)));
         }
 
         /// <summary>
@@ -1025,11 +917,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public DynamicConstantHandle AddDynamic(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Dynamic);
-            w.WriteU2(bootstrapMethodAttrIndex);
-            w.WriteU2(nameAndType.Slot);
-            return DynamicCache[(bootstrapMethodAttrIndex, nameAndType)] = new(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.Dynamic, bootstrapMethodAttrIndex, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -1052,7 +940,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public DynamicConstantHandle GetOrAddDynamic(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType)
         {
-            return DynamicCache.TryGetValue((bootstrapMethodAttrIndex, nameAndType), out var w) ? w : AddDynamic(bootstrapMethodAttrIndex, nameAndType);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.Dynamic, bootstrapMethodAttrIndex, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -1101,11 +989,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public InvokeDynamicConstantHandle AddInvokeDynamic(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.InvokeDynamic);
-            w.WriteU2(bootstrapMethodAttrIndex);
-            w.WriteU2(nameAndType.Slot);
-            return InvokeDynamicCache[(bootstrapMethodAttrIndex, nameAndType)] = new(_next++);
+            return new(AddBytes(WriteU2U2(ConstantKind.InvokeDynamic, bootstrapMethodAttrIndex, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -1128,7 +1012,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public InvokeDynamicConstantHandle GetOrAddInvokeDynamic(ushort bootstrapMethodAttrIndex, NameAndTypeConstantHandle nameAndType)
         {
-            return InvokeDynamicCache.TryGetValue((bootstrapMethodAttrIndex, nameAndType), out var w) ? w : AddInvokeDynamic(bootstrapMethodAttrIndex, nameAndType);
+            return new(GetOrAddBytes(WriteU2U2(ConstantKind.InvokeDynamic, bootstrapMethodAttrIndex, nameAndType.Slot)));
         }
 
         /// <summary>
@@ -1176,10 +1060,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public ModuleConstantHandle AddModule(Utf8ConstantHandle name)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Module);
-            w.WriteU2(name.Slot);
-            return ModuleCache[name] = new(_next++);
+            return new(AddBytes(WriteU2(ConstantKind.Module, name.Slot)));
         }
 
         /// <summary>
@@ -1199,7 +1080,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public ModuleConstantHandle GetOrAddModule(Utf8ConstantHandle name)
         {
-            return ModuleCache.TryGetValue(name, out var w) ? w : AddModule(name);
+            return new(GetOrAddBytes(WriteU2(ConstantKind.Module, name.Slot)));
         }
 
         /// <summary>
@@ -1245,10 +1126,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public PackageConstantHandle AddPackage(Utf8ConstantHandle name)
         {
-            var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U1 + ClassFormatWriter.U2).GetBytes());
-            w.WriteU1((byte)ConstantKind.Package);
-            w.WriteU2(name.Slot);
-            return PackageCache[name] = new(_next++);
+            return new(AddBytes(WriteU2(ConstantKind.Package, name.Slot)));
         }
 
         /// <summary>
@@ -1268,7 +1146,7 @@ namespace IKVM.ByteCode.Encoding
         /// <returns></returns>
         public PackageConstantHandle GetOrAddPackage(Utf8ConstantHandle name)
         {
-            return PackageCache.TryGetValue(name, out var w) ? w : AddPackage(name);
+            return new(GetOrAddBytes(WriteU2(ConstantKind.Package, name.Slot)));
         }
 
         /// <summary>
@@ -1319,6 +1197,150 @@ namespace IKVM.ByteCode.Encoding
             var w = new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2).GetBytes());
             w.WriteU2((ushort)(Count + 1));
             builder.LinkSuffix(_builder);
+        }
+
+        /// <summary>
+        /// Gets the slot of the constant with the given bytes, or adds it.
+        /// </summary>
+        /// <param name="constant">The bytes of the constant, which begin with its kind.</param>
+        /// <returns>The slot of the constant.</returns>
+        ushort GetOrAddBytes(ReadOnlyMemory<byte> constant)
+        {
+            return _slots.TryGetValue(constant, out var slot) ? slot : AddBytes(constant);
+        }
+
+        /// <summary>
+        /// Adds a constant.
+        /// </summary>
+        /// <param name="constant">The bytes of the constant, which begin with its kind.</param>
+        /// <returns>The slot of the constant.</returns>
+        ushort AddBytes(ReadOnlyMemory<byte> constant)
+        {
+            // a long or double takes up two slots
+            var next = _next + ((ConstantKind)constant.Span[0] is ConstantKind.Long or ConstantKind.Double ? 2 : 1);
+            if (next > ushort.MaxValue)
+                throw ByteCodeErrors.TooManyConstants();
+
+            // the buffer that the constant is in will be used for the next one
+            var bytes = _builder.ReserveBytes(constant.Length).GetBytes().AsMemory();
+            constant.CopyTo(bytes);
+
+            var slot = (ushort)_next;
+            _slots[bytes] = slot;
+            _next = next;
+            return slot;
+        }
+
+        /// <summary>
+        /// Gets the buffer to put the bytes of a constant into.
+        /// </summary>
+        /// <param name="size">The size that the constant can have at most.</param>
+        /// <returns>The buffer, which can be larger.</returns>
+        Memory<byte> GetBuffer(int size)
+        {
+            if (_buffer.Length < size)
+                _buffer = new byte[size];
+
+            return _buffer;
+        }
+
+        /// <summary>
+        /// Gets the bytes of a string constant.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteUtf8(string value)
+        {
+            if (value is null)
+                throw new ArgumentNullException(nameof(value));
+
+            var buffer = GetBuffer(ClassFormatWriter.U1 + ClassFormatWriter.U2 + _mutf8.GetMaxByteCount(value.Length));
+            var length = _mutf8.GetBytes(value.AsSpan(), buffer.Span.Slice(ClassFormatWriter.U1 + ClassFormatWriter.U2));
+            return WriteUtf8(buffer, length);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a string constant.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteUtf8(ReadOnlySpan<byte> value)
+        {
+            var buffer = GetBuffer(ClassFormatWriter.U1 + ClassFormatWriter.U2 + value.Length);
+            value.CopyTo(buffer.Span.Slice(ClassFormatWriter.U1 + ClassFormatWriter.U2));
+            return WriteUtf8(buffer, value.Length);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a string constant, of which everything but the kind and the length is in the buffer already.
+        /// </summary>
+        static ReadOnlyMemory<byte> WriteUtf8(Memory<byte> buffer, int length)
+        {
+            if (length > ushort.MaxValue)
+                throw ByteCodeErrors.Utf8ConstantTooLong(length);
+
+            var w = new ClassFormatWriter(buffer.Span);
+            w.WriteU1((byte)ConstantKind.Utf8);
+            w.WriteU2((ushort)length);
+            return buffer.Slice(0, (int)w.Size + length);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a constant that consists of a number of two bytes.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteU2(ConstantKind kind, ushort value)
+        {
+            var w = new ClassFormatWriter(_buffer);
+            w.WriteU1((byte)kind);
+            w.WriteU2(value);
+            return _buffer.AsMemory(0, (int)w.Size);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a constant that consists of two numbers of two bytes.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteU2U2(ConstantKind kind, ushort first, ushort second)
+        {
+            var w = new ClassFormatWriter(_buffer);
+            w.WriteU1((byte)kind);
+            w.WriteU2(first);
+            w.WriteU2(second);
+            return _buffer.AsMemory(0, (int)w.Size);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a constant that consists of a number of four bytes.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteU4(ConstantKind kind, uint value)
+        {
+            var w = new ClassFormatWriter(_buffer);
+            w.WriteU1((byte)kind);
+            w.WriteU4(value);
+            return _buffer.AsMemory(0, (int)w.Size);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a constant that consists of a number of eight bytes.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteU8(ConstantKind kind, ulong value)
+        {
+            var w = new ClassFormatWriter(_buffer);
+            w.WriteU1((byte)kind);
+            w.WriteU4((uint)(value >> 32));
+            w.WriteU4(unchecked((uint)value));
+            return _buffer.AsMemory(0, (int)w.Size);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a method handle.
+        /// </summary>
+        ReadOnlyMemory<byte> WriteMethodHandle(MethodHandleKind kind, RefConstantHandle reference)
+        {
+            // a handle does not always know which kind of constant it refers to
+            if (reference.Kind is not ConstantKind.Unknown)
+                CheckMethodHandleReference(kind, reference.Kind);
+
+            var w = new ClassFormatWriter(_buffer);
+            w.WriteU1((byte)ConstantKind.MethodHandle);
+            w.WriteU1((byte)kind);
+            w.WriteU2(reference.Index);
+            return _buffer.AsMemory(0, (int)w.Size);
         }
 
         #region IConstantPool

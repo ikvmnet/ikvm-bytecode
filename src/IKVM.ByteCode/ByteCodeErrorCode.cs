@@ -72,6 +72,16 @@
         UnknownMethodHandleKind = 206,
 
         /// <summary>
+        /// A constant cannot be added, since a class file can only have 65,534 slots for constants. See JVMS §4.11.
+        /// </summary>
+        TooManyConstants = 207,
+
+        /// <summary>
+        /// A string takes up more than 65,535 bytes, which is the most that a <c>Utf8</c> constant can hold. See JVMS §4.11.
+        /// </summary>
+        Utf8ConstantTooLong = 208,
+
+        /// <summary>
         /// An attribute cannot be copied since the layout of its content is not known. See JVMS §4.7.1.
         /// </summary>
         UnknownAttribute = 300,

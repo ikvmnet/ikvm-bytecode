@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Linq;
 
 using FluentAssertions;
 
@@ -310,6 +311,137 @@ namespace IKVM.ByteCode.Tests.Encoding
             // cannot be checked, since the handle does not say what it refers to
             var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
             builder.AddMethodHandle(MethodHandleKind.InvokeVirtual, new RefConstantHandle(ConstantKind.Unknown, 9)).Slot.Should().Be(1);
+        }
+
+        /// <summary>
+        /// Writes the constants and reads them again.
+        /// </summary>
+        static ConstantTable Read(ConstantBuilder builder)
+        {
+            var blob = new BlobBuilder();
+            builder.Serialize(blob);
+            var reader = new ClassFormatReader(blob.ToArray());
+            ConstantTable.TryRead(new ClassFormatVersion(52, 0), ref reader, out var constants).Should().BeTrue();
+            reader.Consumed.Should().Be(blob.Count);
+            return constants;
+        }
+
+        [TestMethod]
+        public void ShouldFindEveryConstantAgain()
+        {
+            // some differ only in their kind, and some only in the last character
+            Constant[] values =
+            [
+                new Utf8Constant(""), new Utf8Constant("a"), new Utf8Constant("b"), new Utf8Constant("aa"), new Utf8Constant("\0"), new Utf8Constant("\u00E4\u20AC\uD83D\uDE00"),
+                new IntegerConstant(0), new IntegerConstant(1), new IntegerConstant(-1),
+                new FloatConstant(0), new FloatConstant(1),
+                new LongConstant(0), new LongConstant(1), new LongConstant(1L << 32),
+                new DoubleConstant(0), new DoubleConstant(1),
+                new ClassConstant("a"), new ClassConstant("b"),
+                new StringConstant("a"), new StringConstant("b"),
+                new FieldrefConstant("a", "b", "I"), new FieldrefConstant("a", "b", "J"),
+                new MethodrefConstant("a", "b", "()V"), new MethodrefConstant("b", "b", "()V"),
+                new InterfaceMethodrefConstant("a", "b", "()V"), new InterfaceMethodrefConstant("a", "a", "()V"),
+                new NameAndTypeConstant("a", "b"), new NameAndTypeConstant("b", "a"),
+                new MethodHandleConstant(MethodHandleKind.InvokeStatic, ConstantKind.Methodref, "a", "b", "()V"), new MethodHandleConstant(MethodHandleKind.InvokeStatic, ConstantKind.InterfaceMethodref, "a", "b", "()V"),
+                new MethodHandleConstant(MethodHandleKind.InvokeSpecial, ConstantKind.Methodref, "a", "b", "()V"),
+                new MethodTypeConstant("()V"), new MethodTypeConstant("()I"),
+                new DynamicConstant(0, "a", "I"), new DynamicConstant(1, "a", "I"),
+                new InvokeDynamicConstant(0, "a", "I"), new InvokeDynamicConstant(1, "a", "I"),
+                new ModuleConstant("a"), new ModuleConstant("b"),
+                new PackageConstant("a"), new PackageConstant("b"),
+            ];
+            values.Select(i => i.Kind).Distinct().Should().BeEquivalentTo(Enum.GetValues(typeof(ConstantKind)).Cast<ConstantKind>().Where(i => i != ConstantKind.Unknown));
+
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            var handles = values.Select(i => builder.GetOrAdd(i)).ToArray();
+            var count = builder.Count;
+            handles.Distinct().Should().HaveCount(values.Length);
+            values.Select(i => builder.GetOrAdd(i)).Should().Equal(handles);
+            values.Reverse().Select(i => ((IConstantPool)builder).Get(i)).Should().Equal(handles.Reverse());
+            builder.Count.Should().Be(count);
+
+            var constants = Read(builder);
+            constants.SlotCount.Should().Be(count + 1);
+            handles.Select(i => constants.Get(i)).Should().Equal(values);
+        }
+
+        [TestMethod]
+        public void ShouldKeepEveryBitOfNumbers()
+        {
+            // these are equal as numbers, but not the same constants
+            long[] doubles = [0, long.MinValue, 0x7FF8000000000000, 0x7FF8000000000001, unchecked((long)0xFFF8000000000000)];
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            var handles = doubles.Select(i => builder.GetOrAddDouble(BitConverter.Int64BitsToDouble(i))).ToArray();
+            doubles.Select(i => builder.GetOrAddDouble(BitConverter.Int64BitsToDouble(i))).Should().Equal(handles);
+            handles.Distinct().Should().HaveCount(doubles.Length);
+            var constants = Read(builder);
+            handles.Select(i => BitConverter.DoubleToInt64Bits(constants.Get(i).Value)).Should().Equal(doubles);
+
+            uint[] floats = [0, 0x80000000, 0x7FC00000, 0x7FC00001, 0xFFC00000];
+            builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            var floatHandles = floats.Select(i => builder.GetOrAddFloat(RawBitConverter.UInt32BitsToSingle(i))).ToArray();
+            floats.Select(i => builder.GetOrAddFloat(RawBitConverter.UInt32BitsToSingle(i))).Should().Equal(floatHandles);
+            floatHandles.Distinct().Should().HaveCount(floats.Length);
+            constants = Read(builder);
+            floatHandles.Select(i => RawBitConverter.SingleToUInt32Bits(constants.Get(i).Value)).Should().Equal(floats);
+        }
+
+        [TestMethod]
+        public void ShouldFindStringByItsBytes()
+        {
+            var bytes = MUTF8Encoding.GetMUTF8(52).GetBytes("a\0\u20AC");
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            builder.GetOrAddUtf8("a\0\u20AC").Slot.Should().Be(1);
+            builder.GetOrAddUtf8(bytes).Slot.Should().Be(1);
+
+            // the constant does not change with the array it came from
+            bytes = [0x62, 0x63];
+            builder.GetOrAddUtf8(bytes).Slot.Should().Be(2);
+            bytes[1] = 0x64;
+            builder.GetOrAddUtf8("bc").Slot.Should().Be(2);
+            builder.GetOrAddUtf8(bytes).Slot.Should().Be(3);
+            var constants = Read(builder);
+            constants.Get(new Utf8ConstantHandle(2)).Value.Should().Be("bc");
+            constants.Get(new Utf8ConstantHandle(3)).Value.Should().Be("bd");
+        }
+
+        [TestMethod]
+        public void ShouldFindMethodHandleWithReferenceOfUnknownKind()
+        {
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            var methodref = builder.GetOrAddMethodref("A", "m", "()V");
+            var handle = builder.GetOrAddMethodHandle(MethodHandleKind.InvokeStatic, methodref);
+            builder.GetOrAddMethodHandle(MethodHandleKind.InvokeStatic, new RefConstantHandle(ConstantKind.Unknown, methodref.Slot)).Should().Be(handle);
+
+            // it is still checked, although the bytes are there
+            FluentActions.Invoking(() => builder.GetOrAddMethodHandle(MethodHandleKind.InvokeStatic, new FieldrefConstantHandle(methodref.Slot))).Should().ThrowExactly<ByteCodeException>();
+        }
+
+        [TestMethod]
+        public void ShouldAlwaysAddConstantIfAsked()
+        {
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            builder.AddLong(1).Slot.Should().Be(1);
+            builder.AddLong(1).Slot.Should().Be(3);
+            builder.AddClass("A").Slot.Should().Be(6);
+            builder.AddClass("A").Slot.Should().Be(7);
+            builder.AddUtf8("A").Slot.Should().Be(8);
+
+            // the last one is found
+            builder.GetOrAddLong(1).Slot.Should().Be(3);
+            builder.GetOrAddUtf8("A").Slot.Should().Be(8);
+            builder.Count.Should().Be(8);
+            Read(builder).Get(new LongConstantHandle(3)).Value.Should().Be(1);
+        }
+
+        [TestMethod]
+        public void ShouldRefuseNullString()
+        {
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            FluentActions.Invoking(() => builder.AddUtf8((string)null)).Should().ThrowExactly<ArgumentNullException>();
+            FluentActions.Invoking(() => builder.GetOrAddUtf8((string)null)).Should().ThrowExactly<ArgumentNullException>();
+            builder.Count.Should().Be(0);
         }
 
     }
