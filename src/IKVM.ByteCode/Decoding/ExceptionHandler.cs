@@ -79,7 +79,7 @@ namespace IKVM.ByteCode.Decoding
                 checked((ushort)(StartOffset + offset)),
                 checked((ushort)(EndOffset + offset)),
                 checked((ushort)(HandlerOffset + offset)),
-                constantPool.Get(constantView.Get(CatchType)));
+                constantPool.Import(constantView, CatchType));
         }
 
         readonly bool _isNotNil = true;

@@ -194,12 +194,22 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets whether both have the constants of the same class.
+        /// </summary>
+        /// <param name="other">The other table.</param>
+        /// <returns><see langword="true"/> if the constants are the same; otherwise <see langword="false"/>.</returns>
+        internal readonly bool IsSame(in ConstantTable other)
+        {
+            return ReferenceEquals(_items, other._items);
+        }
+
+        /// <summary>
         /// Gets the kind of the constant for the given handle, which is required to match the kind of the handle, if it has one.
         /// </summary>
         /// <param name="handle">The constant handle.</param>
         /// <returns>The kind of the constant.</returns>
         /// <exception cref="InvalidClassException"></exception>
-        readonly ConstantKind GetRequiredKind(ConstantHandle handle)
+        internal readonly ConstantKind GetRequiredKind(ConstantHandle handle)
         {
             var kind = FindKind(handle.Slot);
             if (kind == ConstantKind.Unknown || (handle.Kind != ConstantKind.Unknown && handle.Kind != kind))
@@ -1016,6 +1026,15 @@ namespace IKVM.ByteCode.Decoding
                 ConstantKind.Package => ((IConstantPool)this).Get((PackageConstant)value),
                 _ => throw new ArgumentException("Unknown ConstantValue kind."),
             };
+        }
+
+        readonly ConstantHandle IConstantPool.Get(in ConstantTable table, ConstantHandle handle)
+        {
+            // within the same class, it is the constant itself
+            if (IsSame(table))
+                return new ConstantHandle(GetRequiredKind(handle), handle.Slot);
+
+            return ((IConstantPool)this).Get(table.Get(handle));
         }
 
         readonly Utf8ConstantHandle IConstantPool.Get(in Utf8Constant value)

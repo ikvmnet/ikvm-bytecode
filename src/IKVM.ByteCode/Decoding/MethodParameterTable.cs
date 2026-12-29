@@ -121,7 +121,7 @@ namespace IKVM.ByteCode.Decoding
 
         {
             foreach (var i in this)
-                encoder.MethodParameter(constantPool.Get(constantView.Get(i.Name)), i.AccessFlags);
+                encoder.MethodParameter(constantPool.Import(constantView, i.Name), i.AccessFlags);
         }
 
         /// <inheritdoc />

@@ -265,7 +265,7 @@ namespace IKVM.ByteCode.Decoding
                     encoder.UninitializedThis();
                     break;
                 case VerificationTypeInfoKind.Object:
-                    encoder.Object(constantPool.Get(constantView.Get(AsObject().Class)));
+                    encoder.Object(constantPool.Import(constantView, AsObject().Class));
                     break;
                 case VerificationTypeInfoKind.Uninitialized:
                     encoder.Uninitialized(AsUninitialized().Offset);

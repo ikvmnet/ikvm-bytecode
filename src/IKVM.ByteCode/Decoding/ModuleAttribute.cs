@@ -216,9 +216,9 @@ namespace IKVM.ByteCode.Decoding
             var self = this;
             encoder.Module(
                 constantPool.Get(AttributeName.Module),
-                constantPool.Get(constantView.Get(Name)),
+                constantPool.Import(constantView, Name),
                 Flags,
-                constantPool.Get(constantView.Get(Version)),
+                constantPool.Import(constantView, Version),
                 e => self.Requires.CopyTo(constantView, constantPool, ref e),
                 e => self.Exports.CopyTo(constantView, constantPool, ref e),
                 e => self.Opens.CopyTo(constantView, constantPool, ref e),

@@ -17,6 +17,14 @@ namespace IKVM.ByteCode
         ConstantHandle Get(in Constant value);
 
         /// <summary>
+        /// Gets the <see cref="ConstantHandle"/> for a constant of a class file.
+        /// </summary>
+        /// <param name="table">The constants of the class file.</param>
+        /// <param name="handle">The handle of the constant in the class file, which is not nil.</param>
+        /// <returns></returns>
+        ConstantHandle Get(in ConstantTable table, ConstantHandle handle);
+
+        /// <summary>
         /// Gets a <see cref="Utf8ConstantHandle"/>.
         /// </summary>
         /// <param name="value"></param>

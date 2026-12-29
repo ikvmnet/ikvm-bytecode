@@ -245,6 +245,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         {
 
             public ConstantHandle Get(in Constant value) => builder.Add(value);
+            public ConstantHandle Get(in ConstantTable table, ConstantHandle handle) => Get(table.Get(handle));
             public Utf8ConstantHandle Get(in Utf8Constant value) => throw new NotSupportedException();
             public IntegerConstantHandle Get(in IntegerConstant value) => throw new NotSupportedException();
             public FloatConstantHandle Get(in FloatConstant value) => throw new NotSupportedException();
@@ -272,6 +273,17 @@ namespace IKVM.ByteCode.Tests.Decoding
             var blob = new BlobBuilder();
             new CodeDecoder(new byte[] { 0x12, 0x01, 0x12, 0x01, 0xA7, 0xFF, 0xFC }).CopyTo(CreateSource(), new AddingPool(CreatePool(253)), new CodeBuilder(blob));
             blob.ToArray().Should().Equal(0x12, 0xFF, 0x13, 0x01, 0x00, 0xA7, 0xFF, 0xFB);
+        }
+
+        [TestMethod]
+        public void ShouldReportConstantThatIsNotThere()
+        {
+            foreach (var code in new byte[][] { [0x12, 0x00], [0x13, 0x00, 0x00], [0x14, 0x00, 0x00], [0x12, 0xC8] })
+            {
+                var e = FluentActions.Invoking(() => new CodeDecoder(code).CopyTo(CreateSource(), CreatePool(0), new CodeBuilder(new BlobBuilder()))).Should().ThrowExactly<InvalidClassException>().Which;
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidConstantIndex);
+                e.ConstantIndex.Should().Be(code[^1]);
+            }
         }
 
         [TestMethod]

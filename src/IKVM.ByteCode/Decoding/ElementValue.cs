@@ -357,47 +357,47 @@ namespace IKVM.ByteCode.Decoding
             {
                 case ElementValueKind.Byte:
                     var _byte = AsConstant();
-                    encoder.Byte(constantPool.Get(constantView.Get((IntegerConstantHandle)_byte.Handle)));
+                    encoder.Byte(constantPool.Import(constantView, (IntegerConstantHandle)_byte.Handle));
                     break;
                 case ElementValueKind.Char:
                     var _char = AsConstant();
-                    encoder.Char(constantPool.Get(constantView.Get((IntegerConstantHandle)_char.Handle)));
+                    encoder.Char(constantPool.Import(constantView, (IntegerConstantHandle)_char.Handle));
                     break;
                 case ElementValueKind.Double:
                     var _double = AsConstant();
-                    encoder.Double(constantPool.Get(constantView.Get((DoubleConstantHandle)_double.Handle)));
+                    encoder.Double(constantPool.Import(constantView, (DoubleConstantHandle)_double.Handle));
                     break;
                 case ElementValueKind.Float:
                     var _float = AsConstant();
-                    encoder.Float(constantPool.Get(constantView.Get((FloatConstantHandle)_float.Handle)));
+                    encoder.Float(constantPool.Import(constantView, (FloatConstantHandle)_float.Handle));
                     break;
                 case ElementValueKind.Integer:
                     var _integer = AsConstant();
-                    encoder.Integer(constantPool.Get(constantView.Get((IntegerConstantHandle)_integer.Handle)));
+                    encoder.Integer(constantPool.Import(constantView, (IntegerConstantHandle)_integer.Handle));
                     break;
                 case ElementValueKind.Long:
                     var _long = AsConstant();
-                    encoder.Long(constantPool.Get(constantView.Get((LongConstantHandle)_long.Handle)));
+                    encoder.Long(constantPool.Import(constantView, (LongConstantHandle)_long.Handle));
                     break;
                 case ElementValueKind.Short:
                     var _short = AsConstant();
-                    encoder.Short(constantPool.Get(constantView.Get((IntegerConstantHandle)_short.Handle)));
+                    encoder.Short(constantPool.Import(constantView, (IntegerConstantHandle)_short.Handle));
                     break;
                 case ElementValueKind.Boolean:
                     var _boolean = AsConstant();
-                    encoder.Boolean(constantPool.Get(constantView.Get((IntegerConstantHandle)_boolean.Handle)));
+                    encoder.Boolean(constantPool.Import(constantView, (IntegerConstantHandle)_boolean.Handle));
                     break;
                 case ElementValueKind.String:
                     var _string = AsConstant();
-                    encoder.String(constantPool.Get(constantView.Get((Utf8ConstantHandle)_string.Handle)));
+                    encoder.String(constantPool.Import(constantView, (Utf8ConstantHandle)_string.Handle));
                     break;
                 case ElementValueKind.Enum:
                     var _enum = AsEnum();
-                    encoder.Enum(constantPool.Get(constantView.Get(_enum.TypeName)), constantPool.Get(constantView.Get(_enum.ConstantName)));
+                    encoder.Enum(constantPool.Import(constantView, _enum.TypeName), constantPool.Import(constantView, _enum.ConstantName));
                     break;
                 case ElementValueKind.Class:
                     var _class = AsClass();
-                    encoder.Class(constantPool.Get(constantView.Get(_class.Class)));
+                    encoder.Class(constantPool.Import(constantView, _class.Class));
                     break;
             }
         }
@@ -422,7 +422,7 @@ namespace IKVM.ByteCode.Decoding
                 if (reader.TryReadU2(out ushort index) == false)
                     throw ByteCodeErrors.UnexpectedEndOfData(nameof(ElementValue));
 
-                var handle = constantPool.Get(constantView.Get(new Utf8ConstantHandle(index)));
+                var handle = constantPool.Import(constantView, new Utf8ConstantHandle(index));
                 new ClassFormatWriter(builder.ReserveBytes(ClassFormatWriter.U2).GetBytes()).WriteU2(handle.Slot);
             }
 

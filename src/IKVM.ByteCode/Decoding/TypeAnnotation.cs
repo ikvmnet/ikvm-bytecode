@@ -101,91 +101,91 @@ namespace IKVM.ByteCode.Decoding
             {
                 case TypeAnnotationTargetType.ClassTypeParameter:
                     var _classTypeParameter = Target.AsTypeParameterTarget();
-                    encoder.ClassTypeParameter(_classTypeParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ClassTypeParameter(_classTypeParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodTypeParameter:
                     var _methodTypeParameter = Target.AsTypeParameterTarget();
-                    encoder.MethodTypeParameter(_methodTypeParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodTypeParameter(_methodTypeParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ClassExtends:
                     var superTypeTarget = Target.AsSuperTypeTarget();
-                    encoder.ClassExtends(superTypeTarget.SuperTypeIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ClassExtends(superTypeTarget.SuperTypeIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ClassTypeParameterBound:
                     var classTypeParameterBound = Target.AsTypeParameterBoundTarget();
-                    encoder.ClassTypeParameterBound(classTypeParameterBound.ParameterIndex, classTypeParameterBound.BoundIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ClassTypeParameterBound(classTypeParameterBound.ParameterIndex, classTypeParameterBound.BoundIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodTypeParameterBound:
                     var methodTypeParameterBound = Target.AsTypeParameterBoundTarget();
-                    encoder.MethodTypeParameterBound(methodTypeParameterBound.ParameterIndex, methodTypeParameterBound.BoundIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodTypeParameterBound(methodTypeParameterBound.ParameterIndex, methodTypeParameterBound.BoundIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.Field:
                     var field = Target.AsEmptyTarget();
-                    encoder.Field(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.Field(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodReturn:
                     var methodReturn = Target.AsEmptyTarget();
-                    encoder.MethodReturn(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodReturn(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodReceiver:
                     var methodReceiver = Target.AsEmptyTarget();
-                    encoder.MethodReceiver(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodReceiver(e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodFormalParameter:
                     var methodFormalParameter = Target.AsFormalParameterTarget();
-                    encoder.MethodFormalParameter(methodFormalParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodFormalParameter(methodFormalParameter.ParameterIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.Throws:
                     var throws = Target.AsThrowsTarget();
-                    encoder.Throws(throws.ThrowsTypeIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.Throws(throws.ThrowsTypeIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.LocalVar:
                     var localVar = Target.AsLocalVarTarget();
-                    encoder.LocalVariable(e => localVar.CopyTo(constantView, constantPool, ref e), e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.LocalVariable(e => localVar.CopyTo(constantView, constantPool, ref e), e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ResourceVariable:
                     var resourceVariable = Target.AsLocalVarTarget();
-                    encoder.ResourceVariable(e => resourceVariable.CopyTo(constantView, constantPool, ref e), e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ResourceVariable(e => resourceVariable.CopyTo(constantView, constantPool, ref e), e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ExceptionParameter:
                     var catchTarget = Target.AsCatchTarget();
-                    encoder.ExceptionParameter(catchTarget.ExceptionTableIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ExceptionParameter(catchTarget.ExceptionTableIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.InstanceOf:
                     var instanceOf = Target.AsOffsetTarget();
-                    encoder.InstanceOf(instanceOf.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.InstanceOf(instanceOf.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.New:
                     var new_ = Target.AsOffsetTarget();
-                    encoder.New(new_.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.New(new_.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ConstructorReference:
                     var constructorReference = Target.AsOffsetTarget();
-                    encoder.ConstructorReference(constructorReference.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ConstructorReference(constructorReference.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodReference:
                     var methodReference = Target.AsOffsetTarget();
-                    encoder.MethodReference(methodReference.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodReference(methodReference.Offset, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.Cast:
                     var cast = Target.AsTypeArgumentTarget();
-                    encoder.Cast(cast.Offset, cast.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.Cast(cast.Offset, cast.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ConstructorInvocationTypeArgument:
                     var constructorInvocationTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.ConstructorInvocationTypeArgument(constructorInvocationTypeArgument.Offset, constructorInvocationTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ConstructorInvocationTypeArgument(constructorInvocationTypeArgument.Offset, constructorInvocationTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodInvocationTypeArgument:
                     var methodInvocationTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.MethodInvocationTypeArgument(methodInvocationTypeArgument.Offset, methodInvocationTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodInvocationTypeArgument(methodInvocationTypeArgument.Offset, methodInvocationTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.ConstructorReferenceTypeArgument:
                     var constructorReferenceTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.ConstructorReferenceTypeArgument(constructorReferenceTypeArgument.Offset, constructorReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.ConstructorReferenceTypeArgument(constructorReferenceTypeArgument.Offset, constructorReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 case TypeAnnotationTargetType.MethodReferenceTypeArgument:
                     var methodReferenceTypeArgument = Target.AsTypeArgumentTarget();
-                    encoder.MethodReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Get(constantView.Get(self.Type)), e => self.Elements.CopyTo(constantView, constantPool, ref e));
+                    encoder.MethodReferenceTypeArgument(methodReferenceTypeArgument.Offset, methodReferenceTypeArgument.TypeArgumentIndex, e => self.TargetPath.CopyTo(constantView, constantPool, ref e), constantPool.Import(constantView, self.Type), e => self.Elements.CopyTo(constantView, constantPool, ref e));
                     break;
                 default:
                     throw ByteCodeErrors.UnknownTypeAnnotationTarget(Target.Type);

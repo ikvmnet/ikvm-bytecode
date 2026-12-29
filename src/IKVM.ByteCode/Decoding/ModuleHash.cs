@@ -94,7 +94,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.Hash(constantPool.Get(constantView.Get(Name)), Hash);
+            encoder.Hash(constantPool.Import(constantView, Name), Hash);
         }
 
     }

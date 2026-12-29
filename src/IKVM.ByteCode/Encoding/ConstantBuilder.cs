@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 
 using IKVM.ByteCode.Buffers;
+using IKVM.ByteCode.Decoding;
 using IKVM.ByteCode.Text;
 
 namespace IKVM.ByteCode.Encoding
@@ -22,6 +23,10 @@ namespace IKVM.ByteCode.Encoding
 
         byte[] _buffer = new byte[256];
         int _next = 1;
+
+        // the class file that was last imported from, and the slot that each of its constants has here
+        ConstantTable _source;
+        ushort[] _imported = [];
 
         /// <summary>
         /// Initializes a new instance.
@@ -1343,11 +1348,84 @@ namespace IKVM.ByteCode.Encoding
             return _buffer.AsMemory(0, (int)w.Size);
         }
 
+        /// <summary>
+        /// Gets the handle for a constant of a class file, or adds it.
+        /// </summary>
+        /// <param name="table">The constants of the class file.</param>
+        /// <param name="handle">The handle of the constant in the class file.</param>
+        /// <returns>The handle of the constant here.</returns>
+        ConstantHandle Import(in ConstantTable table, ConstantHandle handle)
+        {
+            if (_source.IsSame(table) == false)
+            {
+                _source = table;
+                _imported = new ushort[table.SlotCount];
+            }
+
+            // most constants are used more than once
+            var kind = table.GetRequiredKind(handle);
+            ref var slot = ref _imported[handle.Slot];
+            if (slot == 0)
+                slot = ImportNew(table, new ConstantHandle(kind, handle.Slot));
+
+            return new ConstantHandle(kind, slot);
+        }
+
+        /// <summary>
+        /// Gets the slot for a constant of a class file that was not imported yet, or adds it.
+        /// </summary>
+        /// <param name="table">The constants of the class file.</param>
+        /// <param name="handle">The handle of the constant in the class file, of which the kind is known.</param>
+        /// <returns>The slot of the constant here.</returns>
+        ushort ImportNew(in ConstantTable table, ConstantHandle handle)
+        {
+            // the bytes stay the same, except for the slots of other constants
+            var reader = new ClassFormatReader(table.Read(handle).Data);
+            switch (handle.Kind)
+            {
+                case ConstantKind.Utf8:
+                    return GetOrAddUtf8(table.GetBytes((Utf8ConstantHandle)handle)).Slot;
+                case ConstantKind.Class or ConstantKind.String or ConstantKind.MethodType or ConstantKind.Module or ConstantKind.Package:
+                    return GetOrAddBytes(WriteU2(handle.Kind, ImportReference(table, handle, ConstantKind.Utf8, ref reader)));
+                case ConstantKind.NameAndType:
+                    return GetOrAddBytes(WriteU2U2(handle.Kind, ImportReference(table, handle, ConstantKind.Utf8, ref reader), ImportReference(table, handle, ConstantKind.Utf8, ref reader)));
+                case ConstantKind.Fieldref or ConstantKind.Methodref or ConstantKind.InterfaceMethodref:
+                    return GetOrAddBytes(WriteU2U2(handle.Kind, ImportReference(table, handle, ConstantKind.Class, ref reader), ImportReference(table, handle, ConstantKind.NameAndType, ref reader)));
+                case ConstantKind.Dynamic or ConstantKind.InvokeDynamic when reader.TryReadU2(out var bootstrapMethodAttrIndex):
+                    return GetOrAddBytes(WriteU2U2(handle.Kind, bootstrapMethodAttrIndex, ImportReference(table, handle, ConstantKind.NameAndType, ref reader)));
+                default:
+                    // a number has no strings, and what a method handle refers to is checked along with its value
+                    return GetOrAdd(table.Get(handle)).Slot;
+            }
+        }
+
+        /// <summary>
+        /// Gets the slot for a constant that another one refers to, or adds it.
+        /// </summary>
+        /// <param name="table">The constants of the class file.</param>
+        /// <param name="handle">The handle of the constant that refers to it.</param>
+        /// <param name="kind">The kind of the constant that it has to refer to.</param>
+        /// <param name="reader">The reader, which is at the slot.</param>
+        /// <returns>The slot of the constant here.</returns>
+        ushort ImportReference(in ConstantTable table, ConstantHandle handle, ConstantKind kind, ref ClassFormatReader reader)
+        {
+            // if there is none, the constant has no value either, and getting that reports what is wrong
+            if (reader.TryReadU2(out var slot) == false || slot == 0)
+                table.Get(handle);
+
+            return Import(table, new ConstantHandle(kind, slot)).Slot;
+        }
+
         #region IConstantPool
 
         ConstantHandle IConstantPool.Get(in Constant value)
         {
             return value.IsNotNil ? GetOrAdd(value) : default;
+        }
+
+        ConstantHandle IConstantPool.Get(in ConstantTable table, ConstantHandle handle)
+        {
+            return Import(table, handle);
         }
 
         Utf8ConstantHandle IConstantPool.Get(in Utf8Constant value)

@@ -2421,7 +2421,7 @@ namespace IKVM.ByteCode.Decoding
             switch (OpCode)
             {
                 case OpCode.Ldc:
-                    builder.WriteLdc(constantPool.Get(constantView.Get(Constant)));
+                    builder.WriteLdc(constantPool.Import(constantView, Constant));
                     break;
                 case OpCode.LdcW:
                 case OpCode.Ldc2W:
@@ -2439,7 +2439,7 @@ namespace IKVM.ByteCode.Decoding
                 case OpCode.Checkcast:
                 case OpCode.InstanceOf:
                 case OpCode.Multianewarray:
-                    BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Get(constantView.Get(Constant)).Slot);
+                    BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Import(constantView, Constant).Slot);
                     break;
                 case OpCode.Ifeq:
                 case OpCode.Ifne:
@@ -3389,7 +3389,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            builder.WriteLdc(constantPool.Get(constantView.Get(Constant)));
+            builder.WriteLdc(constantPool.Import(constantView, Constant));
         }
 
     }
@@ -3443,7 +3443,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.LdcW);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Constant)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Constant));
         }
 
     }
@@ -3497,7 +3497,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ldc2W);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Constant)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Constant));
         }
 
     }
@@ -11299,7 +11299,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.GetStatic);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Field)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Field));
         }
 
     }
@@ -11353,7 +11353,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.PutStatic);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Field)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Field));
         }
 
     }
@@ -11407,7 +11407,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.GetField);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Field)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Field));
         }
 
     }
@@ -11461,7 +11461,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.PutField);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Field)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Field));
         }
 
     }
@@ -11515,7 +11515,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InvokeVirtual);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Method)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Method));
         }
 
     }
@@ -11569,7 +11569,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InvokeSpecial);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Method)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Method));
         }
 
     }
@@ -11623,7 +11623,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InvokeStatic);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Method)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Method));
         }
 
     }
@@ -11689,7 +11689,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InvokeInterface);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Method)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Method));
             builder.WriteU1((byte)Count);
             builder.WriteU1((byte)Zero);
         }
@@ -11757,7 +11757,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InvokeDynamic);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Method)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Method));
             builder.WriteU1((byte)Zero);
             builder.WriteU1((byte)Zero2);
         }
@@ -11813,7 +11813,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.New);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Constant)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Constant));
         }
 
     }
@@ -11921,7 +11921,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Anewarray);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Constant)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Constant));
         }
 
     }
@@ -12069,7 +12069,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Checkcast);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Type)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Type));
         }
 
     }
@@ -12123,7 +12123,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.InstanceOf);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Type)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Type));
         }
 
     }
@@ -12277,7 +12277,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Multianewarray);
-            builder.WriteC2((ConstantHandle)constantPool.Get(constantView.Get(Type)));
+            builder.WriteC2((ConstantHandle)constantPool.Import(constantView, Type));
             builder.WriteU1((byte)Dimensions);
         }
 
