@@ -25,6 +25,12 @@ public class OpCode
     [JsonProperty("flow")]
     public string Flow { get; set; }
 
+    /// <summary>
+    /// How many of the instructions in typical code have this opcode, as a fraction. It was counted in the class library of Java 8 (rt.jar), which has 4.4 million instructions.
+    /// </summary>
+    [JsonProperty("frequency")]
+    public double Frequency { get; set; }
+
     [JsonProperty("args")]
     public OpCodeArg[] Args { get; set; }
     

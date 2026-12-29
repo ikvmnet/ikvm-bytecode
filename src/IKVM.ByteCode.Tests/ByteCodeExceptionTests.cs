@@ -609,7 +609,7 @@ namespace IKVM.ByteCode.Tests
         [DataRow(new byte[] { 0xAB, 0, 0, 0, 0, 0, 0, 0, 0x20, 0, 0, 0 }, "Number of cases 536870912 in LookupSwitch instruction is out of range. (InvalidSwitchCaseCount: code offset 40)")]
         public void ShouldReportInvalidSwitchReadOnItsOwn(byte[] code, string message)
         {
-            var instruction = new Instruction(40, (OpCode)code[0], false, Data(code));
+            var instruction = new Instruction(40, (OpCode)code[0], false, code);
             Catch<InvalidCodeException>(() => _ = instruction.OpCode == OpCode.TableSwitch ? instruction.AsTableSwitch().Low : instruction.AsLookupSwitch().DefaultTarget).Message.Should().Be(message);
         }
 
@@ -652,7 +652,7 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldReportOffsetOfTruncatedInstructionReadOnItsOwn()
         {
-            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Bipush, false, Data((byte)OpCode.Bipush)).AsBipush());
+            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Bipush, false, new[] { (byte)OpCode.Bipush }).AsBipush());
             e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
             e.OpCode.Should().Be(OpCode.Bipush);
             e.Offset.Should().Be(40);

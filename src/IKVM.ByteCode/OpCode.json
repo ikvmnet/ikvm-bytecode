@@ -3,102 +3,119 @@
         "byte": 0,
         "name": "Nop",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "aconst_null": {
         "byte": 1,
         "name": "AconstNull",
         "flow": "Next",
+        "frequency": 0.0084,
         "args": []
     },
     "iconst_m1": {
         "byte": 2,
         "name": "IconstM1",
         "flow": "Next",
+        "frequency": 0.0022,
         "args": []
     },
     "iconst_0": {
         "byte": 3,
         "name": "Iconst0",
         "flow": "Next",
+        "frequency": 0.0251,
         "args": []
     },
     "iconst_1": {
         "byte": 4,
         "name": "Iconst1",
         "flow": "Next",
+        "frequency": 0.0214,
         "args": []
     },
     "iconst_2": {
         "byte": 5,
         "name": "Iconst2",
         "flow": "Next",
+        "frequency": 0.0110,
         "args": []
     },
     "iconst_3": {
         "byte": 6,
         "name": "Iconst3",
         "flow": "Next",
+        "frequency": 0.0025,
         "args": []
     },
     "iconst_4": {
         "byte": 7,
         "name": "Iconst4",
         "flow": "Next",
+        "frequency": 0.0021,
         "args": []
     },
     "iconst_5": {
         "byte": 8,
         "name": "Iconst5",
         "flow": "Next",
+        "frequency": 0.0014,
         "args": []
     },
     "lconst_0": {
         "byte": 9,
         "name": "Lconst0",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "lconst_1": {
         "byte": 10,
         "name": "Lconst1",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "fconst_0": {
         "byte": 11,
         "name": "Fconst0",
         "flow": "Next",
+        "frequency": 0.0009,
         "args": []
     },
     "fconst_1": {
         "byte": 12,
         "name": "Fconst1",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "fconst_2": {
         "byte": 13,
         "name": "Fconst2",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "dconst_0": {
         "byte": 14,
         "name": "Dconst0",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "dconst_1": {
         "byte": 15,
         "name": "Dconst1",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "bipush": {
         "byte": 16,
         "name": "Bipush",
         "flow": "Next",
+        "frequency": 0.0222,
         "args": [
             {
                 "name": "Value",
@@ -110,6 +127,7 @@
         "byte": 17,
         "name": "Sipush",
         "flow": "Next",
+        "frequency": 0.0079,
         "args": [
             {
                 "name": "Value",
@@ -121,6 +139,7 @@
         "byte": 18,
         "name": "Ldc",
         "flow": "Next",
+        "frequency": 0.0375,
         "args": [
             {
                 "name": "Constant",
@@ -132,6 +151,7 @@
         "byte": 19,
         "name": "LdcW",
         "flow": "Next",
+        "frequency": 0.0077,
         "args": [
             {
                 "name": "Constant",
@@ -143,6 +163,7 @@
         "byte": 20,
         "name": "Ldc2W",
         "flow": "Next",
+        "frequency": 0.0020,
         "args": [
             {
                 "name": "Constant",
@@ -154,6 +175,7 @@
         "byte": 21,
         "name": "Iload",
         "flow": "Next",
+        "frequency": 0.0248,
         "args": [
             {
                 "name": "Local",
@@ -166,6 +188,7 @@
         "byte": 22,
         "name": "Lload",
         "flow": "Next",
+        "frequency": 0.0024,
         "args": [
             {
                 "name": "Local",
@@ -178,6 +201,7 @@
         "byte": 23,
         "name": "Fload",
         "flow": "Next",
+        "frequency": 0.0015,
         "args": [
             {
                 "name": "Local",
@@ -190,6 +214,7 @@
         "byte": 24,
         "name": "Dload",
         "flow": "Next",
+        "frequency": 0.0015,
         "args": [
             {
                 "name": "Local",
@@ -202,6 +227,7 @@
         "byte": 25,
         "name": "Aload",
         "flow": "Next",
+        "frequency": 0.0351,
         "args": [
             {
                 "name": "Local",
@@ -214,174 +240,203 @@
         "byte": 26,
         "name": "Iload0",
         "flow": "Next",
+        "frequency": 0.0011,
         "args": []
     },
     "iload_1": {
         "byte": 27,
         "name": "Iload1",
         "flow": "Next",
+        "frequency": 0.0081,
         "args": []
     },
     "iload_2": {
         "byte": 28,
         "name": "Iload2",
         "flow": "Next",
+        "frequency": 0.0080,
         "args": []
     },
     "iload_3": {
         "byte": 29,
         "name": "Iload3",
         "flow": "Next",
+        "frequency": 0.0073,
         "args": []
     },
     "lload_0": {
         "byte": 30,
         "name": "Lload0",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "lload_1": {
         "byte": 31,
         "name": "Lload1",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "lload_2": {
         "byte": 32,
         "name": "Lload2",
         "flow": "Next",
+        "frequency": 0.0004,
         "args": []
     },
     "lload_3": {
         "byte": 33,
         "name": "Lload3",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "fload_0": {
         "byte": 34,
         "name": "Fload0",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "fload_1": {
         "byte": 35,
         "name": "Fload1",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "fload_2": {
         "byte": 36,
         "name": "Fload2",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "fload_3": {
         "byte": 37,
         "name": "Fload3",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "dload_0": {
         "byte": 38,
         "name": "Dload0",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "dload_1": {
         "byte": 39,
         "name": "Dload1",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "dload_2": {
         "byte": 40,
         "name": "Dload2",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "dload_3": {
         "byte": 41,
         "name": "Dload3",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "aload_0": {
         "byte": 42,
         "name": "Aload0",
         "flow": "Next",
+        "frequency": 0.1008,
         "args": []
     },
     "aload_1": {
         "byte": 43,
         "name": "Aload1",
         "flow": "Next",
+        "frequency": 0.0373,
         "args": []
     },
     "aload_2": {
         "byte": 44,
         "name": "Aload2",
         "flow": "Next",
+        "frequency": 0.0216,
         "args": []
     },
     "aload_3": {
         "byte": 45,
         "name": "Aload3",
         "flow": "Next",
+        "frequency": 0.0130,
         "args": []
     },
     "iaload": {
         "byte": 46,
         "name": "Iaload",
         "flow": "Next",
+        "frequency": 0.0013,
         "args": []
     },
     "laload": {
         "byte": 47,
         "name": "Laload",
         "flow": "Next",
+        "frequency": 0.0013,
         "args": []
     },
     "faload": {
         "byte": 48,
         "name": "Faload",
         "flow": "Next",
+        "frequency": 0.0005,
         "args": []
     },
     "daload": {
         "byte": 49,
         "name": "Daload",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "aaload": {
         "byte": 50,
         "name": "Aaload",
         "flow": "Next",
+        "frequency": 0.0030,
         "args": []
     },
     "baload": {
         "byte": 51,
         "name": "Baload",
         "flow": "Next",
+        "frequency": 0.0008,
         "args": []
     },
     "caload": {
         "byte": 52,
         "name": "Caload",
         "flow": "Next",
+        "frequency": 0.0005,
         "args": []
     },
     "saload": {
         "byte": 53,
         "name": "Saload",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "istore": {
         "byte": 54,
         "name": "Istore",
         "flow": "Next",
+        "frequency": 0.0104,
         "args": [
             {
                 "name": "Local",
@@ -394,6 +449,7 @@
         "byte": 55,
         "name": "Lstore",
         "flow": "Next",
+        "frequency": 0.0013,
         "args": [
             {
                 "name": "Local",
@@ -406,6 +462,7 @@
         "byte": 56,
         "name": "Fstore",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": [
             {
                 "name": "Local",
@@ -418,6 +475,7 @@
         "byte": 57,
         "name": "Dstore",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": [
             {
                 "name": "Local",
@@ -430,6 +488,7 @@
         "byte": 58,
         "name": "Astore",
         "flow": "Next",
+        "frequency": 0.0156,
         "args": [
             {
                 "name": "Local",
@@ -442,443 +501,517 @@
         "byte": 59,
         "name": "Istore0",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "istore_1": {
         "byte": 60,
         "name": "Istore1",
         "flow": "Next",
+        "frequency": 0.0012,
         "args": []
     },
     "istore_2": {
         "byte": 61,
         "name": "Istore2",
         "flow": "Next",
+        "frequency": 0.0021,
         "args": []
     },
     "istore_3": {
         "byte": 62,
         "name": "Istore3",
         "flow": "Next",
+        "frequency": 0.0023,
         "args": []
     },
     "lstore_0": {
         "byte": 63,
         "name": "Lstore0",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "lstore_1": {
         "byte": 64,
         "name": "Lstore1",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "lstore_2": {
         "byte": 65,
         "name": "Lstore2",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "lstore_3": {
         "byte": 66,
         "name": "Lstore3",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "fstore_0": {
         "byte": 67,
         "name": "Fstore0",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "fstore_1": {
         "byte": 68,
         "name": "Fstore1",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "fstore_2": {
         "byte": 69,
         "name": "Fstore2",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "fstore_3": {
         "byte": 70,
         "name": "Fstore3",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "dstore_0": {
         "byte": 71,
         "name": "Dstore0",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dstore_1": {
         "byte": 72,
         "name": "Dstore1",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dstore_2": {
         "byte": 73,
         "name": "Dstore2",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dstore_3": {
         "byte": 74,
         "name": "Dstore3",
-        "flow": "Next"
+        "flow": "Next",
+        "frequency": 0.0000
     },
     "astore_0": {
         "byte": 75,
         "name": "Astore0",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": []
     },
     "astore_1": {
         "byte": 76,
         "name": "Astore1",
         "flow": "Next",
+        "frequency": 0.0036,
         "args": []
     },
     "astore_2": {
         "byte": 77,
         "name": "Astore2",
         "flow": "Next",
+        "frequency": 0.0056,
         "args": []
     },
     "astore_3": {
         "byte": 78,
         "name": "Astore3",
         "flow": "Next",
+        "frequency": 0.0047,
         "args": []
     },
     "iastore": {
         "byte": 79,
         "name": "Iastore",
         "flow": "Next",
+        "frequency": 0.0030,
         "args": []
     },
     "lastore": {
         "byte": 80,
         "name": "Lastore",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "fastore": {
         "byte": 81,
         "name": "Fastore",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "dastore": {
         "byte": 82,
         "name": "Dastore",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "aastore": {
         "byte": 83,
         "name": "Aastore",
         "flow": "Next",
+        "frequency": 0.0292,
         "args": []
     },
     "bastore": {
         "byte": 84,
         "name": "Bastore",
         "flow": "Next",
+        "frequency": 0.0017,
         "args": []
     },
     "castore": {
         "byte": 85,
         "name": "Castore",
         "flow": "Next",
+        "frequency": 0.0009,
         "args": []
     },
     "sastore": {
         "byte": 86,
         "name": "Sastore",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "pop": {
         "byte": 87,
         "name": "Pop",
         "flow": "Next",
+        "frequency": 0.0069,
         "args": []
     },
     "pop2": {
         "byte": 88,
         "name": "Pop2",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dup": {
         "byte": 89,
         "name": "Dup",
         "flow": "Next",
+        "frequency": 0.0551,
         "args": []
     },
     "dup_x1": {
         "byte": 90,
         "name": "DupX1",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": []
     },
     "dup_x2": {
         "byte": 91,
         "name": "DupX2",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dup2": {
         "byte": 92,
         "name": "Dup2",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "dup2_x1": {
         "byte": 93,
         "name": "Dup2X1",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dup2_x2": {
         "byte": 94,
         "name": "Dup2X2",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "swap": {
         "byte": 95,
         "name": "Swap",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "iadd": {
         "byte": 96,
         "name": "Iadd",
         "flow": "Next",
+        "frequency": 0.0055,
         "args": []
     },
     "ladd": {
         "byte": 97,
         "name": "Ladd",
         "flow": "Next",
+        "frequency": 0.0013,
         "args": []
     },
     "fadd": {
         "byte": 98,
         "name": "Fadd",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": []
     },
     "dadd": {
         "byte": 99,
         "name": "Dadd",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "isub": {
         "byte": 100,
         "name": "Isub",
         "flow": "Next",
+        "frequency": 0.0039,
         "args": []
     },
     "lsub": {
         "byte": 101,
         "name": "Lsub",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "fsub": {
         "byte": 102,
         "name": "Fsub",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "dsub": {
         "byte": 103,
         "name": "Dsub",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "imul": {
         "byte": 104,
         "name": "Imul",
         "flow": "Next",
+        "frequency": 0.0008,
         "args": []
     },
     "lmul": {
         "byte": 105,
         "name": "Lmul",
         "flow": "Next",
+        "frequency": 0.0008,
         "args": []
     },
     "fmul": {
         "byte": 106,
         "name": "Fmul",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "dmul": {
         "byte": 107,
         "name": "Dmul",
         "flow": "Next",
+        "frequency": 0.0004,
         "args": []
     },
     "idiv": {
         "byte": 108,
         "name": "Idiv",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "ldiv": {
         "byte": 109,
         "name": "Ldiv",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "fdiv": {
         "byte": 110,
         "name": "Fdiv",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "ddiv": {
         "byte": 111,
         "name": "Ddiv",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "irem": {
         "byte": 112,
         "name": "Irem",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "lrem": {
         "byte": 113,
         "name": "Lrem",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "frem": {
         "byte": 114,
         "name": "Frem",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "drem": {
         "byte": 115,
         "name": "Drem",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "ineg": {
         "byte": 116,
         "name": "Ineg",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "lneg": {
         "byte": 117,
         "name": "Lneg",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "fneg": {
         "byte": 118,
         "name": "Fneg",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "dneg": {
         "byte": 119,
         "name": "Dneg",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "ishl": {
         "byte": 120,
         "name": "Ishl",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": []
     },
     "lshl": {
         "byte": 121,
         "name": "Lshl",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "ishr": {
         "byte": 122,
         "name": "Ishr",
         "flow": "Next",
+        "frequency": 0.0004,
         "args": []
     },
     "lshr": {
         "byte": 123,
         "name": "Lshr",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "iushr": {
         "byte": 124,
         "name": "Iushr",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "lushr": {
         "byte": 125,
         "name": "Lushr",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "iand": {
         "byte": 126,
         "name": "Iand",
         "flow": "Next",
+        "frequency": 0.0017,
         "args": []
     },
     "land": {
         "byte": 127,
         "name": "Land",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "ior": {
         "byte": 128,
         "name": "Ior",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "lor": {
         "byte": 129,
         "name": "Lor",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "ixor": {
         "byte": 130,
         "name": "Ixor",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "lxor": {
         "byte": 131,
         "name": "Lxor",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "iinc": {
         "byte": 132,
         "name": "Iinc",
         "flow": "Next",
+        "frequency": 0.0047,
         "args": [
             {
                 "name": "Local",
@@ -896,126 +1029,147 @@
         "byte": 133,
         "name": "I2l",
         "flow": "Next",
+        "frequency": 0.0007,
         "args": []
     },
     "i2f": {
         "byte": 134,
         "name": "I2f",
         "flow": "Next",
+        "frequency": 0.0004,
         "args": []
     },
     "i2d": {
         "byte": 135,
         "name": "I2d",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "l2i": {
         "byte": 136,
         "name": "L2i",
         "flow": "Next",
+        "frequency": 0.0003,
         "args": []
     },
     "l2f": {
         "byte": 137,
         "name": "L2f",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "l2d": {
         "byte": 138,
         "name": "L2d",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "f2i": {
         "byte": 139,
         "name": "F2i",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "f2l": {
         "byte": 140,
         "name": "F2l",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "f2d": {
         "byte": 141,
         "name": "F2d",
         "flow": "Next",
+        "frequency": 0.0014,
         "args": []
     },
     "d2i": {
         "byte": 142,
         "name": "D2i",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "d2l": {
         "byte": 143,
         "name": "D2l",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": []
     },
     "d2f": {
         "byte": 144,
         "name": "D2f",
         "flow": "Next",
+        "frequency": 0.0005,
         "args": []
     },
     "i2b": {
         "byte": 145,
         "name": "I2b",
         "flow": "Next",
+        "frequency": 0.0005,
         "args": []
     },
     "i2c": {
         "byte": 146,
         "name": "I2c",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "i2s": {
         "byte": 147,
         "name": "I2s",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "lcmp": {
         "byte": 148,
         "name": "Lcmp",
         "flow": "Next",
+        "frequency": 0.0008,
         "args": []
     },
     "fcmpl": {
         "byte": 149,
         "name": "Fcmpl",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "fcmpg": {
         "byte": 150,
         "name": "Fcmpg",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "dcmpl": {
         "byte": 151,
         "name": "Dcmpl",
         "flow": "Next",
+        "frequency": 0.0002,
         "args": []
     },
     "dcmpg": {
         "byte": 152,
         "name": "Dcmpg",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": []
     },
     "ifeq": {
         "byte": 153,
         "name": "Ifeq",
         "flow": "ConditionalBranch",
+        "frequency": 0.0119,
         "args": [
             {
                 "name": "Target",
@@ -1027,6 +1181,7 @@
         "byte": 154,
         "name": "Ifne",
         "flow": "ConditionalBranch",
+        "frequency": 0.0062,
         "args": [
             {
                 "name": "Target",
@@ -1038,6 +1193,7 @@
         "byte": 155,
         "name": "Iflt",
         "flow": "ConditionalBranch",
+        "frequency": 0.0009,
         "args": [
             {
                 "name": "Target",
@@ -1049,6 +1205,7 @@
         "byte": 156,
         "name": "Ifge",
         "flow": "ConditionalBranch",
+        "frequency": 0.0008,
         "args": [
             {
                 "name": "Target",
@@ -1060,6 +1217,7 @@
         "byte": 157,
         "name": "Ifgt",
         "flow": "ConditionalBranch",
+        "frequency": 0.0003,
         "args": [
             {
                 "name": "Target",
@@ -1071,6 +1229,7 @@
         "byte": 158,
         "name": "Ifle",
         "flow": "ConditionalBranch",
+        "frequency": 0.0013,
         "args": [
             {
                 "name": "Target",
@@ -1082,6 +1241,7 @@
         "byte": 159,
         "name": "IfIcmpeq",
         "flow": "ConditionalBranch",
+        "frequency": 0.0020,
         "args": [
             {
                 "name": "Target",
@@ -1093,6 +1253,7 @@
         "byte": 160,
         "name": "IfIcmpne",
         "flow": "ConditionalBranch",
+        "frequency": 0.0034,
         "args": [
             {
                 "name": "Target",
@@ -1104,6 +1265,7 @@
         "byte": 161,
         "name": "IfIcmplt",
         "flow": "ConditionalBranch",
+        "frequency": 0.0008,
         "args": [
             {
                 "name": "Target",
@@ -1115,6 +1277,7 @@
         "byte": 162,
         "name": "IfIcmpge",
         "flow": "ConditionalBranch",
+        "frequency": 0.0037,
         "args": [
             {
                 "name": "Target",
@@ -1126,6 +1289,7 @@
         "byte": 163,
         "name": "IfIcmpgt",
         "flow": "ConditionalBranch",
+        "frequency": 0.0006,
         "args": [
             {
                 "name": "Target",
@@ -1137,6 +1301,7 @@
         "byte": 164,
         "name": "IfIcmple",
         "flow": "ConditionalBranch",
+        "frequency": 0.0010,
         "args": [
             {
                 "name": "Target",
@@ -1148,6 +1313,7 @@
         "byte": 165,
         "name": "IfAcmpeq",
         "flow": "ConditionalBranch",
+        "frequency": 0.0007,
         "args": [
             {
                 "name": "Target",
@@ -1159,6 +1325,7 @@
         "byte": 166,
         "name": "IfAcmpne",
         "flow": "ConditionalBranch",
+        "frequency": 0.0014,
         "args": [
             {
                 "name": "Target",
@@ -1170,6 +1337,7 @@
         "byte": 167,
         "name": "Goto",
         "flow": "Branch",
+        "frequency": 0.0191,
         "args": [
             {
                 "name": "Target",
@@ -1181,6 +1349,7 @@
         "byte": 168,
         "name": "Jsr",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": [
             {
                 "name": "Target",
@@ -1192,6 +1361,7 @@
         "byte": 169,
         "name": "Ret",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": [
             {
                 "name": "Local",
@@ -1204,6 +1374,7 @@
         "byte": 170,
         "name": "TableSwitch",
         "flow": "Switch",
+        "frequency": 0.0004,
         "args": [
             {
                 "name": "Switch",
@@ -1215,6 +1386,7 @@
         "byte": 171,
         "name": "LookupSwitch",
         "flow": "Switch",
+        "frequency": 0.0002,
         "args": [
             {
                 "name": "Switch",
@@ -1226,42 +1398,49 @@
         "byte": 172,
         "name": "Ireturn",
         "flow": "Return",
+        "frequency": 0.0084,
         "args": []
     },
     "lreturn": {
         "byte": 173,
         "name": "Lreturn",
         "flow": "Return",
+        "frequency": 0.0005,
         "args": []
     },
     "freturn": {
         "byte": 174,
         "name": "Freturn",
         "flow": "Return",
+        "frequency": 0.0002,
         "args": []
     },
     "dreturn": {
         "byte": 175,
         "name": "Dreturn",
         "flow": "Return",
+        "frequency": 0.0002,
         "args": []
     },
     "areturn": {
         "byte": 176,
         "name": "Areturn",
         "flow": "Return",
+        "frequency": 0.0168,
         "args": []
     },
     "return": {
         "byte": 177,
         "name": "Return",
         "flow": "Return",
+        "frequency": 0.0163,
         "args": []
     },
     "getstatic": {
         "byte": 178,
         "name": "GetStatic",
         "flow": "Next",
+        "frequency": 0.0147,
         "args": [
             {
                 "name": "Field",
@@ -1273,6 +1452,7 @@
         "byte": 179,
         "name": "PutStatic",
         "flow": "Next",
+        "frequency": 0.0037,
         "args": [
             {
                 "name": "Field",
@@ -1284,6 +1464,7 @@
         "byte": 180,
         "name": "GetField",
         "flow": "Next",
+        "frequency": 0.0535,
         "args": [
             {
                 "name": "Field",
@@ -1295,6 +1476,7 @@
         "byte": 181,
         "name": "PutField",
         "flow": "Next",
+        "frequency": 0.0195,
         "args": [
             {
                 "name": "Field",
@@ -1306,6 +1488,7 @@
         "byte": 182,
         "name": "InvokeVirtual",
         "flow": "Next",
+        "frequency": 0.0753,
         "args": [
             {
                 "name": "Method",
@@ -1317,6 +1500,7 @@
         "byte": 183,
         "name": "InvokeSpecial",
         "flow": "Next",
+        "frequency": 0.0324,
         "args": [
             {
                 "name": "Method",
@@ -1328,6 +1512,7 @@
         "byte": 184,
         "name": "InvokeStatic",
         "flow": "Next",
+        "frequency": 0.0176,
         "args": [
             {
                 "name": "Method",
@@ -1339,6 +1524,7 @@
         "byte": 185,
         "name": "InvokeInterface",
         "flow": "Next",
+        "frequency": 0.0132,
         "args": [
             {
                 "name": "Method",
@@ -1358,6 +1544,7 @@
         "byte": 186,
         "name": "InvokeDynamic",
         "flow": "Next",
+        "frequency": 0.0001,
         "args": [
             {
                 "name": "Method",
@@ -1377,6 +1564,7 @@
         "byte": 187,
         "name": "New",
         "flow": "Next",
+        "frequency": 0.0195,
         "args": [
             {
                 "name": "Constant",
@@ -1388,6 +1576,7 @@
         "byte": 188,
         "name": "Newarray",
         "flow": "Next",
+        "frequency": 0.0015,
         "args": [
             {
                 "name": "Value",
@@ -1399,6 +1588,7 @@
         "byte": 189,
         "name": "Anewarray",
         "flow": "Next",
+        "frequency": 0.0091,
         "args": [
             {
                 "name": "Constant",
@@ -1410,18 +1600,21 @@
         "byte": 190,
         "name": "Arraylength",
         "flow": "Next",
+        "frequency": 0.0031,
         "args": []
     },
     "athrow": {
         "byte": 191,
         "name": "Athrow",
         "flow": "Throw",
+        "frequency": 0.0078,
         "args": []
     },
     "checkcast": {
         "byte": 192,
         "name": "Checkcast",
         "flow": "Next",
+        "frequency": 0.0082,
         "args": [
             {
                 "name": "Type",
@@ -1433,6 +1626,7 @@
         "byte": 193,
         "name": "InstanceOf",
         "flow": "Next",
+        "frequency": 0.0021,
         "args": [
             {
                 "name": "Type",
@@ -1444,12 +1638,14 @@
         "byte": 194,
         "name": "MonitorEnter",
         "flow": "Next",
+        "frequency": 0.0006,
         "args": []
     },
     "monitorexit": {
         "byte": 195,
         "name": "MonitorExit",
         "flow": "Next",
+        "frequency": 0.0015,
         "args": []
     },
     "wide": {
@@ -1462,6 +1658,7 @@
         "byte": 197,
         "name": "Multianewarray",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": [
             {
                 "name": "Type",
@@ -1477,6 +1674,7 @@
         "byte": 198,
         "name": "IfNull",
         "flow": "ConditionalBranch",
+        "frequency": 0.0073,
         "args": [
             {
                 "name": "Target",
@@ -1488,6 +1686,7 @@
         "byte": 199,
         "name": "IfNonNull",
         "flow": "ConditionalBranch",
+        "frequency": 0.0045,
         "args": [
             {
                 "name": "Target",
@@ -1499,6 +1698,7 @@
         "byte": 200,
         "name": "GotoW",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": [
             {
                 "name": "Target",
@@ -1510,6 +1710,7 @@
         "byte": 201,
         "name": "JsrW",
         "flow": "Next",
+        "frequency": 0.0000,
         "args": [
             {
                 "name": "Target",

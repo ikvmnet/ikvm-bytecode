@@ -1,6 +1,5 @@
 using System;
 using System.Buffers;
-using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
 using IKVM.ByteCode.Buffers;
@@ -10,14 +9,34 @@ namespace IKVM.ByteCode.Decoding
 {
 
     /// <summary>
-    /// Represents a single instruction within a code block.
+    /// Represents a single instruction within a code block. It only refers to the memory that contains the instruction, and reads everything else from there when it is needed.
     /// </summary>
-    /// <param name="Offset">The bytecode offset of the instruction.</param>
-    /// <param name="OpCode">The opcode.</param>
-    /// <param name="IsWide"><see langword="true"/> if the instruction uses wide indexing.</param>
-    /// <param name="Data">The raw attribute data buffer.</param>
-    public readonly partial record struct Instruction(int Offset, OpCode OpCode, bool IsWide, ReadOnlySequence<byte> Data)
+    /// <remarks>
+    /// The JIT compiler of .NET Framework only keeps a struct in registers if it has no more than four fields. With another one, each instruction
+    /// would be written to the stack, and read from there again.
+    /// </remarks>
+    public readonly partial record struct Instruction
     {
+
+        /// <summary>
+        /// The bit that every instruction has. Without it, <c>nop</c> would be nil.
+        /// </summary>
+        const int NotNil = 0x100;
+
+        /// <summary>
+        /// The bit of an instruction with the prefix <c>wide</c>.
+        /// </summary>
+        const int Wide = 0x200;
+
+        /// <summary>
+        /// The bits of an instruction that a decoder has checked, and whose operands directly follow the opcode.
+        /// </summary>
+        internal const int Checked = NotNil | 0x400;
+
+        /// <summary>
+        /// The bits of such an instruction if it is in an array.
+        /// </summary>
+        internal const int InArray = Checked | 0x800;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool TryReadU1(ref SequenceReader<byte> reader, out byte handle)
@@ -283,7 +302,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="size">The number of bytes read.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        static bool TryMeasure(ref SequenceReader<byte> reader, int offset, out OpCode opcode, out bool wide, ref int size)
+        internal static bool TryMeasure(ref SequenceReader<byte> reader, int offset, out OpCode opcode, out bool wide, ref int size)
         {
             // peek at the opcode so we can determine how to measure the instruction
             if (TryPeekOpCode(ref reader, offset, out opcode, out wide) == false)
@@ -332,115 +351,194 @@ namespace IKVM.ByteCode.Decoding
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool TryRead(ref ReadOnlySequence<byte> sequence, out Instruction instruction)
         {
-            var reader = new SequenceReader<byte>(sequence);
-            return TryRead(ref reader, null, 0, out instruction);
+            return new CodeDecoder(sequence).TryReadNext(out instruction);
         }
 
         /// <summary>
-        /// Attempts to read the instruction at the current position.
+        /// Reads the operands of an instruction that is not in an array, that has the prefix <c>wide</c>, or that did not come from a decoder.
         /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="array">The array that the data of the reader is part of, if there is one.</param>
-        /// <param name="arrayOffset">Where the data starts in the array.</param>
-        /// <param name="instruction">The decoded instruction.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <param name="expected">The opcode that the instruction has to have.</param>
+        /// <returns>The bytes of the operands as one number, of which the first is the highest. If the opcode can have the prefix, each operand has the size that it has with it.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryRead(ref SequenceReader<byte> reader, byte[]? array, int arrayOffset, out Instruction instruction)
-        {
-            // the opcode is enough to know the size of nearly every instruction
-            var unread = reader.UnreadSpan;
-            if (unread.Length > 0)
-            {
-                int size = Sizes[unread[0]];
-                if (size > 0 && size <= unread.Length)
-                {
-                    var offset = (int)reader.Consumed;
-
-                    // slicing the sequence takes longer than all the rest
-                    ReadOnlySequence<byte> data;
-                    if (array != null)
-                        data = new ReadOnlySequence<byte>(array, arrayOffset + offset, size);
-                    else
-                        data = reader.Sequence.Slice(reader.Position, size);
-
-                    instruction = new Instruction(offset, (OpCode)unread[0], data, ReadOperands(unread));
-                    reader.Advance(size);
-                    return true;
-                }
-            }
-
-            return TryReadOther(ref reader, out instruction);
-        }
-
-        /// <summary>
-        /// Attempts to read an instruction that has a prefix or cases, that is not in one piece, or that is invalid.
-        /// </summary>
-        /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
-        /// <param name="instruction">The decoded instruction.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidCastException"></exception>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static bool TryReadOther(ref SequenceReader<byte> reader, out Instruction instruction)
+        static uint ReadOperands(object? source, int start, long offsetAndSize, int bits, OpCode expected)
         {
-            var position = (int)reader.Consumed;
-            instruction = default;
-
-            // first measure the size of the instruction
-            int size = 0;
-            if (TryMeasure(ref reader, position, out var opcode, out var wide, ref size) == false)
-                return false;
-
-            // rewind and capture all of the instruction data
-            reader.Rewind(size);
-            if (reader.TryReadExact(size, out var data) == false)
-                return false;
-
-            instruction = new Instruction(position, opcode, wide, data);
-            return true;
+            return ReadOperands(source, start, offsetAndSize, bits, expected, out _);
         }
 
         /// <summary>
-        /// Gets the bytes behind the opcode as one number, of which the first is the highest. Those behind the end are zero.
+        /// Reads the operands of an instruction that is not in an array, that has the prefix <c>wide</c>, or that did not come from a decoder.
         /// </summary>
-        /// <param name="unread">The bytes from the opcode on.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static uint ReadOperands(ReadOnlySpan<byte> unread)
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        /// <param name="expected">The opcode that the instruction has to have.</param>
+        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
+        /// <returns>The bytes of the operands as one number, of which the first is the highest. If the opcode can have the prefix, each operand has the size that it has with it.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        /// <exception cref="InvalidCastException"></exception>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static uint ReadOperands(object? source, int start, long offsetAndSize, int bits, OpCode expected, out bool wide)
         {
-            return unread.Length > 4 ? BinaryPrimitives.ReadUInt32BigEndian(unread.Slice(1)) : ReadLastOperands(unread);
-        }
+            var instruction = new Instruction(source, start, offsetAndSize, bits);
+            if (instruction.OpCode != expected)
+                throw CreateCastException(instruction.OpCode, expected);
 
-        /// <summary>
-        /// Gets the bytes behind the opcode as one number, for one of the last instructions.
-        /// </summary>
-        /// <param name="unread">The bytes from the opcode on.</param>
-        static uint ReadLastOperands(ReadOnlySpan<byte> unread)
-        {
+            wide = false;
+            if ((bits & Checked) != Checked)
+                CheckData(instruction, out wide);
+
+            var size = wide ? WideSizes[(int)expected] - 2 : Sizes[(int)expected] - 1;
+            var bytes = ByteSource.GetSpan(source!, start + (wide ? 2 : 1), size);
+
             uint operands = 0;
-            for (int i = 1; i <= 4; i++)
-                operands = operands << 8 | (i < unread.Length ? unread[i] : 0u);
+            for (int i = 0; i < bytes.Length; i++)
+                operands |= (uint)bytes[i] << (24 - i * 8);
+
+            // the index of the local variable, and for iinc also the number to add, which has a sign
+            if (wide == false && WideSizes[(int)expected] != 0)
+                operands = operands >> 24 << 16 | (ushort)(short)(sbyte)(operands >> 16);
 
             return operands;
         }
 
         /// <summary>
-        /// Initializes a new instance for an instruction that is complete, and has neither a prefix nor cases.
+        /// Checks an instruction that has the prefix <c>wide</c>, or did not come from a decoder. Then its data can be anything.
         /// </summary>
-        /// <param name="offset">The bytecode offset of the instruction.</param>
-        /// <param name="opcode">The opcode.</param>
-        /// <param name="data">The bytes of the instruction.</param>
-        /// <param name="operands">The four bytes behind the opcode as one number. Those that do not belong to the instruction have no meaning.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        Instruction(int offset, OpCode opcode, ReadOnlySequence<byte> data, uint operands) :
-            this(offset, opcode, false, data)
+        /// <param name="instruction">The instruction.</param>
+        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
+        /// <exception cref="ByteCodeException">The data is not an instruction with this opcode.</exception>
+        static void CheckData(Instruction instruction, out bool wide)
         {
-            _operands = operands;
-            _hasOperands = true;
+            var expected = instruction.OpCode;
+            var offset = instruction.Offset;
+
+            var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(instruction.Data));
+            if (TryReadOpCode(ref reader, offset, out var opcode, out wide) == false)
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(expected, offset);
+
+            if (opcode != expected)
+                throw ByteCodeErrors.UnexpectedOpCode(expected, opcode, offset);
+
+            if (wide && WideSizes[(int)opcode] == 0)
+                throw ByteCodeErrors.InvalidWideOpCode(opcode, offset);
+
+            if (instruction.Size < (wide ? WideSizes[(int)opcode] : Sizes[(int)opcode]))
+                throw ByteCodeErrors.UnexpectedEndOfInstruction(expected, offset);
         }
 
-        readonly uint _operands;
-        readonly bool _hasOperands;
-        readonly bool _isNotNil = true;
+        /// <summary>
+        /// Creates the exception for a conversion to another kind of instruction.
+        /// </summary>
+        /// <param name="opcode">The opcode of the instruction.</param>
+        /// <param name="expected">The opcode of the other kind.</param>
+        static InvalidCastException CreateCastException(OpCode opcode, OpCode expected)
+        {
+            return new InvalidCastException($"Cannot convert instruction of opcode '{opcode}' to '{expected}'.");
+        }
+
+        /// <summary>
+        /// The object that holds the bytes of the instruction. It is an array if the bits say so. See <see cref="ByteSource"/>.
+        /// </summary>
+        readonly object? _source;
+
+        /// <summary>
+        /// Where the instruction starts in it.
+        /// </summary>
+        readonly int _start;
+
+        /// <summary>
+        /// The bytecode offset of the instruction. If the opcode does not determine the size, the upper half is the number of bytes.
+        /// </summary>
+        readonly long _offsetAndSize;
+
+        /// <summary>
+        /// The opcode in the lowest byte, and the bits above it.
+        /// </summary>
+        readonly int _bits;
+
+        /// <summary>
+        /// Initializes a new instance.
+        /// </summary>
+        /// <param name="Offset">The bytecode offset of the instruction.</param>
+        /// <param name="OpCode">The opcode.</param>
+        /// <param name="IsWide"><see langword="true"/> if the instruction uses wide indexing.</param>
+        /// <param name="Data">The bytes of the instruction.</param>
+        public Instruction(int Offset, OpCode OpCode, bool IsWide, ReadOnlyMemory<byte> Data)
+        {
+            _source = ByteSource.GetSource(Data, out _start);
+            _offsetAndSize = (long)Data.Length << 32 | (uint)Offset;
+            _bits = (int)OpCode | (IsWide ? NotNil | Wide : NotNil);
+        }
+
+        /// <summary>
+        /// Initializes a new instance for an instruction that a decoder has checked, and whose operands directly follow the opcode.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <param name="bits">The opcode, and <see cref="Checked"/> or <see cref="InArray"/>.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal Instruction(object? source, int start, int offset, int bits)
+        {
+            _source = source;
+            _start = start;
+            _offsetAndSize = (uint)offset;
+            _bits = bits;
+        }
+
+        /// <summary>
+        /// Initializes a new instance for an instruction with a prefix or cases.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
+        /// <param name="opcode">The opcode.</param>
+        /// <param name="wide"><see langword="true"/> if the instruction uses wide indexing.</param>
+        /// <param name="size">The number of bytes of the instruction.</param>
+        internal Instruction(object? source, int start, int offset, OpCode opcode, bool wide, int size)
+        {
+            _source = source;
+            _start = start;
+            _offsetAndSize = (long)size << 32 | (uint)offset;
+            _bits = (int)opcode | (wide ? NotNil | Wide : NotNil);
+        }
+
+        /// <summary>
+        /// Initializes a new instance with the fields of another one.
+        /// </summary>
+        /// <param name="source">The object that holds the bytes of the instruction.</param>
+        /// <param name="start">Where the instruction starts in it.</param>
+        /// <param name="offsetAndSize">The bytecode offset of the instruction, and its size if the opcode does not determine it.</param>
+        /// <param name="bits">The opcode and the bits above it.</param>
+        Instruction(object? source, int start, long offsetAndSize, int bits)
+        {
+            _source = source;
+            _start = start;
+            _offsetAndSize = offsetAndSize;
+            _bits = bits;
+        }
+
+        /// <summary>
+        /// Gets the parts of the instruction.
+        /// </summary>
+        /// <param name="Offset">The bytecode offset of the instruction.</param>
+        /// <param name="OpCode">The opcode.</param>
+        /// <param name="IsWide"><see langword="true"/> if the instruction uses wide indexing.</param>
+        /// <param name="Data">The bytes of the instruction.</param>
+        public readonly void Deconstruct(out int Offset, out OpCode OpCode, out bool IsWide, out ReadOnlyMemory<byte> Data)
+        {
+            Offset = this.Offset;
+            OpCode = this.OpCode;
+            IsWide = this.IsWide;
+            Data = this.Data;
+        }
 
         /// <summary>
         /// Gets whether this instruction is nil.
@@ -450,49 +548,48 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets whether this instruction is not nil.
         /// </summary>
-        public readonly bool IsNotNil => _isNotNil;
+        public readonly bool IsNotNil => _bits != 0;
 
         /// <summary>
         /// Gets the offset of this instruction within a larger block of code.
         /// </summary>
-        public readonly int Offset = Offset;
+        public readonly int Offset => (int)_offsetAndSize;
 
         /// <summary>
         /// Gets the <see cref="OpCode"/> that makes up the instruction.
         /// </summary>
-        public readonly OpCode OpCode = OpCode;
+        public readonly OpCode OpCode => (OpCode)(byte)_bits;
 
         /// <summary>
         /// Gets whether the instruction has the 'wide' prefix applied.
         /// </summary>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        public readonly bool IsWide = IsWide;
+        public readonly bool IsWide => (_bits & Wide) != 0;
 
         /// <summary>
-        /// Gets the underlying data of the instruction.
+        /// Gets the number of bytes of the instruction.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Data = Data;
+        internal readonly int Size => (_bits & Checked) == Checked ? Sizes[(byte)_bits] : (int)(_offsetAndSize >> 32);
+
+        /// <summary>
+        /// Gets the underlying data of the instruction. It is part of the memory that the code was read from, or of a copy if the code was split into several pieces.
+        /// </summary>
+        public readonly ReadOnlyMemory<byte> Data => _source != null ? ByteSource.GetMemory(_source, _start, Size) : default;
 
         /// <inheritdoc />
         public readonly bool Equals(Instruction other)
         {
-            // the operands are part of the data
-            return _isNotNil == other._isNotNil && Offset == other.Offset && OpCode == other.OpCode && IsWide == other.IsWide && Data.Equals(other.Data);
+            // neither where the bytes are nor whether a decoder has checked them makes a difference
+            if (Offset != other.Offset || (_bits | InArray) != (other._bits | InArray) || Size != other.Size || IsNil != other.IsNil)
+                return false;
+
+            return _source == other._source && _start == other._start || Data.Span.SequenceEqual(other.Data.Span);
         }
 
         /// <inheritdoc />
         public override readonly int GetHashCode()
         {
             return Offset * 31 + (int)OpCode;
-        }
-
-        /// <summary>
-        /// Creates the exception for a conversion to another kind of instruction.
-        /// </summary>
-        /// <param name="expected">The opcode of that kind.</param>
-        readonly InvalidCastException CreateCastException(OpCode expected)
-        {
-            return new InvalidCastException($"Cannot convert instruction of opcode '{OpCode}' to '{expected}'.");
         }
 
     }

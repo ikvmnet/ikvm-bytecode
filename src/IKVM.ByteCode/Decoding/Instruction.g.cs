@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Buffers;
 using System.Runtime.CompilerServices;
 
@@ -14,7 +16,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the size of each instruction by its opcode, or 0 if the opcode does not determine it.
         /// </summary>
-        static readonly byte[] Sizes =
+        internal static readonly byte[] Sizes =
         [
             1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
             2, 3, 2, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1,
@@ -60,4003 +62,4171 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NopInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NopInstruction AsNop()
         {
-            if (OpCode != OpCode.Nop)
-                throw CreateCastException(OpCode.Nop);
-
-            if (_hasOperands)
-                return new NopInstruction(Offset);
-
-            return ReadNop();
+            return ReadNop(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        NopInstruction ReadNop()
+        static NopInstruction ReadNop(object? source, int start, long offsetAndSize, int bits)
         {
-            return NopInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Nop))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Nop);
+
+            return new NopInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AconstNullInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AconstNullInstruction AsAconstNull()
         {
-            if (OpCode != OpCode.AconstNull)
-                throw CreateCastException(OpCode.AconstNull);
-
-            if (_hasOperands)
-                return new AconstNullInstruction(Offset);
-
-            return ReadAconstNull();
+            return ReadAconstNull(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AconstNullInstruction ReadAconstNull()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AconstNullInstruction ReadAconstNull(object? source, int start, long offsetAndSize, int bits)
         {
-            return AconstNullInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.AconstNull))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.AconstNull);
+
+            return new AconstNullInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IconstM1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IconstM1Instruction AsIconstM1()
         {
-            if (OpCode != OpCode.IconstM1)
-                throw CreateCastException(OpCode.IconstM1);
-
-            if (_hasOperands)
-                return new IconstM1Instruction(Offset);
-
-            return ReadIconstM1();
+            return ReadIconstM1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IconstM1Instruction ReadIconstM1()
+        static IconstM1Instruction ReadIconstM1(object? source, int start, long offsetAndSize, int bits)
         {
-            return IconstM1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.IconstM1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.IconstM1);
+
+            return new IconstM1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst0Instruction AsIconst0()
         {
-            if (OpCode != OpCode.Iconst0)
-                throw CreateCastException(OpCode.Iconst0);
-
-            if (_hasOperands)
-                return new Iconst0Instruction(Offset);
-
-            return ReadIconst0();
+            return ReadIconst0(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst0Instruction ReadIconst0()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iconst0Instruction ReadIconst0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst0);
+
+            return new Iconst0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst1Instruction AsIconst1()
         {
-            if (OpCode != OpCode.Iconst1)
-                throw CreateCastException(OpCode.Iconst1);
-
-            if (_hasOperands)
-                return new Iconst1Instruction(Offset);
-
-            return ReadIconst1();
+            return ReadIconst1(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst1Instruction ReadIconst1()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iconst1Instruction ReadIconst1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst1);
+
+            return new Iconst1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst2Instruction AsIconst2()
         {
-            if (OpCode != OpCode.Iconst2)
-                throw CreateCastException(OpCode.Iconst2);
-
-            if (_hasOperands)
-                return new Iconst2Instruction(Offset);
-
-            return ReadIconst2();
+            return ReadIconst2(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst2Instruction ReadIconst2()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iconst2Instruction ReadIconst2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst2);
+
+            return new Iconst2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst3Instruction AsIconst3()
         {
-            if (OpCode != OpCode.Iconst3)
-                throw CreateCastException(OpCode.Iconst3);
-
-            if (_hasOperands)
-                return new Iconst3Instruction(Offset);
-
-            return ReadIconst3();
+            return ReadIconst3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst3Instruction ReadIconst3()
+        static Iconst3Instruction ReadIconst3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst3);
+
+            return new Iconst3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst4Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst4Instruction AsIconst4()
         {
-            if (OpCode != OpCode.Iconst4)
-                throw CreateCastException(OpCode.Iconst4);
-
-            if (_hasOperands)
-                return new Iconst4Instruction(Offset);
-
-            return ReadIconst4();
+            return ReadIconst4(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst4Instruction ReadIconst4()
+        static Iconst4Instruction ReadIconst4(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst4Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst4))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst4);
+
+            return new Iconst4Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iconst5Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iconst5Instruction AsIconst5()
         {
-            if (OpCode != OpCode.Iconst5)
-                throw CreateCastException(OpCode.Iconst5);
-
-            if (_hasOperands)
-                return new Iconst5Instruction(Offset);
-
-            return ReadIconst5();
+            return ReadIconst5(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Iconst5Instruction ReadIconst5()
+        static Iconst5Instruction ReadIconst5(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iconst5Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iconst5))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iconst5);
+
+            return new Iconst5Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lconst0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lconst0Instruction AsLconst0()
         {
-            if (OpCode != OpCode.Lconst0)
-                throw CreateCastException(OpCode.Lconst0);
-
-            if (_hasOperands)
-                return new Lconst0Instruction(Offset);
-
-            return ReadLconst0();
+            return ReadLconst0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lconst0Instruction ReadLconst0()
+        static Lconst0Instruction ReadLconst0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lconst0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lconst0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lconst0);
+
+            return new Lconst0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lconst1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lconst1Instruction AsLconst1()
         {
-            if (OpCode != OpCode.Lconst1)
-                throw CreateCastException(OpCode.Lconst1);
-
-            if (_hasOperands)
-                return new Lconst1Instruction(Offset);
-
-            return ReadLconst1();
+            return ReadLconst1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lconst1Instruction ReadLconst1()
+        static Lconst1Instruction ReadLconst1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lconst1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lconst1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lconst1);
+
+            return new Lconst1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst0Instruction AsFconst0()
         {
-            if (OpCode != OpCode.Fconst0)
-                throw CreateCastException(OpCode.Fconst0);
-
-            if (_hasOperands)
-                return new Fconst0Instruction(Offset);
-
-            return ReadFconst0();
+            return ReadFconst0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fconst0Instruction ReadFconst0()
+        static Fconst0Instruction ReadFconst0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fconst0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fconst0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fconst0);
+
+            return new Fconst0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst1Instruction AsFconst1()
         {
-            if (OpCode != OpCode.Fconst1)
-                throw CreateCastException(OpCode.Fconst1);
-
-            if (_hasOperands)
-                return new Fconst1Instruction(Offset);
-
-            return ReadFconst1();
+            return ReadFconst1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fconst1Instruction ReadFconst1()
+        static Fconst1Instruction ReadFconst1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fconst1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fconst1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fconst1);
+
+            return new Fconst1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fconst2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fconst2Instruction AsFconst2()
         {
-            if (OpCode != OpCode.Fconst2)
-                throw CreateCastException(OpCode.Fconst2);
-
-            if (_hasOperands)
-                return new Fconst2Instruction(Offset);
-
-            return ReadFconst2();
+            return ReadFconst2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fconst2Instruction ReadFconst2()
+        static Fconst2Instruction ReadFconst2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fconst2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fconst2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fconst2);
+
+            return new Fconst2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dconst0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dconst0Instruction AsDconst0()
         {
-            if (OpCode != OpCode.Dconst0)
-                throw CreateCastException(OpCode.Dconst0);
-
-            if (_hasOperands)
-                return new Dconst0Instruction(Offset);
-
-            return ReadDconst0();
+            return ReadDconst0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dconst0Instruction ReadDconst0()
+        static Dconst0Instruction ReadDconst0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dconst0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dconst0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dconst0);
+
+            return new Dconst0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dconst1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dconst1Instruction AsDconst1()
         {
-            if (OpCode != OpCode.Dconst1)
-                throw CreateCastException(OpCode.Dconst1);
-
-            if (_hasOperands)
-                return new Dconst1Instruction(Offset);
-
-            return ReadDconst1();
+            return ReadDconst1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dconst1Instruction ReadDconst1()
+        static Dconst1Instruction ReadDconst1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dconst1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dconst1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dconst1);
+
+            return new Dconst1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BipushInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BipushInstruction AsBipush()
         {
-            if (OpCode != OpCode.Bipush)
-                throw CreateCastException(OpCode.Bipush);
-
-            if (_hasOperands)
-                return new BipushInstruction(Offset, (sbyte)(_operands >> 24));
-
-            return ReadBipush();
+            return ReadBipush(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        BipushInstruction ReadBipush()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static BipushInstruction ReadBipush(object? source, int start, long offsetAndSize, int bits)
         {
-            return BipushInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            sbyte value;
+
+            if (bits == (InArray | (int)OpCode.Bipush))
+            {
+                var array = ByteSource.AsArray(source);
+                value = (sbyte)array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Bipush);
+                value = (sbyte)(operands >> 24);
+            }
+
+            return new BipushInstruction((int)offsetAndSize, value);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SipushInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SipushInstruction AsSipush()
         {
-            if (OpCode != OpCode.Sipush)
-                throw CreateCastException(OpCode.Sipush);
-
-            if (_hasOperands)
-                return new SipushInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadSipush();
+            return ReadSipush(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        SipushInstruction ReadSipush()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static SipushInstruction ReadSipush(object? source, int start, long offsetAndSize, int bits)
         {
-            return SipushInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short value;
+
+            if (bits == (InArray | (int)OpCode.Sipush))
+            {
+                var array = ByteSource.AsArray(source);
+                value = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Sipush);
+                value = (short)(operands >> 16);
+            }
+
+            return new SipushInstruction((int)offsetAndSize, value);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdcInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdcInstruction AsLdc()
         {
-            if (OpCode != OpCode.Ldc)
-                throw CreateCastException(OpCode.Ldc);
-
-            if (_hasOperands)
-                return new LdcInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (byte)(_operands >> 24)));
-
-            return ReadLdc();
+            return ReadLdc(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        LdcInstruction ReadLdc()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static LdcInstruction ReadLdc(object? source, int start, long offsetAndSize, int bits)
         {
-            return LdcInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            byte constant;
+
+            if (bits == (InArray | (int)OpCode.Ldc))
+            {
+                var array = ByteSource.AsArray(source);
+                constant = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ldc);
+                constant = (byte)(operands >> 24);
+            }
+
+            return new LdcInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, constant));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdcWInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdcWInstruction AsLdcW()
         {
-            if (OpCode != OpCode.LdcW)
-                throw CreateCastException(OpCode.LdcW);
-
-            if (_hasOperands)
-                return new LdcWInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadLdcW();
+            return ReadLdcW(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        LdcWInstruction ReadLdcW()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static LdcWInstruction ReadLdcW(object? source, int start, long offsetAndSize, int bits)
         {
-            return LdcWInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort constant;
+
+            if (bits == (InArray | (int)OpCode.LdcW))
+            {
+                var array = ByteSource.AsArray(source);
+                constant = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.LdcW);
+                constant = (ushort)(operands >> 16);
+            }
+
+            return new LdcWInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, constant));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Ldc2WInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ldc2WInstruction AsLdc2W()
         {
-            if (OpCode != OpCode.Ldc2W)
-                throw CreateCastException(OpCode.Ldc2W);
-
-            if (_hasOperands)
-                return new Ldc2WInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadLdc2W();
+            return ReadLdc2W(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Ldc2WInstruction ReadLdc2W()
+        static Ldc2WInstruction ReadLdc2W(object? source, int start, long offsetAndSize, int bits)
         {
-            return Ldc2WInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort constant;
+
+            if (bits == (InArray | (int)OpCode.Ldc2W))
+            {
+                var array = ByteSource.AsArray(source);
+                constant = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ldc2W);
+                constant = (ushort)(operands >> 16);
+            }
+
+            return new Ldc2WInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, constant));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IloadInstruction AsIload()
         {
-            if (OpCode != OpCode.Iload)
-                throw CreateCastException(OpCode.Iload);
-
-            if (_hasOperands)
-                return new IloadInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadIload();
+            return ReadIload(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IloadInstruction ReadIload()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IloadInstruction ReadIload(object? source, int start, long offsetAndSize, int bits)
         {
-            return IloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Iload))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Iload, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new IloadInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LloadInstruction AsLload()
         {
-            if (OpCode != OpCode.Lload)
-                throw CreateCastException(OpCode.Lload);
-
-            if (_hasOperands)
-                return new LloadInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadLload();
+            return ReadLload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LloadInstruction ReadLload()
+        static LloadInstruction ReadLload(object? source, int start, long offsetAndSize, int bits)
         {
-            return LloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Lload))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Lload, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new LloadInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FloadInstruction AsFload()
         {
-            if (OpCode != OpCode.Fload)
-                throw CreateCastException(OpCode.Fload);
-
-            if (_hasOperands)
-                return new FloadInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadFload();
+            return ReadFload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FloadInstruction ReadFload()
+        static FloadInstruction ReadFload(object? source, int start, long offsetAndSize, int bits)
         {
-            return FloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Fload))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Fload, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new FloadInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DloadInstruction AsDload()
         {
-            if (OpCode != OpCode.Dload)
-                throw CreateCastException(OpCode.Dload);
-
-            if (_hasOperands)
-                return new DloadInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadDload();
+            return ReadDload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DloadInstruction ReadDload()
+        static DloadInstruction ReadDload(object? source, int start, long offsetAndSize, int bits)
         {
-            return DloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Dload))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Dload, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new DloadInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AloadInstruction AsAload()
         {
-            if (OpCode != OpCode.Aload)
-                throw CreateCastException(OpCode.Aload);
-
-            if (_hasOperands)
-                return new AloadInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadAload();
+            return ReadAload(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AloadInstruction ReadAload()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AloadInstruction ReadAload(object? source, int start, long offsetAndSize, int bits)
         {
-            return AloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Aload))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Aload, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new AloadInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload0Instruction AsIload0()
         {
-            if (OpCode != OpCode.Iload0)
-                throw CreateCastException(OpCode.Iload0);
-
-            if (_hasOperands)
-                return new Iload0Instruction(Offset);
-
-            return ReadIload0();
+            return ReadIload0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Iload0Instruction ReadIload0()
+        static Iload0Instruction ReadIload0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iload0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iload0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iload0);
+
+            return new Iload0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload1Instruction AsIload1()
         {
-            if (OpCode != OpCode.Iload1)
-                throw CreateCastException(OpCode.Iload1);
-
-            if (_hasOperands)
-                return new Iload1Instruction(Offset);
-
-            return ReadIload1();
+            return ReadIload1(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iload1Instruction ReadIload1()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iload1Instruction ReadIload1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iload1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iload1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iload1);
+
+            return new Iload1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload2Instruction AsIload2()
         {
-            if (OpCode != OpCode.Iload2)
-                throw CreateCastException(OpCode.Iload2);
-
-            if (_hasOperands)
-                return new Iload2Instruction(Offset);
-
-            return ReadIload2();
+            return ReadIload2(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iload2Instruction ReadIload2()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iload2Instruction ReadIload2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iload2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iload2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iload2);
+
+            return new Iload2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Iload3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Iload3Instruction AsIload3()
         {
-            if (OpCode != OpCode.Iload3)
-                throw CreateCastException(OpCode.Iload3);
-
-            if (_hasOperands)
-                return new Iload3Instruction(Offset);
-
-            return ReadIload3();
+            return ReadIload3(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Iload3Instruction ReadIload3()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Iload3Instruction ReadIload3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Iload3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iload3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iload3);
+
+            return new Iload3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload0Instruction AsLload0()
         {
-            if (OpCode != OpCode.Lload0)
-                throw CreateCastException(OpCode.Lload0);
-
-            if (_hasOperands)
-                return new Lload0Instruction(Offset);
-
-            return ReadLload0();
+            return ReadLload0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lload0Instruction ReadLload0()
+        static Lload0Instruction ReadLload0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lload0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lload0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lload0);
+
+            return new Lload0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload1Instruction AsLload1()
         {
-            if (OpCode != OpCode.Lload1)
-                throw CreateCastException(OpCode.Lload1);
-
-            if (_hasOperands)
-                return new Lload1Instruction(Offset);
-
-            return ReadLload1();
+            return ReadLload1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lload1Instruction ReadLload1()
+        static Lload1Instruction ReadLload1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lload1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lload1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lload1);
+
+            return new Lload1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload2Instruction AsLload2()
         {
-            if (OpCode != OpCode.Lload2)
-                throw CreateCastException(OpCode.Lload2);
-
-            if (_hasOperands)
-                return new Lload2Instruction(Offset);
-
-            return ReadLload2();
+            return ReadLload2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lload2Instruction ReadLload2()
+        static Lload2Instruction ReadLload2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lload2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lload2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lload2);
+
+            return new Lload2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lload3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lload3Instruction AsLload3()
         {
-            if (OpCode != OpCode.Lload3)
-                throw CreateCastException(OpCode.Lload3);
-
-            if (_hasOperands)
-                return new Lload3Instruction(Offset);
-
-            return ReadLload3();
+            return ReadLload3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lload3Instruction ReadLload3()
+        static Lload3Instruction ReadLload3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lload3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lload3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lload3);
+
+            return new Lload3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload0Instruction AsFload0()
         {
-            if (OpCode != OpCode.Fload0)
-                throw CreateCastException(OpCode.Fload0);
-
-            if (_hasOperands)
-                return new Fload0Instruction(Offset);
-
-            return ReadFload0();
+            return ReadFload0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fload0Instruction ReadFload0()
+        static Fload0Instruction ReadFload0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fload0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fload0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fload0);
+
+            return new Fload0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload1Instruction AsFload1()
         {
-            if (OpCode != OpCode.Fload1)
-                throw CreateCastException(OpCode.Fload1);
-
-            if (_hasOperands)
-                return new Fload1Instruction(Offset);
-
-            return ReadFload1();
+            return ReadFload1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fload1Instruction ReadFload1()
+        static Fload1Instruction ReadFload1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fload1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fload1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fload1);
+
+            return new Fload1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload2Instruction AsFload2()
         {
-            if (OpCode != OpCode.Fload2)
-                throw CreateCastException(OpCode.Fload2);
-
-            if (_hasOperands)
-                return new Fload2Instruction(Offset);
-
-            return ReadFload2();
+            return ReadFload2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fload2Instruction ReadFload2()
+        static Fload2Instruction ReadFload2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fload2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fload2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fload2);
+
+            return new Fload2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fload3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fload3Instruction AsFload3()
         {
-            if (OpCode != OpCode.Fload3)
-                throw CreateCastException(OpCode.Fload3);
-
-            if (_hasOperands)
-                return new Fload3Instruction(Offset);
-
-            return ReadFload3();
+            return ReadFload3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fload3Instruction ReadFload3()
+        static Fload3Instruction ReadFload3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fload3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fload3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fload3);
+
+            return new Fload3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload0Instruction AsDload0()
         {
-            if (OpCode != OpCode.Dload0)
-                throw CreateCastException(OpCode.Dload0);
-
-            if (_hasOperands)
-                return new Dload0Instruction(Offset);
-
-            return ReadDload0();
+            return ReadDload0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dload0Instruction ReadDload0()
+        static Dload0Instruction ReadDload0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dload0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dload0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dload0);
+
+            return new Dload0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload1Instruction AsDload1()
         {
-            if (OpCode != OpCode.Dload1)
-                throw CreateCastException(OpCode.Dload1);
-
-            if (_hasOperands)
-                return new Dload1Instruction(Offset);
-
-            return ReadDload1();
+            return ReadDload1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dload1Instruction ReadDload1()
+        static Dload1Instruction ReadDload1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dload1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dload1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dload1);
+
+            return new Dload1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload2Instruction AsDload2()
         {
-            if (OpCode != OpCode.Dload2)
-                throw CreateCastException(OpCode.Dload2);
-
-            if (_hasOperands)
-                return new Dload2Instruction(Offset);
-
-            return ReadDload2();
+            return ReadDload2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dload2Instruction ReadDload2()
+        static Dload2Instruction ReadDload2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dload2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dload2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dload2);
+
+            return new Dload2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dload3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dload3Instruction AsDload3()
         {
-            if (OpCode != OpCode.Dload3)
-                throw CreateCastException(OpCode.Dload3);
-
-            if (_hasOperands)
-                return new Dload3Instruction(Offset);
-
-            return ReadDload3();
+            return ReadDload3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dload3Instruction ReadDload3()
+        static Dload3Instruction ReadDload3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dload3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dload3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dload3);
+
+            return new Dload3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload0Instruction AsAload0()
         {
-            if (OpCode != OpCode.Aload0)
-                throw CreateCastException(OpCode.Aload0);
-
-            if (_hasOperands)
-                return new Aload0Instruction(Offset);
-
-            return ReadAload0();
+            return ReadAload0(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Aload0Instruction ReadAload0()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Aload0Instruction ReadAload0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Aload0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aload0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aload0);
+
+            return new Aload0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload1Instruction AsAload1()
         {
-            if (OpCode != OpCode.Aload1)
-                throw CreateCastException(OpCode.Aload1);
-
-            if (_hasOperands)
-                return new Aload1Instruction(Offset);
-
-            return ReadAload1();
+            return ReadAload1(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Aload1Instruction ReadAload1()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Aload1Instruction ReadAload1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Aload1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aload1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aload1);
+
+            return new Aload1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload2Instruction AsAload2()
         {
-            if (OpCode != OpCode.Aload2)
-                throw CreateCastException(OpCode.Aload2);
-
-            if (_hasOperands)
-                return new Aload2Instruction(Offset);
-
-            return ReadAload2();
+            return ReadAload2(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Aload2Instruction ReadAload2()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Aload2Instruction ReadAload2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Aload2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aload2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aload2);
+
+            return new Aload2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Aload3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Aload3Instruction AsAload3()
         {
-            if (OpCode != OpCode.Aload3)
-                throw CreateCastException(OpCode.Aload3);
-
-            if (_hasOperands)
-                return new Aload3Instruction(Offset);
-
-            return ReadAload3();
+            return ReadAload3(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Aload3Instruction ReadAload3()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Aload3Instruction ReadAload3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Aload3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aload3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aload3);
+
+            return new Aload3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IaloadInstruction AsIaload()
         {
-            if (OpCode != OpCode.Iaload)
-                throw CreateCastException(OpCode.Iaload);
-
-            if (_hasOperands)
-                return new IaloadInstruction(Offset);
-
-            return ReadIaload();
+            return ReadIaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IaloadInstruction ReadIaload()
+        static IaloadInstruction ReadIaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return IaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iaload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iaload);
+
+            return new IaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LaloadInstruction AsLaload()
         {
-            if (OpCode != OpCode.Laload)
-                throw CreateCastException(OpCode.Laload);
-
-            if (_hasOperands)
-                return new LaloadInstruction(Offset);
-
-            return ReadLaload();
+            return ReadLaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LaloadInstruction ReadLaload()
+        static LaloadInstruction ReadLaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return LaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Laload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Laload);
+
+            return new LaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FaloadInstruction AsFaload()
         {
-            if (OpCode != OpCode.Faload)
-                throw CreateCastException(OpCode.Faload);
-
-            if (_hasOperands)
-                return new FaloadInstruction(Offset);
-
-            return ReadFaload();
+            return ReadFaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FaloadInstruction ReadFaload()
+        static FaloadInstruction ReadFaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return FaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Faload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Faload);
+
+            return new FaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DaloadInstruction AsDaload()
         {
-            if (OpCode != OpCode.Daload)
-                throw CreateCastException(OpCode.Daload);
-
-            if (_hasOperands)
-                return new DaloadInstruction(Offset);
-
-            return ReadDaload();
+            return ReadDaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DaloadInstruction ReadDaload()
+        static DaloadInstruction ReadDaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return DaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Daload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Daload);
+
+            return new DaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AaloadInstruction AsAaload()
         {
-            if (OpCode != OpCode.Aaload)
-                throw CreateCastException(OpCode.Aaload);
-
-            if (_hasOperands)
-                return new AaloadInstruction(Offset);
-
-            return ReadAaload();
+            return ReadAaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        AaloadInstruction ReadAaload()
+        static AaloadInstruction ReadAaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return AaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aaload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aaload);
+
+            return new AaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BaloadInstruction AsBaload()
         {
-            if (OpCode != OpCode.Baload)
-                throw CreateCastException(OpCode.Baload);
-
-            if (_hasOperands)
-                return new BaloadInstruction(Offset);
-
-            return ReadBaload();
+            return ReadBaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        BaloadInstruction ReadBaload()
+        static BaloadInstruction ReadBaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return BaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Baload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Baload);
+
+            return new BaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CaloadInstruction AsCaload()
         {
-            if (OpCode != OpCode.Caload)
-                throw CreateCastException(OpCode.Caload);
-
-            if (_hasOperands)
-                return new CaloadInstruction(Offset);
-
-            return ReadCaload();
+            return ReadCaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        CaloadInstruction ReadCaload()
+        static CaloadInstruction ReadCaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return CaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Caload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Caload);
+
+            return new CaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SaloadInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SaloadInstruction AsSaload()
         {
-            if (OpCode != OpCode.Saload)
-                throw CreateCastException(OpCode.Saload);
-
-            if (_hasOperands)
-                return new SaloadInstruction(Offset);
-
-            return ReadSaload();
+            return ReadSaload(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        SaloadInstruction ReadSaload()
+        static SaloadInstruction ReadSaload(object? source, int start, long offsetAndSize, int bits)
         {
-            return SaloadInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Saload))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Saload);
+
+            return new SaloadInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IstoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IstoreInstruction AsIstore()
         {
-            if (OpCode != OpCode.Istore)
-                throw CreateCastException(OpCode.Istore);
-
-            if (_hasOperands)
-                return new IstoreInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadIstore();
+            return ReadIstore(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IstoreInstruction ReadIstore()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IstoreInstruction ReadIstore(object? source, int start, long offsetAndSize, int bits)
         {
-            return IstoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Istore))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Istore, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new IstoreInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LstoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LstoreInstruction AsLstore()
         {
-            if (OpCode != OpCode.Lstore)
-                throw CreateCastException(OpCode.Lstore);
-
-            if (_hasOperands)
-                return new LstoreInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadLstore();
+            return ReadLstore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LstoreInstruction ReadLstore()
+        static LstoreInstruction ReadLstore(object? source, int start, long offsetAndSize, int bits)
         {
-            return LstoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Lstore))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Lstore, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new LstoreInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FstoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FstoreInstruction AsFstore()
         {
-            if (OpCode != OpCode.Fstore)
-                throw CreateCastException(OpCode.Fstore);
-
-            if (_hasOperands)
-                return new FstoreInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadFstore();
+            return ReadFstore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FstoreInstruction ReadFstore()
+        static FstoreInstruction ReadFstore(object? source, int start, long offsetAndSize, int bits)
         {
-            return FstoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Fstore))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Fstore, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new FstoreInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DstoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DstoreInstruction AsDstore()
         {
-            if (OpCode != OpCode.Dstore)
-                throw CreateCastException(OpCode.Dstore);
-
-            if (_hasOperands)
-                return new DstoreInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadDstore();
+            return ReadDstore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DstoreInstruction ReadDstore()
+        static DstoreInstruction ReadDstore(object? source, int start, long offsetAndSize, int bits)
         {
-            return DstoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Dstore))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Dstore, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new DstoreInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AstoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AstoreInstruction AsAstore()
         {
-            if (OpCode != OpCode.Astore)
-                throw CreateCastException(OpCode.Astore);
-
-            if (_hasOperands)
-                return new AstoreInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadAstore();
+            return ReadAstore(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AstoreInstruction ReadAstore()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AstoreInstruction ReadAstore(object? source, int start, long offsetAndSize, int bits)
         {
-            return AstoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Astore))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Astore, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new AstoreInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore0Instruction AsIstore0()
         {
-            if (OpCode != OpCode.Istore0)
-                throw CreateCastException(OpCode.Istore0);
-
-            if (_hasOperands)
-                return new Istore0Instruction(Offset);
-
-            return ReadIstore0();
+            return ReadIstore0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Istore0Instruction ReadIstore0()
+        static Istore0Instruction ReadIstore0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Istore0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Istore0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Istore0);
+
+            return new Istore0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore1Instruction AsIstore1()
         {
-            if (OpCode != OpCode.Istore1)
-                throw CreateCastException(OpCode.Istore1);
-
-            if (_hasOperands)
-                return new Istore1Instruction(Offset);
-
-            return ReadIstore1();
+            return ReadIstore1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Istore1Instruction ReadIstore1()
+        static Istore1Instruction ReadIstore1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Istore1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Istore1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Istore1);
+
+            return new Istore1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore2Instruction AsIstore2()
         {
-            if (OpCode != OpCode.Istore2)
-                throw CreateCastException(OpCode.Istore2);
-
-            if (_hasOperands)
-                return new Istore2Instruction(Offset);
-
-            return ReadIstore2();
+            return ReadIstore2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Istore2Instruction ReadIstore2()
+        static Istore2Instruction ReadIstore2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Istore2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Istore2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Istore2);
+
+            return new Istore2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Istore3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Istore3Instruction AsIstore3()
         {
-            if (OpCode != OpCode.Istore3)
-                throw CreateCastException(OpCode.Istore3);
-
-            if (_hasOperands)
-                return new Istore3Instruction(Offset);
-
-            return ReadIstore3();
+            return ReadIstore3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Istore3Instruction ReadIstore3()
+        static Istore3Instruction ReadIstore3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Istore3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Istore3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Istore3);
+
+            return new Istore3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore0Instruction AsLstore0()
         {
-            if (OpCode != OpCode.Lstore0)
-                throw CreateCastException(OpCode.Lstore0);
-
-            if (_hasOperands)
-                return new Lstore0Instruction(Offset);
-
-            return ReadLstore0();
+            return ReadLstore0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lstore0Instruction ReadLstore0()
+        static Lstore0Instruction ReadLstore0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lstore0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lstore0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lstore0);
+
+            return new Lstore0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore1Instruction AsLstore1()
         {
-            if (OpCode != OpCode.Lstore1)
-                throw CreateCastException(OpCode.Lstore1);
-
-            if (_hasOperands)
-                return new Lstore1Instruction(Offset);
-
-            return ReadLstore1();
+            return ReadLstore1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lstore1Instruction ReadLstore1()
+        static Lstore1Instruction ReadLstore1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lstore1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lstore1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lstore1);
+
+            return new Lstore1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore2Instruction AsLstore2()
         {
-            if (OpCode != OpCode.Lstore2)
-                throw CreateCastException(OpCode.Lstore2);
-
-            if (_hasOperands)
-                return new Lstore2Instruction(Offset);
-
-            return ReadLstore2();
+            return ReadLstore2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lstore2Instruction ReadLstore2()
+        static Lstore2Instruction ReadLstore2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lstore2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lstore2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lstore2);
+
+            return new Lstore2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Lstore3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Lstore3Instruction AsLstore3()
         {
-            if (OpCode != OpCode.Lstore3)
-                throw CreateCastException(OpCode.Lstore3);
-
-            if (_hasOperands)
-                return new Lstore3Instruction(Offset);
-
-            return ReadLstore3();
+            return ReadLstore3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Lstore3Instruction ReadLstore3()
+        static Lstore3Instruction ReadLstore3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Lstore3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lstore3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lstore3);
+
+            return new Lstore3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore0Instruction AsFstore0()
         {
-            if (OpCode != OpCode.Fstore0)
-                throw CreateCastException(OpCode.Fstore0);
-
-            if (_hasOperands)
-                return new Fstore0Instruction(Offset);
-
-            return ReadFstore0();
+            return ReadFstore0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fstore0Instruction ReadFstore0()
+        static Fstore0Instruction ReadFstore0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fstore0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fstore0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fstore0);
+
+            return new Fstore0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore1Instruction AsFstore1()
         {
-            if (OpCode != OpCode.Fstore1)
-                throw CreateCastException(OpCode.Fstore1);
-
-            if (_hasOperands)
-                return new Fstore1Instruction(Offset);
-
-            return ReadFstore1();
+            return ReadFstore1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fstore1Instruction ReadFstore1()
+        static Fstore1Instruction ReadFstore1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fstore1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fstore1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fstore1);
+
+            return new Fstore1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore2Instruction AsFstore2()
         {
-            if (OpCode != OpCode.Fstore2)
-                throw CreateCastException(OpCode.Fstore2);
-
-            if (_hasOperands)
-                return new Fstore2Instruction(Offset);
-
-            return ReadFstore2();
+            return ReadFstore2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fstore2Instruction ReadFstore2()
+        static Fstore2Instruction ReadFstore2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fstore2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fstore2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fstore2);
+
+            return new Fstore2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Fstore3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Fstore3Instruction AsFstore3()
         {
-            if (OpCode != OpCode.Fstore3)
-                throw CreateCastException(OpCode.Fstore3);
-
-            if (_hasOperands)
-                return new Fstore3Instruction(Offset);
-
-            return ReadFstore3();
+            return ReadFstore3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Fstore3Instruction ReadFstore3()
+        static Fstore3Instruction ReadFstore3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Fstore3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fstore3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fstore3);
+
+            return new Fstore3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore0Instruction AsDstore0()
         {
-            if (OpCode != OpCode.Dstore0)
-                throw CreateCastException(OpCode.Dstore0);
-
-            if (_hasOperands)
-                return new Dstore0Instruction(Offset);
-
-            return ReadDstore0();
+            return ReadDstore0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dstore0Instruction ReadDstore0()
+        static Dstore0Instruction ReadDstore0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dstore0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dstore0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dstore0);
+
+            return new Dstore0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore1Instruction AsDstore1()
         {
-            if (OpCode != OpCode.Dstore1)
-                throw CreateCastException(OpCode.Dstore1);
-
-            if (_hasOperands)
-                return new Dstore1Instruction(Offset);
-
-            return ReadDstore1();
+            return ReadDstore1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dstore1Instruction ReadDstore1()
+        static Dstore1Instruction ReadDstore1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dstore1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dstore1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dstore1);
+
+            return new Dstore1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore2Instruction AsDstore2()
         {
-            if (OpCode != OpCode.Dstore2)
-                throw CreateCastException(OpCode.Dstore2);
-
-            if (_hasOperands)
-                return new Dstore2Instruction(Offset);
-
-            return ReadDstore2();
+            return ReadDstore2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dstore2Instruction ReadDstore2()
+        static Dstore2Instruction ReadDstore2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dstore2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dstore2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dstore2);
+
+            return new Dstore2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dstore3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dstore3Instruction AsDstore3()
         {
-            if (OpCode != OpCode.Dstore3)
-                throw CreateCastException(OpCode.Dstore3);
-
-            if (_hasOperands)
-                return new Dstore3Instruction(Offset);
-
-            return ReadDstore3();
+            return ReadDstore3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dstore3Instruction ReadDstore3()
+        static Dstore3Instruction ReadDstore3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dstore3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dstore3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dstore3);
+
+            return new Dstore3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore0Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore0Instruction AsAstore0()
         {
-            if (OpCode != OpCode.Astore0)
-                throw CreateCastException(OpCode.Astore0);
-
-            if (_hasOperands)
-                return new Astore0Instruction(Offset);
-
-            return ReadAstore0();
+            return ReadAstore0(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Astore0Instruction ReadAstore0()
+        static Astore0Instruction ReadAstore0(object? source, int start, long offsetAndSize, int bits)
         {
-            return Astore0Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Astore0))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Astore0);
+
+            return new Astore0Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore1Instruction AsAstore1()
         {
-            if (OpCode != OpCode.Astore1)
-                throw CreateCastException(OpCode.Astore1);
-
-            if (_hasOperands)
-                return new Astore1Instruction(Offset);
-
-            return ReadAstore1();
+            return ReadAstore1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Astore1Instruction ReadAstore1()
+        static Astore1Instruction ReadAstore1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Astore1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Astore1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Astore1);
+
+            return new Astore1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore2Instruction AsAstore2()
         {
-            if (OpCode != OpCode.Astore2)
-                throw CreateCastException(OpCode.Astore2);
-
-            if (_hasOperands)
-                return new Astore2Instruction(Offset);
-
-            return ReadAstore2();
+            return ReadAstore2(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        Astore2Instruction ReadAstore2()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static Astore2Instruction ReadAstore2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Astore2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Astore2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Astore2);
+
+            return new Astore2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Astore3Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Astore3Instruction AsAstore3()
         {
-            if (OpCode != OpCode.Astore3)
-                throw CreateCastException(OpCode.Astore3);
-
-            if (_hasOperands)
-                return new Astore3Instruction(Offset);
-
-            return ReadAstore3();
+            return ReadAstore3(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Astore3Instruction ReadAstore3()
+        static Astore3Instruction ReadAstore3(object? source, int start, long offsetAndSize, int bits)
         {
-            return Astore3Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Astore3))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Astore3);
+
+            return new Astore3Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IastoreInstruction AsIastore()
         {
-            if (OpCode != OpCode.Iastore)
-                throw CreateCastException(OpCode.Iastore);
-
-            if (_hasOperands)
-                return new IastoreInstruction(Offset);
-
-            return ReadIastore();
+            return ReadIastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IastoreInstruction ReadIastore()
+        static IastoreInstruction ReadIastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return IastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iastore);
+
+            return new IastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LastoreInstruction AsLastore()
         {
-            if (OpCode != OpCode.Lastore)
-                throw CreateCastException(OpCode.Lastore);
-
-            if (_hasOperands)
-                return new LastoreInstruction(Offset);
-
-            return ReadLastore();
+            return ReadLastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LastoreInstruction ReadLastore()
+        static LastoreInstruction ReadLastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return LastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lastore);
+
+            return new LastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FastoreInstruction AsFastore()
         {
-            if (OpCode != OpCode.Fastore)
-                throw CreateCastException(OpCode.Fastore);
-
-            if (_hasOperands)
-                return new FastoreInstruction(Offset);
-
-            return ReadFastore();
+            return ReadFastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FastoreInstruction ReadFastore()
+        static FastoreInstruction ReadFastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return FastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fastore);
+
+            return new FastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DastoreInstruction AsDastore()
         {
-            if (OpCode != OpCode.Dastore)
-                throw CreateCastException(OpCode.Dastore);
-
-            if (_hasOperands)
-                return new DastoreInstruction(Offset);
-
-            return ReadDastore();
+            return ReadDastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DastoreInstruction ReadDastore()
+        static DastoreInstruction ReadDastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return DastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dastore);
+
+            return new DastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AastoreInstruction AsAastore()
         {
-            if (OpCode != OpCode.Aastore)
-                throw CreateCastException(OpCode.Aastore);
-
-            if (_hasOperands)
-                return new AastoreInstruction(Offset);
-
-            return ReadAastore();
+            return ReadAastore(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AastoreInstruction ReadAastore()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AastoreInstruction ReadAastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return AastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Aastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Aastore);
+
+            return new AastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="BastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BastoreInstruction AsBastore()
         {
-            if (OpCode != OpCode.Bastore)
-                throw CreateCastException(OpCode.Bastore);
-
-            if (_hasOperands)
-                return new BastoreInstruction(Offset);
-
-            return ReadBastore();
+            return ReadBastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        BastoreInstruction ReadBastore()
+        static BastoreInstruction ReadBastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return BastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Bastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Bastore);
+
+            return new BastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CastoreInstruction AsCastore()
         {
-            if (OpCode != OpCode.Castore)
-                throw CreateCastException(OpCode.Castore);
-
-            if (_hasOperands)
-                return new CastoreInstruction(Offset);
-
-            return ReadCastore();
+            return ReadCastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        CastoreInstruction ReadCastore()
+        static CastoreInstruction ReadCastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return CastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Castore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Castore);
+
+            return new CastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SastoreInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SastoreInstruction AsSastore()
         {
-            if (OpCode != OpCode.Sastore)
-                throw CreateCastException(OpCode.Sastore);
-
-            if (_hasOperands)
-                return new SastoreInstruction(Offset);
-
-            return ReadSastore();
+            return ReadSastore(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        SastoreInstruction ReadSastore()
+        static SastoreInstruction ReadSastore(object? source, int start, long offsetAndSize, int bits)
         {
-            return SastoreInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Sastore))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Sastore);
+
+            return new SastoreInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PopInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PopInstruction AsPop()
         {
-            if (OpCode != OpCode.Pop)
-                throw CreateCastException(OpCode.Pop);
-
-            if (_hasOperands)
-                return new PopInstruction(Offset);
-
-            return ReadPop();
+            return ReadPop(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        PopInstruction ReadPop()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static PopInstruction ReadPop(object? source, int start, long offsetAndSize, int bits)
         {
-            return PopInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Pop))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Pop);
+
+            return new PopInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Pop2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Pop2Instruction AsPop2()
         {
-            if (OpCode != OpCode.Pop2)
-                throw CreateCastException(OpCode.Pop2);
-
-            if (_hasOperands)
-                return new Pop2Instruction(Offset);
-
-            return ReadPop2();
+            return ReadPop2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Pop2Instruction ReadPop2()
+        static Pop2Instruction ReadPop2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Pop2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Pop2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Pop2);
+
+            return new Pop2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupInstruction AsDup()
         {
-            if (OpCode != OpCode.Dup)
-                throw CreateCastException(OpCode.Dup);
-
-            if (_hasOperands)
-                return new DupInstruction(Offset);
-
-            return ReadDup();
+            return ReadDup(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        DupInstruction ReadDup()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static DupInstruction ReadDup(object? source, int start, long offsetAndSize, int bits)
         {
-            return DupInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dup))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dup);
+
+            return new DupInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupX1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupX1Instruction AsDupX1()
         {
-            if (OpCode != OpCode.DupX1)
-                throw CreateCastException(OpCode.DupX1);
-
-            if (_hasOperands)
-                return new DupX1Instruction(Offset);
-
-            return ReadDupX1();
+            return ReadDupX1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DupX1Instruction ReadDupX1()
+        static DupX1Instruction ReadDupX1(object? source, int start, long offsetAndSize, int bits)
         {
-            return DupX1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.DupX1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.DupX1);
+
+            return new DupX1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DupX2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DupX2Instruction AsDupX2()
         {
-            if (OpCode != OpCode.DupX2)
-                throw CreateCastException(OpCode.DupX2);
-
-            if (_hasOperands)
-                return new DupX2Instruction(Offset);
-
-            return ReadDupX2();
+            return ReadDupX2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DupX2Instruction ReadDupX2()
+        static DupX2Instruction ReadDupX2(object? source, int start, long offsetAndSize, int bits)
         {
-            return DupX2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.DupX2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.DupX2);
+
+            return new DupX2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2Instruction AsDup2()
         {
-            if (OpCode != OpCode.Dup2)
-                throw CreateCastException(OpCode.Dup2);
-
-            if (_hasOperands)
-                return new Dup2Instruction(Offset);
-
-            return ReadDup2();
+            return ReadDup2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dup2Instruction ReadDup2()
+        static Dup2Instruction ReadDup2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dup2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dup2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dup2);
+
+            return new Dup2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2X1Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2X1Instruction AsDup2X1()
         {
-            if (OpCode != OpCode.Dup2X1)
-                throw CreateCastException(OpCode.Dup2X1);
-
-            if (_hasOperands)
-                return new Dup2X1Instruction(Offset);
-
-            return ReadDup2X1();
+            return ReadDup2X1(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dup2X1Instruction ReadDup2X1()
+        static Dup2X1Instruction ReadDup2X1(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dup2X1Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dup2X1))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dup2X1);
+
+            return new Dup2X1Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="Dup2X2Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Dup2X2Instruction AsDup2X2()
         {
-            if (OpCode != OpCode.Dup2X2)
-                throw CreateCastException(OpCode.Dup2X2);
-
-            if (_hasOperands)
-                return new Dup2X2Instruction(Offset);
-
-            return ReadDup2X2();
+            return ReadDup2X2(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        Dup2X2Instruction ReadDup2X2()
+        static Dup2X2Instruction ReadDup2X2(object? source, int start, long offsetAndSize, int bits)
         {
-            return Dup2X2Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dup2X2))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dup2X2);
+
+            return new Dup2X2Instruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="SwapInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SwapInstruction AsSwap()
         {
-            if (OpCode != OpCode.Swap)
-                throw CreateCastException(OpCode.Swap);
-
-            if (_hasOperands)
-                return new SwapInstruction(Offset);
-
-            return ReadSwap();
+            return ReadSwap(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        SwapInstruction ReadSwap()
+        static SwapInstruction ReadSwap(object? source, int start, long offsetAndSize, int bits)
         {
-            return SwapInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Swap))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Swap);
+
+            return new SwapInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IaddInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IaddInstruction AsIadd()
         {
-            if (OpCode != OpCode.Iadd)
-                throw CreateCastException(OpCode.Iadd);
-
-            if (_hasOperands)
-                return new IaddInstruction(Offset);
-
-            return ReadIadd();
+            return ReadIadd(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IaddInstruction ReadIadd()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IaddInstruction ReadIadd(object? source, int start, long offsetAndSize, int bits)
         {
-            return IaddInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iadd))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iadd);
+
+            return new IaddInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LaddInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LaddInstruction AsLadd()
         {
-            if (OpCode != OpCode.Ladd)
-                throw CreateCastException(OpCode.Ladd);
-
-            if (_hasOperands)
-                return new LaddInstruction(Offset);
-
-            return ReadLadd();
+            return ReadLadd(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LaddInstruction ReadLadd()
+        static LaddInstruction ReadLadd(object? source, int start, long offsetAndSize, int bits)
         {
-            return LaddInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ladd))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ladd);
+
+            return new LaddInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FaddInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FaddInstruction AsFadd()
         {
-            if (OpCode != OpCode.Fadd)
-                throw CreateCastException(OpCode.Fadd);
-
-            if (_hasOperands)
-                return new FaddInstruction(Offset);
-
-            return ReadFadd();
+            return ReadFadd(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FaddInstruction ReadFadd()
+        static FaddInstruction ReadFadd(object? source, int start, long offsetAndSize, int bits)
         {
-            return FaddInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fadd))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fadd);
+
+            return new FaddInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DaddInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DaddInstruction AsDadd()
         {
-            if (OpCode != OpCode.Dadd)
-                throw CreateCastException(OpCode.Dadd);
-
-            if (_hasOperands)
-                return new DaddInstruction(Offset);
-
-            return ReadDadd();
+            return ReadDadd(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DaddInstruction ReadDadd()
+        static DaddInstruction ReadDadd(object? source, int start, long offsetAndSize, int bits)
         {
-            return DaddInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dadd))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dadd);
+
+            return new DaddInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IsubInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IsubInstruction AsIsub()
         {
-            if (OpCode != OpCode.Isub)
-                throw CreateCastException(OpCode.Isub);
-
-            if (_hasOperands)
-                return new IsubInstruction(Offset);
-
-            return ReadIsub();
+            return ReadIsub(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IsubInstruction ReadIsub()
+        static IsubInstruction ReadIsub(object? source, int start, long offsetAndSize, int bits)
         {
-            return IsubInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Isub))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Isub);
+
+            return new IsubInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LsubInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LsubInstruction AsLsub()
         {
-            if (OpCode != OpCode.Lsub)
-                throw CreateCastException(OpCode.Lsub);
-
-            if (_hasOperands)
-                return new LsubInstruction(Offset);
-
-            return ReadLsub();
+            return ReadLsub(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LsubInstruction ReadLsub()
+        static LsubInstruction ReadLsub(object? source, int start, long offsetAndSize, int bits)
         {
-            return LsubInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lsub))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lsub);
+
+            return new LsubInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FsubInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FsubInstruction AsFsub()
         {
-            if (OpCode != OpCode.Fsub)
-                throw CreateCastException(OpCode.Fsub);
-
-            if (_hasOperands)
-                return new FsubInstruction(Offset);
-
-            return ReadFsub();
+            return ReadFsub(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FsubInstruction ReadFsub()
+        static FsubInstruction ReadFsub(object? source, int start, long offsetAndSize, int bits)
         {
-            return FsubInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fsub))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fsub);
+
+            return new FsubInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DsubInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DsubInstruction AsDsub()
         {
-            if (OpCode != OpCode.Dsub)
-                throw CreateCastException(OpCode.Dsub);
-
-            if (_hasOperands)
-                return new DsubInstruction(Offset);
-
-            return ReadDsub();
+            return ReadDsub(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DsubInstruction ReadDsub()
+        static DsubInstruction ReadDsub(object? source, int start, long offsetAndSize, int bits)
         {
-            return DsubInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dsub))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dsub);
+
+            return new DsubInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ImulInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ImulInstruction AsImul()
         {
-            if (OpCode != OpCode.Imul)
-                throw CreateCastException(OpCode.Imul);
-
-            if (_hasOperands)
-                return new ImulInstruction(Offset);
-
-            return ReadImul();
+            return ReadImul(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        ImulInstruction ReadImul()
+        static ImulInstruction ReadImul(object? source, int start, long offsetAndSize, int bits)
         {
-            return ImulInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Imul))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Imul);
+
+            return new ImulInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LmulInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LmulInstruction AsLmul()
         {
-            if (OpCode != OpCode.Lmul)
-                throw CreateCastException(OpCode.Lmul);
-
-            if (_hasOperands)
-                return new LmulInstruction(Offset);
-
-            return ReadLmul();
+            return ReadLmul(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LmulInstruction ReadLmul()
+        static LmulInstruction ReadLmul(object? source, int start, long offsetAndSize, int bits)
         {
-            return LmulInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lmul))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lmul);
+
+            return new LmulInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FmulInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FmulInstruction AsFmul()
         {
-            if (OpCode != OpCode.Fmul)
-                throw CreateCastException(OpCode.Fmul);
-
-            if (_hasOperands)
-                return new FmulInstruction(Offset);
-
-            return ReadFmul();
+            return ReadFmul(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FmulInstruction ReadFmul()
+        static FmulInstruction ReadFmul(object? source, int start, long offsetAndSize, int bits)
         {
-            return FmulInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fmul))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fmul);
+
+            return new FmulInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DmulInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DmulInstruction AsDmul()
         {
-            if (OpCode != OpCode.Dmul)
-                throw CreateCastException(OpCode.Dmul);
-
-            if (_hasOperands)
-                return new DmulInstruction(Offset);
-
-            return ReadDmul();
+            return ReadDmul(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DmulInstruction ReadDmul()
+        static DmulInstruction ReadDmul(object? source, int start, long offsetAndSize, int bits)
         {
-            return DmulInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dmul))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dmul);
+
+            return new DmulInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IdivInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IdivInstruction AsIdiv()
         {
-            if (OpCode != OpCode.Idiv)
-                throw CreateCastException(OpCode.Idiv);
-
-            if (_hasOperands)
-                return new IdivInstruction(Offset);
-
-            return ReadIdiv();
+            return ReadIdiv(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IdivInstruction ReadIdiv()
+        static IdivInstruction ReadIdiv(object? source, int start, long offsetAndSize, int bits)
         {
-            return IdivInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Idiv))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Idiv);
+
+            return new IdivInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LdivInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LdivInstruction AsLdiv()
         {
-            if (OpCode != OpCode.Ldiv)
-                throw CreateCastException(OpCode.Ldiv);
-
-            if (_hasOperands)
-                return new LdivInstruction(Offset);
-
-            return ReadLdiv();
+            return ReadLdiv(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LdivInstruction ReadLdiv()
+        static LdivInstruction ReadLdiv(object? source, int start, long offsetAndSize, int bits)
         {
-            return LdivInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ldiv))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ldiv);
+
+            return new LdivInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FdivInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FdivInstruction AsFdiv()
         {
-            if (OpCode != OpCode.Fdiv)
-                throw CreateCastException(OpCode.Fdiv);
-
-            if (_hasOperands)
-                return new FdivInstruction(Offset);
-
-            return ReadFdiv();
+            return ReadFdiv(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FdivInstruction ReadFdiv()
+        static FdivInstruction ReadFdiv(object? source, int start, long offsetAndSize, int bits)
         {
-            return FdivInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fdiv))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fdiv);
+
+            return new FdivInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DdivInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DdivInstruction AsDdiv()
         {
-            if (OpCode != OpCode.Ddiv)
-                throw CreateCastException(OpCode.Ddiv);
-
-            if (_hasOperands)
-                return new DdivInstruction(Offset);
-
-            return ReadDdiv();
+            return ReadDdiv(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DdivInstruction ReadDdiv()
+        static DdivInstruction ReadDdiv(object? source, int start, long offsetAndSize, int bits)
         {
-            return DdivInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ddiv))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ddiv);
+
+            return new DdivInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IremInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IremInstruction AsIrem()
         {
-            if (OpCode != OpCode.Irem)
-                throw CreateCastException(OpCode.Irem);
-
-            if (_hasOperands)
-                return new IremInstruction(Offset);
-
-            return ReadIrem();
+            return ReadIrem(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IremInstruction ReadIrem()
+        static IremInstruction ReadIrem(object? source, int start, long offsetAndSize, int bits)
         {
-            return IremInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Irem))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Irem);
+
+            return new IremInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LremInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LremInstruction AsLrem()
         {
-            if (OpCode != OpCode.Lrem)
-                throw CreateCastException(OpCode.Lrem);
-
-            if (_hasOperands)
-                return new LremInstruction(Offset);
-
-            return ReadLrem();
+            return ReadLrem(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LremInstruction ReadLrem()
+        static LremInstruction ReadLrem(object? source, int start, long offsetAndSize, int bits)
         {
-            return LremInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lrem))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lrem);
+
+            return new LremInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FremInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FremInstruction AsFrem()
         {
-            if (OpCode != OpCode.Frem)
-                throw CreateCastException(OpCode.Frem);
-
-            if (_hasOperands)
-                return new FremInstruction(Offset);
-
-            return ReadFrem();
+            return ReadFrem(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FremInstruction ReadFrem()
+        static FremInstruction ReadFrem(object? source, int start, long offsetAndSize, int bits)
         {
-            return FremInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Frem))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Frem);
+
+            return new FremInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DremInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DremInstruction AsDrem()
         {
-            if (OpCode != OpCode.Drem)
-                throw CreateCastException(OpCode.Drem);
-
-            if (_hasOperands)
-                return new DremInstruction(Offset);
-
-            return ReadDrem();
+            return ReadDrem(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DremInstruction ReadDrem()
+        static DremInstruction ReadDrem(object? source, int start, long offsetAndSize, int bits)
         {
-            return DremInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Drem))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Drem);
+
+            return new DremInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InegInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InegInstruction AsIneg()
         {
-            if (OpCode != OpCode.Ineg)
-                throw CreateCastException(OpCode.Ineg);
-
-            if (_hasOperands)
-                return new InegInstruction(Offset);
-
-            return ReadIneg();
+            return ReadIneg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        InegInstruction ReadIneg()
+        static InegInstruction ReadIneg(object? source, int start, long offsetAndSize, int bits)
         {
-            return InegInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ineg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ineg);
+
+            return new InegInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LnegInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LnegInstruction AsLneg()
         {
-            if (OpCode != OpCode.Lneg)
-                throw CreateCastException(OpCode.Lneg);
-
-            if (_hasOperands)
-                return new LnegInstruction(Offset);
-
-            return ReadLneg();
+            return ReadLneg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LnegInstruction ReadLneg()
+        static LnegInstruction ReadLneg(object? source, int start, long offsetAndSize, int bits)
         {
-            return LnegInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lneg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lneg);
+
+            return new LnegInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FnegInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FnegInstruction AsFneg()
         {
-            if (OpCode != OpCode.Fneg)
-                throw CreateCastException(OpCode.Fneg);
-
-            if (_hasOperands)
-                return new FnegInstruction(Offset);
-
-            return ReadFneg();
+            return ReadFneg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FnegInstruction ReadFneg()
+        static FnegInstruction ReadFneg(object? source, int start, long offsetAndSize, int bits)
         {
-            return FnegInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fneg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fneg);
+
+            return new FnegInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DnegInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DnegInstruction AsDneg()
         {
-            if (OpCode != OpCode.Dneg)
-                throw CreateCastException(OpCode.Dneg);
-
-            if (_hasOperands)
-                return new DnegInstruction(Offset);
-
-            return ReadDneg();
+            return ReadDneg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DnegInstruction ReadDneg()
+        static DnegInstruction ReadDneg(object? source, int start, long offsetAndSize, int bits)
         {
-            return DnegInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dneg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dneg);
+
+            return new DnegInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IshlInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IshlInstruction AsIshl()
         {
-            if (OpCode != OpCode.Ishl)
-                throw CreateCastException(OpCode.Ishl);
-
-            if (_hasOperands)
-                return new IshlInstruction(Offset);
-
-            return ReadIshl();
+            return ReadIshl(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IshlInstruction ReadIshl()
+        static IshlInstruction ReadIshl(object? source, int start, long offsetAndSize, int bits)
         {
-            return IshlInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ishl))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ishl);
+
+            return new IshlInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LshlInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LshlInstruction AsLshl()
         {
-            if (OpCode != OpCode.Lshl)
-                throw CreateCastException(OpCode.Lshl);
-
-            if (_hasOperands)
-                return new LshlInstruction(Offset);
-
-            return ReadLshl();
+            return ReadLshl(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LshlInstruction ReadLshl()
+        static LshlInstruction ReadLshl(object? source, int start, long offsetAndSize, int bits)
         {
-            return LshlInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lshl))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lshl);
+
+            return new LshlInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IshrInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IshrInstruction AsIshr()
         {
-            if (OpCode != OpCode.Ishr)
-                throw CreateCastException(OpCode.Ishr);
-
-            if (_hasOperands)
-                return new IshrInstruction(Offset);
-
-            return ReadIshr();
+            return ReadIshr(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IshrInstruction ReadIshr()
+        static IshrInstruction ReadIshr(object? source, int start, long offsetAndSize, int bits)
         {
-            return IshrInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ishr))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ishr);
+
+            return new IshrInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LshrInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LshrInstruction AsLshr()
         {
-            if (OpCode != OpCode.Lshr)
-                throw CreateCastException(OpCode.Lshr);
-
-            if (_hasOperands)
-                return new LshrInstruction(Offset);
-
-            return ReadLshr();
+            return ReadLshr(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LshrInstruction ReadLshr()
+        static LshrInstruction ReadLshr(object? source, int start, long offsetAndSize, int bits)
         {
-            return LshrInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lshr))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lshr);
+
+            return new LshrInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IushrInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IushrInstruction AsIushr()
         {
-            if (OpCode != OpCode.Iushr)
-                throw CreateCastException(OpCode.Iushr);
-
-            if (_hasOperands)
-                return new IushrInstruction(Offset);
-
-            return ReadIushr();
+            return ReadIushr(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IushrInstruction ReadIushr()
+        static IushrInstruction ReadIushr(object? source, int start, long offsetAndSize, int bits)
         {
-            return IushrInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iushr))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iushr);
+
+            return new IushrInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LushrInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LushrInstruction AsLushr()
         {
-            if (OpCode != OpCode.Lushr)
-                throw CreateCastException(OpCode.Lushr);
-
-            if (_hasOperands)
-                return new LushrInstruction(Offset);
-
-            return ReadLushr();
+            return ReadLushr(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LushrInstruction ReadLushr()
+        static LushrInstruction ReadLushr(object? source, int start, long offsetAndSize, int bits)
         {
-            return LushrInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lushr))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lushr);
+
+            return new LushrInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IandInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IandInstruction AsIand()
         {
-            if (OpCode != OpCode.Iand)
-                throw CreateCastException(OpCode.Iand);
-
-            if (_hasOperands)
-                return new IandInstruction(Offset);
-
-            return ReadIand();
+            return ReadIand(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IandInstruction ReadIand()
+        static IandInstruction ReadIand(object? source, int start, long offsetAndSize, int bits)
         {
-            return IandInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Iand))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Iand);
+
+            return new IandInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LandInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LandInstruction AsLand()
         {
-            if (OpCode != OpCode.Land)
-                throw CreateCastException(OpCode.Land);
-
-            if (_hasOperands)
-                return new LandInstruction(Offset);
-
-            return ReadLand();
+            return ReadLand(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LandInstruction ReadLand()
+        static LandInstruction ReadLand(object? source, int start, long offsetAndSize, int bits)
         {
-            return LandInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Land))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Land);
+
+            return new LandInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IorInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IorInstruction AsIor()
         {
-            if (OpCode != OpCode.Ior)
-                throw CreateCastException(OpCode.Ior);
-
-            if (_hasOperands)
-                return new IorInstruction(Offset);
-
-            return ReadIor();
+            return ReadIor(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IorInstruction ReadIor()
+        static IorInstruction ReadIor(object? source, int start, long offsetAndSize, int bits)
         {
-            return IorInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ior))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ior);
+
+            return new IorInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LorInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LorInstruction AsLor()
         {
-            if (OpCode != OpCode.Lor)
-                throw CreateCastException(OpCode.Lor);
-
-            if (_hasOperands)
-                return new LorInstruction(Offset);
-
-            return ReadLor();
+            return ReadLor(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LorInstruction ReadLor()
+        static LorInstruction ReadLor(object? source, int start, long offsetAndSize, int bits)
         {
-            return LorInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lor))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lor);
+
+            return new LorInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IxorInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IxorInstruction AsIxor()
         {
-            if (OpCode != OpCode.Ixor)
-                throw CreateCastException(OpCode.Ixor);
-
-            if (_hasOperands)
-                return new IxorInstruction(Offset);
-
-            return ReadIxor();
+            return ReadIxor(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IxorInstruction ReadIxor()
+        static IxorInstruction ReadIxor(object? source, int start, long offsetAndSize, int bits)
         {
-            return IxorInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ixor))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ixor);
+
+            return new IxorInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LxorInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LxorInstruction AsLxor()
         {
-            if (OpCode != OpCode.Lxor)
-                throw CreateCastException(OpCode.Lxor);
-
-            if (_hasOperands)
-                return new LxorInstruction(Offset);
-
-            return ReadLxor();
+            return ReadLxor(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LxorInstruction ReadLxor()
+        static LxorInstruction ReadLxor(object? source, int start, long offsetAndSize, int bits)
         {
-            return LxorInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lxor))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lxor);
+
+            return new LxorInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IincInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IincInstruction AsIinc()
         {
-            if (OpCode != OpCode.Iinc)
-                throw CreateCastException(OpCode.Iinc);
-
-            if (_hasOperands)
-                return new IincInstruction(Offset, (byte)(_operands >> 24), (sbyte)(_operands >> 16));
-
-            return ReadIinc();
+            return ReadIinc(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IincInstruction ReadIinc()
+        static IincInstruction ReadIinc(object? source, int start, long offsetAndSize, int bits)
         {
-            return IincInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            short value;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Iinc))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+                value = (sbyte)array[start + 2];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Iinc, out wide);
+                local = (ushort)(operands >> 16);
+                value = (short)operands;
+            }
+
+            return new IincInstruction((int)offsetAndSize, local, value) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2lInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2lInstruction AsI2l()
         {
-            if (OpCode != OpCode.I2l)
-                throw CreateCastException(OpCode.I2l);
-
-            if (_hasOperands)
-                return new I2lInstruction(Offset);
-
-            return ReadI2l();
+            return ReadI2l(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2lInstruction ReadI2l()
+        static I2lInstruction ReadI2l(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2lInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2l))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2l);
+
+            return new I2lInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2fInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2fInstruction AsI2f()
         {
-            if (OpCode != OpCode.I2f)
-                throw CreateCastException(OpCode.I2f);
-
-            if (_hasOperands)
-                return new I2fInstruction(Offset);
-
-            return ReadI2f();
+            return ReadI2f(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2fInstruction ReadI2f()
+        static I2fInstruction ReadI2f(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2fInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2f))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2f);
+
+            return new I2fInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2dInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2dInstruction AsI2d()
         {
-            if (OpCode != OpCode.I2d)
-                throw CreateCastException(OpCode.I2d);
-
-            if (_hasOperands)
-                return new I2dInstruction(Offset);
-
-            return ReadI2d();
+            return ReadI2d(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2dInstruction ReadI2d()
+        static I2dInstruction ReadI2d(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2dInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2d))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2d);
+
+            return new I2dInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2iInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2iInstruction AsL2i()
         {
-            if (OpCode != OpCode.L2i)
-                throw CreateCastException(OpCode.L2i);
-
-            if (_hasOperands)
-                return new L2iInstruction(Offset);
-
-            return ReadL2i();
+            return ReadL2i(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        L2iInstruction ReadL2i()
+        static L2iInstruction ReadL2i(object? source, int start, long offsetAndSize, int bits)
         {
-            return L2iInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.L2i))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.L2i);
+
+            return new L2iInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2fInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2fInstruction AsL2f()
         {
-            if (OpCode != OpCode.L2f)
-                throw CreateCastException(OpCode.L2f);
-
-            if (_hasOperands)
-                return new L2fInstruction(Offset);
-
-            return ReadL2f();
+            return ReadL2f(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        L2fInstruction ReadL2f()
+        static L2fInstruction ReadL2f(object? source, int start, long offsetAndSize, int bits)
         {
-            return L2fInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.L2f))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.L2f);
+
+            return new L2fInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="L2dInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public L2dInstruction AsL2d()
         {
-            if (OpCode != OpCode.L2d)
-                throw CreateCastException(OpCode.L2d);
-
-            if (_hasOperands)
-                return new L2dInstruction(Offset);
-
-            return ReadL2d();
+            return ReadL2d(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        L2dInstruction ReadL2d()
+        static L2dInstruction ReadL2d(object? source, int start, long offsetAndSize, int bits)
         {
-            return L2dInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.L2d))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.L2d);
+
+            return new L2dInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2iInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2iInstruction AsF2i()
         {
-            if (OpCode != OpCode.F2i)
-                throw CreateCastException(OpCode.F2i);
-
-            if (_hasOperands)
-                return new F2iInstruction(Offset);
-
-            return ReadF2i();
+            return ReadF2i(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        F2iInstruction ReadF2i()
+        static F2iInstruction ReadF2i(object? source, int start, long offsetAndSize, int bits)
         {
-            return F2iInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.F2i))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.F2i);
+
+            return new F2iInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2lInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2lInstruction AsF2l()
         {
-            if (OpCode != OpCode.F2l)
-                throw CreateCastException(OpCode.F2l);
-
-            if (_hasOperands)
-                return new F2lInstruction(Offset);
-
-            return ReadF2l();
+            return ReadF2l(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        F2lInstruction ReadF2l()
+        static F2lInstruction ReadF2l(object? source, int start, long offsetAndSize, int bits)
         {
-            return F2lInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.F2l))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.F2l);
+
+            return new F2lInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="F2dInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public F2dInstruction AsF2d()
         {
-            if (OpCode != OpCode.F2d)
-                throw CreateCastException(OpCode.F2d);
-
-            if (_hasOperands)
-                return new F2dInstruction(Offset);
-
-            return ReadF2d();
+            return ReadF2d(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        F2dInstruction ReadF2d()
+        static F2dInstruction ReadF2d(object? source, int start, long offsetAndSize, int bits)
         {
-            return F2dInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.F2d))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.F2d);
+
+            return new F2dInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2iInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2iInstruction AsD2i()
         {
-            if (OpCode != OpCode.D2i)
-                throw CreateCastException(OpCode.D2i);
-
-            if (_hasOperands)
-                return new D2iInstruction(Offset);
-
-            return ReadD2i();
+            return ReadD2i(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        D2iInstruction ReadD2i()
+        static D2iInstruction ReadD2i(object? source, int start, long offsetAndSize, int bits)
         {
-            return D2iInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.D2i))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.D2i);
+
+            return new D2iInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2lInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2lInstruction AsD2l()
         {
-            if (OpCode != OpCode.D2l)
-                throw CreateCastException(OpCode.D2l);
-
-            if (_hasOperands)
-                return new D2lInstruction(Offset);
-
-            return ReadD2l();
+            return ReadD2l(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        D2lInstruction ReadD2l()
+        static D2lInstruction ReadD2l(object? source, int start, long offsetAndSize, int bits)
         {
-            return D2lInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.D2l))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.D2l);
+
+            return new D2lInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="D2fInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public D2fInstruction AsD2f()
         {
-            if (OpCode != OpCode.D2f)
-                throw CreateCastException(OpCode.D2f);
-
-            if (_hasOperands)
-                return new D2fInstruction(Offset);
-
-            return ReadD2f();
+            return ReadD2f(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        D2fInstruction ReadD2f()
+        static D2fInstruction ReadD2f(object? source, int start, long offsetAndSize, int bits)
         {
-            return D2fInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.D2f))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.D2f);
+
+            return new D2fInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2bInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2bInstruction AsI2b()
         {
-            if (OpCode != OpCode.I2b)
-                throw CreateCastException(OpCode.I2b);
-
-            if (_hasOperands)
-                return new I2bInstruction(Offset);
-
-            return ReadI2b();
+            return ReadI2b(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2bInstruction ReadI2b()
+        static I2bInstruction ReadI2b(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2bInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2b))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2b);
+
+            return new I2bInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2cInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2cInstruction AsI2c()
         {
-            if (OpCode != OpCode.I2c)
-                throw CreateCastException(OpCode.I2c);
-
-            if (_hasOperands)
-                return new I2cInstruction(Offset);
-
-            return ReadI2c();
+            return ReadI2c(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2cInstruction ReadI2c()
+        static I2cInstruction ReadI2c(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2cInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2c))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2c);
+
+            return new I2cInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="I2sInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public I2sInstruction AsI2s()
         {
-            if (OpCode != OpCode.I2s)
-                throw CreateCastException(OpCode.I2s);
-
-            if (_hasOperands)
-                return new I2sInstruction(Offset);
-
-            return ReadI2s();
+            return ReadI2s(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        I2sInstruction ReadI2s()
+        static I2sInstruction ReadI2s(object? source, int start, long offsetAndSize, int bits)
         {
-            return I2sInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.I2s))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.I2s);
+
+            return new I2sInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LcmpInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LcmpInstruction AsLcmp()
         {
-            if (OpCode != OpCode.Lcmp)
-                throw CreateCastException(OpCode.Lcmp);
-
-            if (_hasOperands)
-                return new LcmpInstruction(Offset);
-
-            return ReadLcmp();
+            return ReadLcmp(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LcmpInstruction ReadLcmp()
+        static LcmpInstruction ReadLcmp(object? source, int start, long offsetAndSize, int bits)
         {
-            return LcmpInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lcmp))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lcmp);
+
+            return new LcmpInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FcmplInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FcmplInstruction AsFcmpl()
         {
-            if (OpCode != OpCode.Fcmpl)
-                throw CreateCastException(OpCode.Fcmpl);
-
-            if (_hasOperands)
-                return new FcmplInstruction(Offset);
-
-            return ReadFcmpl();
+            return ReadFcmpl(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FcmplInstruction ReadFcmpl()
+        static FcmplInstruction ReadFcmpl(object? source, int start, long offsetAndSize, int bits)
         {
-            return FcmplInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fcmpl))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fcmpl);
+
+            return new FcmplInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FcmpgInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FcmpgInstruction AsFcmpg()
         {
-            if (OpCode != OpCode.Fcmpg)
-                throw CreateCastException(OpCode.Fcmpg);
-
-            if (_hasOperands)
-                return new FcmpgInstruction(Offset);
-
-            return ReadFcmpg();
+            return ReadFcmpg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FcmpgInstruction ReadFcmpg()
+        static FcmpgInstruction ReadFcmpg(object? source, int start, long offsetAndSize, int bits)
         {
-            return FcmpgInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Fcmpg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Fcmpg);
+
+            return new FcmpgInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DcmplInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DcmplInstruction AsDcmpl()
         {
-            if (OpCode != OpCode.Dcmpl)
-                throw CreateCastException(OpCode.Dcmpl);
-
-            if (_hasOperands)
-                return new DcmplInstruction(Offset);
-
-            return ReadDcmpl();
+            return ReadDcmpl(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DcmplInstruction ReadDcmpl()
+        static DcmplInstruction ReadDcmpl(object? source, int start, long offsetAndSize, int bits)
         {
-            return DcmplInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dcmpl))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dcmpl);
+
+            return new DcmplInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DcmpgInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DcmpgInstruction AsDcmpg()
         {
-            if (OpCode != OpCode.Dcmpg)
-                throw CreateCastException(OpCode.Dcmpg);
-
-            if (_hasOperands)
-                return new DcmpgInstruction(Offset);
-
-            return ReadDcmpg();
+            return ReadDcmpg(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DcmpgInstruction ReadDcmpg()
+        static DcmpgInstruction ReadDcmpg(object? source, int start, long offsetAndSize, int bits)
         {
-            return DcmpgInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dcmpg))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dcmpg);
+
+            return new DcmpgInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfeqInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfeqInstruction AsIfeq()
         {
-            if (OpCode != OpCode.Ifeq)
-                throw CreateCastException(OpCode.Ifeq);
-
-            if (_hasOperands)
-                return new IfeqInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfeq();
+            return ReadIfeq(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IfeqInstruction ReadIfeq()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IfeqInstruction ReadIfeq(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfeqInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Ifeq))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ifeq);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfeqInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfneInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfneInstruction AsIfne()
         {
-            if (OpCode != OpCode.Ifne)
-                throw CreateCastException(OpCode.Ifne);
-
-            if (_hasOperands)
-                return new IfneInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfne();
+            return ReadIfne(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IfneInstruction ReadIfne()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IfneInstruction ReadIfne(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfneInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Ifne))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ifne);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfneInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfltInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfltInstruction AsIflt()
         {
-            if (OpCode != OpCode.Iflt)
-                throw CreateCastException(OpCode.Iflt);
-
-            if (_hasOperands)
-                return new IfltInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIflt();
+            return ReadIflt(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfltInstruction ReadIflt()
+        static IfltInstruction ReadIflt(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfltInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Iflt))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Iflt);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfltInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfgeInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfgeInstruction AsIfge()
         {
-            if (OpCode != OpCode.Ifge)
-                throw CreateCastException(OpCode.Ifge);
-
-            if (_hasOperands)
-                return new IfgeInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfge();
+            return ReadIfge(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfgeInstruction ReadIfge()
+        static IfgeInstruction ReadIfge(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfgeInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Ifge))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ifge);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfgeInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfgtInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfgtInstruction AsIfgt()
         {
-            if (OpCode != OpCode.Ifgt)
-                throw CreateCastException(OpCode.Ifgt);
-
-            if (_hasOperands)
-                return new IfgtInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfgt();
+            return ReadIfgt(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfgtInstruction ReadIfgt()
+        static IfgtInstruction ReadIfgt(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfgtInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Ifgt))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ifgt);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfgtInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfleInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfleInstruction AsIfle()
         {
-            if (OpCode != OpCode.Ifle)
-                throw CreateCastException(OpCode.Ifle);
-
-            if (_hasOperands)
-                return new IfleInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfle();
+            return ReadIfle(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfleInstruction ReadIfle()
+        static IfleInstruction ReadIfle(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfleInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Ifle))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ifle);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfleInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpeqInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpeqInstruction AsIfIcmpeq()
         {
-            if (OpCode != OpCode.IfIcmpeq)
-                throw CreateCastException(OpCode.IfIcmpeq);
-
-            if (_hasOperands)
-                return new IfIcmpeqInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmpeq();
+            return ReadIfIcmpeq(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpeqInstruction ReadIfIcmpeq()
+        static IfIcmpeqInstruction ReadIfIcmpeq(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpeqInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmpeq))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmpeq);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpeqInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpneInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpneInstruction AsIfIcmpne()
         {
-            if (OpCode != OpCode.IfIcmpne)
-                throw CreateCastException(OpCode.IfIcmpne);
-
-            if (_hasOperands)
-                return new IfIcmpneInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmpne();
+            return ReadIfIcmpne(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpneInstruction ReadIfIcmpne()
+        static IfIcmpneInstruction ReadIfIcmpne(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpneInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmpne))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmpne);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpneInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpltInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpltInstruction AsIfIcmplt()
         {
-            if (OpCode != OpCode.IfIcmplt)
-                throw CreateCastException(OpCode.IfIcmplt);
-
-            if (_hasOperands)
-                return new IfIcmpltInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmplt();
+            return ReadIfIcmplt(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpltInstruction ReadIfIcmplt()
+        static IfIcmpltInstruction ReadIfIcmplt(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpltInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmplt))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmplt);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpltInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpgeInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpgeInstruction AsIfIcmpge()
         {
-            if (OpCode != OpCode.IfIcmpge)
-                throw CreateCastException(OpCode.IfIcmpge);
-
-            if (_hasOperands)
-                return new IfIcmpgeInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmpge();
+            return ReadIfIcmpge(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpgeInstruction ReadIfIcmpge()
+        static IfIcmpgeInstruction ReadIfIcmpge(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpgeInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmpge))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmpge);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpgeInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpgtInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpgtInstruction AsIfIcmpgt()
         {
-            if (OpCode != OpCode.IfIcmpgt)
-                throw CreateCastException(OpCode.IfIcmpgt);
-
-            if (_hasOperands)
-                return new IfIcmpgtInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmpgt();
+            return ReadIfIcmpgt(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpgtInstruction ReadIfIcmpgt()
+        static IfIcmpgtInstruction ReadIfIcmpgt(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpgtInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmpgt))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmpgt);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpgtInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfIcmpleInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfIcmpleInstruction AsIfIcmple()
         {
-            if (OpCode != OpCode.IfIcmple)
-                throw CreateCastException(OpCode.IfIcmple);
-
-            if (_hasOperands)
-                return new IfIcmpleInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfIcmple();
+            return ReadIfIcmple(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfIcmpleInstruction ReadIfIcmple()
+        static IfIcmpleInstruction ReadIfIcmple(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfIcmpleInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfIcmple))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfIcmple);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfIcmpleInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfAcmpeqInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfAcmpeqInstruction AsIfAcmpeq()
         {
-            if (OpCode != OpCode.IfAcmpeq)
-                throw CreateCastException(OpCode.IfAcmpeq);
-
-            if (_hasOperands)
-                return new IfAcmpeqInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfAcmpeq();
+            return ReadIfAcmpeq(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfAcmpeqInstruction ReadIfAcmpeq()
+        static IfAcmpeqInstruction ReadIfAcmpeq(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfAcmpeqInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfAcmpeq))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfAcmpeq);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfAcmpeqInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfAcmpneInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfAcmpneInstruction AsIfAcmpne()
         {
-            if (OpCode != OpCode.IfAcmpne)
-                throw CreateCastException(OpCode.IfAcmpne);
-
-            if (_hasOperands)
-                return new IfAcmpneInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfAcmpne();
+            return ReadIfAcmpne(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfAcmpneInstruction ReadIfAcmpne()
+        static IfAcmpneInstruction ReadIfAcmpne(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfAcmpneInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfAcmpne))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfAcmpne);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfAcmpneInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GotoInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GotoInstruction AsGoto()
         {
-            if (OpCode != OpCode.Goto)
-                throw CreateCastException(OpCode.Goto);
-
-            if (_hasOperands)
-                return new GotoInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadGoto();
+            return ReadGoto(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        GotoInstruction ReadGoto()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static GotoInstruction ReadGoto(object? source, int start, long offsetAndSize, int bits)
         {
-            return GotoInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Goto))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Goto);
+                target = (short)(operands >> 16);
+            }
+
+            return new GotoInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="JsrInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JsrInstruction AsJsr()
         {
-            if (OpCode != OpCode.Jsr)
-                throw CreateCastException(OpCode.Jsr);
-
-            if (_hasOperands)
-                return new JsrInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadJsr();
+            return ReadJsr(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        JsrInstruction ReadJsr()
+        static JsrInstruction ReadJsr(object? source, int start, long offsetAndSize, int bits)
         {
-            return JsrInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.Jsr))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Jsr);
+                target = (short)(operands >> 16);
+            }
+
+            return new JsrInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="RetInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public RetInstruction AsRet()
         {
-            if (OpCode != OpCode.Ret)
-                throw CreateCastException(OpCode.Ret);
-
-            if (_hasOperands)
-                return new RetInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadRet();
+            return ReadRet(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        RetInstruction ReadRet()
+        static RetInstruction ReadRet(object? source, int start, long offsetAndSize, int bits)
         {
-            return RetInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort local;
+            var wide = false;
+
+            if (bits == (InArray | (int)OpCode.Ret))
+            {
+                var array = ByteSource.AsArray(source);
+                local = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Ret, out wide);
+                local = (ushort)(operands >> 16);
+            }
+
+            return new RetInstruction((int)offsetAndSize, local) { IsWide = wide };
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="TableSwitchInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TableSwitchInstruction AsTableSwitch()
         {
-            if (OpCode != OpCode.TableSwitch)
-                throw CreateCastException(OpCode.TableSwitch);
+            return ReadTableSwitch(_source, _start, _offsetAndSize, _bits);
+        }
 
-            return TableSwitchInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static TableSwitchInstruction ReadTableSwitch(object? source, int start, long offsetAndSize, int bits)
+        {
+            var value = new Instruction(source, start, offsetAndSize, bits);
+            if (value.OpCode != OpCode.TableSwitch)
+                throw CreateCastException(value.OpCode, OpCode.TableSwitch);
+
+            return TableSwitchInstruction.TryRead(new ReadOnlySequence<byte>(value.Data), value.Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.TableSwitch, value.Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LookupSwitchInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LookupSwitchInstruction AsLookupSwitch()
         {
-            if (OpCode != OpCode.LookupSwitch)
-                throw CreateCastException(OpCode.LookupSwitch);
+            return ReadLookupSwitch(_source, _start, _offsetAndSize, _bits);
+        }
 
-            return LookupSwitchInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static LookupSwitchInstruction ReadLookupSwitch(object? source, int start, long offsetAndSize, int bits)
+        {
+            var value = new Instruction(source, start, offsetAndSize, bits);
+            if (value.OpCode != OpCode.LookupSwitch)
+                throw CreateCastException(value.OpCode, OpCode.LookupSwitch);
+
+            return LookupSwitchInstruction.TryRead(new ReadOnlySequence<byte>(value.Data), value.Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.LookupSwitch, value.Offset);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IreturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IreturnInstruction AsIreturn()
         {
-            if (OpCode != OpCode.Ireturn)
-                throw CreateCastException(OpCode.Ireturn);
-
-            if (_hasOperands)
-                return new IreturnInstruction(Offset);
-
-            return ReadIreturn();
+            return ReadIreturn(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IreturnInstruction ReadIreturn()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IreturnInstruction ReadIreturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return IreturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Ireturn))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Ireturn);
+
+            return new IreturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="LreturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LreturnInstruction AsLreturn()
         {
-            if (OpCode != OpCode.Lreturn)
-                throw CreateCastException(OpCode.Lreturn);
-
-            if (_hasOperands)
-                return new LreturnInstruction(Offset);
-
-            return ReadLreturn();
+            return ReadLreturn(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        LreturnInstruction ReadLreturn()
+        static LreturnInstruction ReadLreturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return LreturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Lreturn))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Lreturn);
+
+            return new LreturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="FreturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FreturnInstruction AsFreturn()
         {
-            if (OpCode != OpCode.Freturn)
-                throw CreateCastException(OpCode.Freturn);
-
-            if (_hasOperands)
-                return new FreturnInstruction(Offset);
-
-            return ReadFreturn();
+            return ReadFreturn(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        FreturnInstruction ReadFreturn()
+        static FreturnInstruction ReadFreturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return FreturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Freturn))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Freturn);
+
+            return new FreturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="DreturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public DreturnInstruction AsDreturn()
         {
-            if (OpCode != OpCode.Dreturn)
-                throw CreateCastException(OpCode.Dreturn);
-
-            if (_hasOperands)
-                return new DreturnInstruction(Offset);
-
-            return ReadDreturn();
+            return ReadDreturn(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        DreturnInstruction ReadDreturn()
+        static DreturnInstruction ReadDreturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return DreturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Dreturn))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Dreturn);
+
+            return new DreturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AreturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AreturnInstruction AsAreturn()
         {
-            if (OpCode != OpCode.Areturn)
-                throw CreateCastException(OpCode.Areturn);
-
-            if (_hasOperands)
-                return new AreturnInstruction(Offset);
-
-            return ReadAreturn();
+            return ReadAreturn(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AreturnInstruction ReadAreturn()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AreturnInstruction ReadAreturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return AreturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Areturn))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Areturn);
+
+            return new AreturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ReturnInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReturnInstruction AsReturn()
         {
-            if (OpCode != OpCode.Return)
-                throw CreateCastException(OpCode.Return);
-
-            if (_hasOperands)
-                return new ReturnInstruction(Offset);
-
-            return ReadReturn();
+            return ReadReturn(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        ReturnInstruction ReadReturn()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static ReturnInstruction ReadReturn(object? source, int start, long offsetAndSize, int bits)
         {
-            return ReturnInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Return))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Return);
+
+            return new ReturnInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GetStaticInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GetStaticInstruction AsGetStatic()
         {
-            if (OpCode != OpCode.GetStatic)
-                throw CreateCastException(OpCode.GetStatic);
-
-            if (_hasOperands)
-                return new GetStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadGetStatic();
+            return ReadGetStatic(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        GetStaticInstruction ReadGetStatic()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static GetStaticInstruction ReadGetStatic(object? source, int start, long offsetAndSize, int bits)
         {
-            return GetStaticInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort field;
+
+            if (bits == (InArray | (int)OpCode.GetStatic))
+            {
+                var array = ByteSource.AsArray(source);
+                field = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.GetStatic);
+                field = (ushort)(operands >> 16);
+            }
+
+            return new GetStaticInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, field));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PutStaticInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PutStaticInstruction AsPutStatic()
         {
-            if (OpCode != OpCode.PutStatic)
-                throw CreateCastException(OpCode.PutStatic);
-
-            if (_hasOperands)
-                return new PutStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadPutStatic();
+            return ReadPutStatic(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        PutStaticInstruction ReadPutStatic()
+        static PutStaticInstruction ReadPutStatic(object? source, int start, long offsetAndSize, int bits)
         {
-            return PutStaticInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort field;
+
+            if (bits == (InArray | (int)OpCode.PutStatic))
+            {
+                var array = ByteSource.AsArray(source);
+                field = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.PutStatic);
+                field = (ushort)(operands >> 16);
+            }
+
+            return new PutStaticInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, field));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GetFieldInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GetFieldInstruction AsGetField()
         {
-            if (OpCode != OpCode.GetField)
-                throw CreateCastException(OpCode.GetField);
-
-            if (_hasOperands)
-                return new GetFieldInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadGetField();
+            return ReadGetField(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        GetFieldInstruction ReadGetField()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static GetFieldInstruction ReadGetField(object? source, int start, long offsetAndSize, int bits)
         {
-            return GetFieldInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort field;
+
+            if (bits == (InArray | (int)OpCode.GetField))
+            {
+                var array = ByteSource.AsArray(source);
+                field = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.GetField);
+                field = (ushort)(operands >> 16);
+            }
+
+            return new GetFieldInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, field));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="PutFieldInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PutFieldInstruction AsPutField()
         {
-            if (OpCode != OpCode.PutField)
-                throw CreateCastException(OpCode.PutField);
-
-            if (_hasOperands)
-                return new PutFieldInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadPutField();
+            return ReadPutField(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        PutFieldInstruction ReadPutField()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static PutFieldInstruction ReadPutField(object? source, int start, long offsetAndSize, int bits)
         {
-            return PutFieldInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort field;
+
+            if (bits == (InArray | (int)OpCode.PutField))
+            {
+                var array = ByteSource.AsArray(source);
+                field = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.PutField);
+                field = (ushort)(operands >> 16);
+            }
+
+            return new PutFieldInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, field));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeVirtualInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeVirtualInstruction AsInvokeVirtual()
         {
-            if (OpCode != OpCode.InvokeVirtual)
-                throw CreateCastException(OpCode.InvokeVirtual);
-
-            if (_hasOperands)
-                return new InvokeVirtualInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadInvokeVirtual();
+            return ReadInvokeVirtual(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        InvokeVirtualInstruction ReadInvokeVirtual()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static InvokeVirtualInstruction ReadInvokeVirtual(object? source, int start, long offsetAndSize, int bits)
         {
-            return InvokeVirtualInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort method;
+
+            if (bits == (InArray | (int)OpCode.InvokeVirtual))
+            {
+                var array = ByteSource.AsArray(source);
+                method = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InvokeVirtual);
+                method = (ushort)(operands >> 16);
+            }
+
+            return new InvokeVirtualInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, method));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeSpecialInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeSpecialInstruction AsInvokeSpecial()
         {
-            if (OpCode != OpCode.InvokeSpecial)
-                throw CreateCastException(OpCode.InvokeSpecial);
-
-            if (_hasOperands)
-                return new InvokeSpecialInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadInvokeSpecial();
+            return ReadInvokeSpecial(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        InvokeSpecialInstruction ReadInvokeSpecial()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static InvokeSpecialInstruction ReadInvokeSpecial(object? source, int start, long offsetAndSize, int bits)
         {
-            return InvokeSpecialInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort method;
+
+            if (bits == (InArray | (int)OpCode.InvokeSpecial))
+            {
+                var array = ByteSource.AsArray(source);
+                method = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InvokeSpecial);
+                method = (ushort)(operands >> 16);
+            }
+
+            return new InvokeSpecialInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, method));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeStaticInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeStaticInstruction AsInvokeStatic()
         {
-            if (OpCode != OpCode.InvokeStatic)
-                throw CreateCastException(OpCode.InvokeStatic);
-
-            if (_hasOperands)
-                return new InvokeStaticInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadInvokeStatic();
+            return ReadInvokeStatic(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        InvokeStaticInstruction ReadInvokeStatic()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static InvokeStaticInstruction ReadInvokeStatic(object? source, int start, long offsetAndSize, int bits)
         {
-            return InvokeStaticInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort method;
+
+            if (bits == (InArray | (int)OpCode.InvokeStatic))
+            {
+                var array = ByteSource.AsArray(source);
+                method = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InvokeStatic);
+                method = (ushort)(operands >> 16);
+            }
+
+            return new InvokeStaticInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, method));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeInterfaceInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeInterfaceInstruction AsInvokeInterface()
         {
-            if (OpCode != OpCode.InvokeInterface)
-                throw CreateCastException(OpCode.InvokeInterface);
-
-            if (_hasOperands)
-                return new InvokeInterfaceInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)), (byte)(_operands >> 8), (byte)_operands);
-
-            return ReadInvokeInterface();
+            return ReadInvokeInterface(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        InvokeInterfaceInstruction ReadInvokeInterface()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static InvokeInterfaceInstruction ReadInvokeInterface(object? source, int start, long offsetAndSize, int bits)
         {
-            return InvokeInterfaceInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort method;
+            byte count;
+            byte zero;
+
+            if (bits == (InArray | (int)OpCode.InvokeInterface))
+            {
+                var array = ByteSource.AsArray(source);
+                method = (ushort)(array[start + 1] << 8 | array[start + 2]);
+                count = array[start + 3];
+                zero = array[start + 4];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InvokeInterface);
+                method = (ushort)(operands >> 16);
+                count = (byte)(operands >> 8);
+                zero = (byte)operands;
+            }
+
+            return new InvokeInterfaceInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, method), count, zero);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InvokeDynamicInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InvokeDynamicInstruction AsInvokeDynamic()
         {
-            if (OpCode != OpCode.InvokeDynamic)
-                throw CreateCastException(OpCode.InvokeDynamic);
-
-            if (_hasOperands)
-                return new InvokeDynamicInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)), (byte)(_operands >> 8), (byte)_operands);
-
-            return ReadInvokeDynamic();
+            return ReadInvokeDynamic(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        InvokeDynamicInstruction ReadInvokeDynamic()
+        static InvokeDynamicInstruction ReadInvokeDynamic(object? source, int start, long offsetAndSize, int bits)
         {
-            return InvokeDynamicInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort method;
+            byte zero;
+            byte zero2;
+
+            if (bits == (InArray | (int)OpCode.InvokeDynamic))
+            {
+                var array = ByteSource.AsArray(source);
+                method = (ushort)(array[start + 1] << 8 | array[start + 2]);
+                zero = array[start + 3];
+                zero2 = array[start + 4];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InvokeDynamic);
+                method = (ushort)(operands >> 16);
+                zero = (byte)(operands >> 8);
+                zero2 = (byte)operands;
+            }
+
+            return new InvokeDynamicInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, method), zero, zero2);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NewInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NewInstruction AsNew()
         {
-            if (OpCode != OpCode.New)
-                throw CreateCastException(OpCode.New);
-
-            if (_hasOperands)
-                return new NewInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadNew();
+            return ReadNew(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        NewInstruction ReadNew()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static NewInstruction ReadNew(object? source, int start, long offsetAndSize, int bits)
         {
-            return NewInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort constant;
+
+            if (bits == (InArray | (int)OpCode.New))
+            {
+                var array = ByteSource.AsArray(source);
+                constant = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.New);
+                constant = (ushort)(operands >> 16);
+            }
+
+            return new NewInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, constant));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="NewarrayInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NewarrayInstruction AsNewarray()
         {
-            if (OpCode != OpCode.Newarray)
-                throw CreateCastException(OpCode.Newarray);
-
-            if (_hasOperands)
-                return new NewarrayInstruction(Offset, (byte)(_operands >> 24));
-
-            return ReadNewarray();
+            return ReadNewarray(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        NewarrayInstruction ReadNewarray()
+        static NewarrayInstruction ReadNewarray(object? source, int start, long offsetAndSize, int bits)
         {
-            return NewarrayInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            byte value;
+
+            if (bits == (InArray | (int)OpCode.Newarray))
+            {
+                var array = ByteSource.AsArray(source);
+                value = array[start + 1];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Newarray);
+                value = (byte)(operands >> 24);
+            }
+
+            return new NewarrayInstruction((int)offsetAndSize, value);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AnewarrayInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AnewarrayInstruction AsAnewarray()
         {
-            if (OpCode != OpCode.Anewarray)
-                throw CreateCastException(OpCode.Anewarray);
-
-            if (_hasOperands)
-                return new AnewarrayInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadAnewarray();
+            return ReadAnewarray(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AnewarrayInstruction ReadAnewarray()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AnewarrayInstruction ReadAnewarray(object? source, int start, long offsetAndSize, int bits)
         {
-            return AnewarrayInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort constant;
+
+            if (bits == (InArray | (int)OpCode.Anewarray))
+            {
+                var array = ByteSource.AsArray(source);
+                constant = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Anewarray);
+                constant = (ushort)(operands >> 16);
+            }
+
+            return new AnewarrayInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, constant));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="ArraylengthInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ArraylengthInstruction AsArraylength()
         {
-            if (OpCode != OpCode.Arraylength)
-                throw CreateCastException(OpCode.Arraylength);
-
-            if (_hasOperands)
-                return new ArraylengthInstruction(Offset);
-
-            return ReadArraylength();
+            return ReadArraylength(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        ArraylengthInstruction ReadArraylength()
+        static ArraylengthInstruction ReadArraylength(object? source, int start, long offsetAndSize, int bits)
         {
-            return ArraylengthInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Arraylength))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Arraylength);
+
+            return new ArraylengthInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="AthrowInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AthrowInstruction AsAthrow()
         {
-            if (OpCode != OpCode.Athrow)
-                throw CreateCastException(OpCode.Athrow);
-
-            if (_hasOperands)
-                return new AthrowInstruction(Offset);
-
-            return ReadAthrow();
+            return ReadAthrow(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        AthrowInstruction ReadAthrow()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static AthrowInstruction ReadAthrow(object? source, int start, long offsetAndSize, int bits)
         {
-            return AthrowInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.Athrow))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.Athrow);
+
+            return new AthrowInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="CheckcastInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public CheckcastInstruction AsCheckcast()
         {
-            if (OpCode != OpCode.Checkcast)
-                throw CreateCastException(OpCode.Checkcast);
-
-            if (_hasOperands)
-                return new CheckcastInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadCheckcast();
+            return ReadCheckcast(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        CheckcastInstruction ReadCheckcast()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static CheckcastInstruction ReadCheckcast(object? source, int start, long offsetAndSize, int bits)
         {
-            return CheckcastInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort type;
+
+            if (bits == (InArray | (int)OpCode.Checkcast))
+            {
+                var array = ByteSource.AsArray(source);
+                type = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Checkcast);
+                type = (ushort)(operands >> 16);
+            }
+
+            return new CheckcastInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, type));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="InstanceOfInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InstanceOfInstruction AsInstanceOf()
         {
-            if (OpCode != OpCode.InstanceOf)
-                throw CreateCastException(OpCode.InstanceOf);
-
-            if (_hasOperands)
-                return new InstanceOfInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)));
-
-            return ReadInstanceOf();
+            return ReadInstanceOf(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        InstanceOfInstruction ReadInstanceOf()
+        static InstanceOfInstruction ReadInstanceOf(object? source, int start, long offsetAndSize, int bits)
         {
-            return InstanceOfInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort type;
+
+            if (bits == (InArray | (int)OpCode.InstanceOf))
+            {
+                var array = ByteSource.AsArray(source);
+                type = (ushort)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.InstanceOf);
+                type = (ushort)(operands >> 16);
+            }
+
+            return new InstanceOfInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, type));
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MonitorEnterInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MonitorEnterInstruction AsMonitorEnter()
         {
-            if (OpCode != OpCode.MonitorEnter)
-                throw CreateCastException(OpCode.MonitorEnter);
-
-            if (_hasOperands)
-                return new MonitorEnterInstruction(Offset);
-
-            return ReadMonitorEnter();
+            return ReadMonitorEnter(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        MonitorEnterInstruction ReadMonitorEnter()
+        static MonitorEnterInstruction ReadMonitorEnter(object? source, int start, long offsetAndSize, int bits)
         {
-            return MonitorEnterInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.MonitorEnter))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.MonitorEnter);
+
+            return new MonitorEnterInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MonitorExitInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MonitorExitInstruction AsMonitorExit()
         {
-            if (OpCode != OpCode.MonitorExit)
-                throw CreateCastException(OpCode.MonitorExit);
-
-            if (_hasOperands)
-                return new MonitorExitInstruction(Offset);
-
-            return ReadMonitorExit();
+            return ReadMonitorExit(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        MonitorExitInstruction ReadMonitorExit()
+        static MonitorExitInstruction ReadMonitorExit(object? source, int start, long offsetAndSize, int bits)
         {
-            return MonitorExitInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            if (bits != (InArray | (int)OpCode.MonitorExit))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.MonitorExit);
+
+            return new MonitorExitInstruction((int)offsetAndSize);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="MultianewarrayInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MultianewarrayInstruction AsMultianewarray()
         {
-            if (OpCode != OpCode.Multianewarray)
-                throw CreateCastException(OpCode.Multianewarray);
-
-            if (_hasOperands)
-                return new MultianewarrayInstruction(Offset, new ConstantHandle(ConstantKind.Unknown, (ushort)(_operands >> 16)), (byte)(_operands >> 8));
-
-            return ReadMultianewarray();
+            return ReadMultianewarray(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        MultianewarrayInstruction ReadMultianewarray()
+        static MultianewarrayInstruction ReadMultianewarray(object? source, int start, long offsetAndSize, int bits)
         {
-            return MultianewarrayInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            ushort type;
+            byte dimensions;
+
+            if (bits == (InArray | (int)OpCode.Multianewarray))
+            {
+                var array = ByteSource.AsArray(source);
+                type = (ushort)(array[start + 1] << 8 | array[start + 2]);
+                dimensions = array[start + 3];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.Multianewarray);
+                type = (ushort)(operands >> 16);
+                dimensions = (byte)(operands >> 8);
+            }
+
+            return new MultianewarrayInstruction((int)offsetAndSize, new ConstantHandle(ConstantKind.Unknown, type), dimensions);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfNullInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfNullInstruction AsIfNull()
         {
-            if (OpCode != OpCode.IfNull)
-                throw CreateCastException(OpCode.IfNull);
-
-            if (_hasOperands)
-                return new IfNullInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfNull();
+            return ReadIfNull(_source, _start, _offsetAndSize, _bits);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        IfNullInstruction ReadIfNull()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static IfNullInstruction ReadIfNull(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfNullInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfNull))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfNull);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfNullInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="IfNonNullInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IfNonNullInstruction AsIfNonNull()
         {
-            if (OpCode != OpCode.IfNonNull)
-                throw CreateCastException(OpCode.IfNonNull);
-
-            if (_hasOperands)
-                return new IfNonNullInstruction(Offset, (short)(_operands >> 16));
-
-            return ReadIfNonNull();
+            return ReadIfNonNull(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        IfNonNullInstruction ReadIfNonNull()
+        static IfNonNullInstruction ReadIfNonNull(object? source, int start, long offsetAndSize, int bits)
         {
-            return IfNonNullInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            short target;
+
+            if (bits == (InArray | (int)OpCode.IfNonNull))
+            {
+                var array = ByteSource.AsArray(source);
+                target = (short)(array[start + 1] << 8 | array[start + 2]);
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.IfNonNull);
+                target = (short)(operands >> 16);
+            }
+
+            return new IfNonNullInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="GotoWInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public GotoWInstruction AsGotoW()
         {
-            if (OpCode != OpCode.GotoW)
-                throw CreateCastException(OpCode.GotoW);
-
-            if (_hasOperands)
-                return new GotoWInstruction(Offset, (int)_operands);
-
-            return ReadGotoW();
+            return ReadGotoW(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        GotoWInstruction ReadGotoW()
+        static GotoWInstruction ReadGotoW(object? source, int start, long offsetAndSize, int bits)
         {
-            return GotoWInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            int target;
+
+            if (bits == (InArray | (int)OpCode.GotoW))
+            {
+                var array = ByteSource.AsArray(source);
+                target = array[start + 1] << 24 | array[start + 2] << 16 | array[start + 3] << 8 | array[start + 4];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.GotoW);
+                target = (int)operands;
+            }
+
+            return new GotoWInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="JsrWInstruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public JsrWInstruction AsJsrW()
         {
-            if (OpCode != OpCode.JsrW)
-                throw CreateCastException(OpCode.JsrW);
-
-            if (_hasOperands)
-                return new JsrWInstruction(Offset, (int)_operands);
-
-            return ReadJsrW();
+            return ReadJsrW(_source, _start, _offsetAndSize, _bits);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        JsrWInstruction ReadJsrW()
+        static JsrWInstruction ReadJsrW(object? source, int start, long offsetAndSize, int bits)
         {
-            return JsrWInstruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+            int target;
+
+            if (bits == (InArray | (int)OpCode.JsrW))
+            {
+                var array = ByteSource.AsArray(source);
+                target = array[start + 1] << 24 | array[start + 2] << 16 | array[start + 3] << 8 | array[start + 4];
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.JsrW);
+                target = (int)operands;
+            }
+
+            return new JsrWInstruction((int)offsetAndSize, target);
         }
 
         /// <summary>

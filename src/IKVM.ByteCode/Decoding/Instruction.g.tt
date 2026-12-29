@@ -8,6 +8,8 @@
 <#@ import namespace="Newtonsoft.Json" #>
 <#@ import namespace="Newtonsoft.Json.Linq" #>
 <#@ output extension=".cs" #>
+#nullable enable
+
 using System;
 using System.Buffers;
 using System.Runtime.CompilerServices;
@@ -24,7 +26,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the size of each instruction by its opcode, or 0 if the opcode does not determine it.
         /// </summary>
-        static readonly byte[] Sizes =
+        internal static readonly byte[] Sizes =
         [
 <#= BuildSizes(OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))), false) #>
         ];
@@ -50,41 +52,84 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         /// <summary>
         /// Converts the <see cref="Instruction" /> to a <see cref="<#= name #>Instruction" /> if possible.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public <#= name #>Instruction As<#= name #>()
+        {
+            return Read<#= name #>(_source, _start, _offsetAndSize, _bits);
+        }
+
+        [MethodImpl(MethodImplOptions.<#= i.Value.Frequency >= MinInlineFrequency ? "AggressiveInlining" : "NoInlining" #>)]
+        static <#= name #>Instruction Read<#= name #>(object? source, int start, long offsetAndSize, int bits)
+        {
 <#
     if (Util.HasSwitch(args))
     {
 #>
-        public <#= name #>Instruction As<#= name #>()
-        {
-            if (OpCode != OpCode.<#= name #>)
-                throw CreateCastException(OpCode.<#= name #>);
+            var value = new Instruction(source, start, offsetAndSize, bits);
+            if (value.OpCode != OpCode.<#= name #>)
+                throw CreateCastException(value.OpCode, OpCode.<#= name #>);
 
-            return <#= name #>Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
-        }
+            return <#= name #>Instruction.TryRead(new ReadOnlySequence<byte>(value.Data), value.Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode.<#= name #>, value.Offset);
+<#
+    }
+    else if (args.Length == 0)
+    {
+#>
+            if (bits != (InArray | (int)OpCode.<#= name #>))
+                ReadOperands(source, start, offsetAndSize, bits, OpCode.<#= name #>);
+
+            return new <#= name #>Instruction((int)offsetAndSize);
 <#
     }
     else
     {
+        var hasWide = Util.HasWide(args);
+
+        foreach (var arg in args)
+        {
 #>
-        public <#= name #>Instruction As<#= name #>()
-        {
-            if (OpCode != OpCode.<#= name #>)
-                throw CreateCastException(OpCode.<#= name #>);
-
-            if (_hasOperands)
-                return new <#= name #>Instruction(<#= BuildOperandArgList(args) #>);
-
-            return Read<#= name #>();
+            <#= Util.GetRealTypeName(Util.GetUserType(arg)) #> <#= arg.Name.ToLower() #>;
+<#
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        <#= name #>Instruction Read<#= name #>()
+        if (hasWide)
         {
-            return <#= name #>Instruction.TryRead(Data, Offset, out var instruction) ? instruction : throw ByteCodeErrors.UnexpectedEndOfInstruction(OpCode, Offset);
+#>
+            var wide = false;
+<#
         }
+#>
+
+            if (bits == (InArray | (int)OpCode.<#= name #>))
+            {
+                var array = ByteSource.AsArray(source);
+<#
+        for (int j = 0; j < args.Length; j++)
+        {
+#>
+                <#= args[j].Name.ToLower() #> = <#= BuildArrayOperand(args, j) #>;
+<#
+        }
+#>
+            }
+            else
+            {
+                var operands = ReadOperands(source, start, offsetAndSize, bits, OpCode.<#= name #><#= hasWide ? ", out wide" : "" #>);
+<#
+        for (int j = 0; j < args.Length; j++)
+        {
+#>
+                <#= args[j].Name.ToLower() #> = <#= BuildOperand(args, j) #>;
+<#
+        }
+#>
+            }
+
+            return new <#= name #>Instruction(<#= BuildOperandArgList(args) #>)<#= hasWide ? " { IsWide = wide }" : "" #>;
 <#
     }
 #>
+        }
 
 <#
 }
@@ -440,6 +485,12 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
 }
 <#+
 
+/// <summary>
+/// An instruction is converted without a call if at least this fraction of all instructions has its opcode. If all of them were, a method that handles every opcode would get
+/// more code and variables than the JIT compiler can optimize.
+/// </summary>
+const double MinInlineFrequency = 0.005;
+
 static int GetSize(OpCodeArg arg, bool wide)
 {
     return Util.GetRealType(arg, wide)[1] - '0';
@@ -461,23 +512,44 @@ static string BuildSizes(OpCodeFile file, bool wide)
     return string.Join("\r\n", Enumerable.Range(0, 16).Select(row => "            " + string.Join(", ", sizes.Skip(row * 16).Take(16)) + ","));
 }
 
+/// <summary>
+/// Returns an expression that reads an operand from the array. The instruction has no prefix.
+/// </summary>
+static string BuildArrayOperand(OpCodeArg[] args, int index)
+{
+    var size = GetSize(args[index], false);
+    var position = 1 + args.Take(index).Sum(arg => GetSize(arg, false));
+    var bytes = string.Join(" | ", Enumerable.Range(0, size).Select(i => $"array[start + {position + i}]" + (i < size - 1 ? $" << {(size - 1 - i) * 8}" : "")));
+
+    switch (Util.GetRealTypeName(args[index].Type))
+    {
+        case "byte":
+        case "int":
+            return bytes;
+        case "sbyte":
+            return $"(sbyte){bytes}";
+        case var name:
+            return $"({name})({bytes})";
+    }
+}
+
+/// <summary>
+/// Returns an expression that takes an operand from the number that contains all of them, with the size that they have with the prefix. The first operand is in the highest bytes.
+/// </summary>
+static string BuildOperand(OpCodeArg[] args, int index)
+{
+    var shift = 32 - args.Take(index + 1).Sum(arg => GetSize(arg, true)) * 8;
+    return $"({Util.GetRealTypeName(Util.GetUserType(args[index]))}){(shift == 0 ? "operands" : $"(operands >> {shift})")}";
+}
+
 static string BuildOperandArgList(OpCodeArg[] args)
 {
     var s = new List<string>();
-    var position = 0;
 
-    s.Add("Offset");
+    s.Add("(int)offsetAndSize");
 
     foreach (var arg in args)
-    {
-        var type = Util.GetRealType(arg, false);
-        position += GetSize(arg, false);
-
-        // the first operand is in the highest bytes
-        var name = Util.GetRealTypeName(type);
-        var value = position == 4 ? $"({name})_operands" : $"({name})(_operands >> {32 - position * 8})";
-        s.Add(type[0] == 'C' ? $"new ConstantHandle(ConstantKind.Unknown, {value})" : value);
-    }
+        s.Add(arg.Type[0] == 'C' ? $"new ConstantHandle(ConstantKind.Unknown, {arg.Name.ToLower()})" : arg.Name.ToLower());
 
     return string.Join(", ", s);
 }

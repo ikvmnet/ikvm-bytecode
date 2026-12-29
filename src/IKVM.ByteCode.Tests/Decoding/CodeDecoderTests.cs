@@ -2,6 +2,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 using FluentAssertions;
 
@@ -227,7 +228,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         /// <summary>
-        /// The decoder keeps the operands of an instruction, which must not make a difference to one that was created from the same data.
+        /// The decoder knows more about an instruction than somebody who creates it from the same data, which must not make a difference.
         /// </summary>
         [TestMethod]
         public void ShouldEqualInstructionWithSameData()
@@ -240,6 +241,229 @@ namespace IKVM.ByteCode.Tests.Decoding
                 created.ToString().Should().Be(instruction.ToString());
                 created.Should().NotBe(new Instruction(instruction.Offset + 1, instruction.OpCode, instruction.IsWide, instruction.Data));
             }
+        }
+
+        /// <summary>
+        /// Each instruction reads its operands itself, and has to come to the same result as the struct for its opcode.
+        /// </summary>
+        [TestMethod]
+        public void ShouldConvertEveryInstructionLikeStructForItsOpCode()
+        {
+            var code = new List<byte>(GetCodeWithOperands());
+
+            // the last number has a sign
+            foreach (var opcode in new[] { OpCode.Iload, OpCode.Lload, OpCode.Fload, OpCode.Dload, OpCode.Aload, OpCode.Istore, OpCode.Lstore, OpCode.Fstore, OpCode.Dstore, OpCode.Astore, OpCode.Ret, OpCode.Iinc })
+                code.AddRange(opcode == OpCode.Iinc ? [(byte)OpCode.Wide, (byte)opcode, 1, 2, 0xFF, 0xFE, (byte)opcode, 1, 0xFE] : [(byte)OpCode.Wide, (byte)opcode, 1, 2]);
+
+            var count = 0;
+            foreach (var instruction in new CodeDecoder(code.ToArray()))
+            {
+                var type = typeof(Instruction).Assembly.GetType($"IKVM.ByteCode.Decoding.{instruction.OpCode}Instruction");
+                var arguments = new object[] { new ReadOnlySequence<byte>(instruction.Data), instruction.Offset, null };
+                type.GetMethod("TryRead", [typeof(ReadOnlySequence<byte>), typeof(int), type.MakeByRefType()]).Invoke(null, arguments).Should().Be(true);
+
+                // also without what the decoder knows about it
+                var created = new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data);
+                foreach (var i in new[] { instruction, created })
+                    typeof(Instruction).GetMethod($"As{instruction.OpCode}").Invoke(i, null).Should().Be(arguments[2]);
+
+                count++;
+            }
+
+            count.Should().Be(199 + 13);
+        }
+
+        [TestMethod]
+        public void ShouldKeepPrefixInConvertedInstruction()
+        {
+            var decoder = new CodeDecoder(new byte[] { (byte)OpCode.Wide, (byte)OpCode.Iinc, 0, 1, 0xFF, 0xFF, (byte)OpCode.Iinc, 1, 0xFF, (byte)OpCode.Wide, (byte)OpCode.Aload, 0, 3, (byte)OpCode.Aload, 3 });
+
+            var wideIinc = decoder.ReadNext();
+            wideIinc.IsWide.Should().BeTrue();
+            wideIinc.AsIinc().Should().Be(new IincInstruction(0, 1, -1) { IsWide = true });
+            decoder.ReadNext().AsIinc().Should().Be(new IincInstruction(6, 1, -1));
+            decoder.ReadNext().AsAload().Should().Be(new AloadInstruction(9, 3) { IsWide = true });
+            decoder.ReadNext().AsAload().Should().Be(new AloadInstruction(13, 3));
+        }
+
+        [TestMethod]
+        public void ShouldReferToArrayOfCode()
+        {
+            byte[] array = [0xFF, .. GetCodeWithOperands(), 0xFF];
+            foreach (var instruction in new CodeDecoder(array.AsMemory(1, array.Length - 2)))
+            {
+                MemoryMarshal.TryGetArray(instruction.Data, out var data).Should().BeTrue();
+                data.Array.Should().BeSameAs(array);
+                data.Offset.Should().Be(1 + instruction.Offset);
+                array[data.Offset].Should().Be((byte)instruction.OpCode);
+            }
+        }
+
+        /// <summary>
+        /// A class file that was read from a stream consists of several arrays, but the code of a method is mostly in one of them. Then nothing has to be copied.
+        /// </summary>
+        [TestMethod]
+        public void ShouldReferToOneOfSeveralArrays()
+        {
+            byte[] array = [0xFF, .. GetCodeWithOperands(), 0xFF];
+            var first = new Segment(new byte[10], null);
+            var middle = new Segment(array, first);
+            var last = new Segment(new byte[10], middle);
+            var code = new ReadOnlySequence<byte>(first, 0, last, 10).Slice(11, array.Length - 2);
+
+            foreach (var instruction in new CodeDecoder(code))
+            {
+                MemoryMarshal.TryGetArray(instruction.Data, out var data).Should().BeTrue();
+                data.Array.Should().BeSameAs(array);
+                data.Offset.Should().Be(1 + instruction.Offset);
+            }
+        }
+
+        /// <summary>
+        /// Memory that is not an array, such as that of a mapped file.
+        /// </summary>
+        /// <param name="data">The bytes, which others do not get as an array.</param>
+        sealed class OtherMemory(byte[] data) : MemoryManager<byte>
+        {
+
+            /// <inheritdoc />
+            public override Span<byte> GetSpan() => data;
+
+            /// <inheritdoc />
+            public override MemoryHandle Pin(int elementIndex = 0) => throw new NotSupportedException();
+
+            /// <inheritdoc />
+            public override void Unpin()
+            {
+
+            }
+
+            /// <inheritdoc />
+            protected override void Dispose(bool disposing)
+            {
+
+            }
+
+        }
+
+        [TestMethod]
+        public void ShouldReferToMemoryThatIsNotAnArray()
+        {
+            byte[] code = [(byte)OpCode.Wide, (byte)OpCode.Iinc, 1, 2, 0xFF, 0xFE, .. GetCodeWithOperands(), (byte)OpCode.Iinc, 1, 0xFE];
+            byte[] bytes = [0xFF, .. code];
+            using var memory = new OtherMemory(bytes);
+            var decoder = new CodeDecoder(memory.Memory.Slice(1));
+
+            foreach (var expected in new CodeDecoder(code))
+            {
+                decoder.TryReadNext(out var instruction).Should().BeTrue();
+                instruction.Should().Be(expected);
+                instruction.Data.Length.Should().Be(expected.Data.Length);
+                instruction.Data.Span.Overlaps(bytes, out var offset).Should().BeTrue();
+                offset.Should().Be(-1 - expected.Offset);
+
+                // also without what the decoder knows about it
+                var convert = typeof(Instruction).GetMethod($"As{expected.OpCode}");
+                foreach (var i in new[] { instruction, new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data) })
+                {
+                    convert.Invoke(i, null).Should().Be(convert.Invoke(expected, null));
+                }
+            }
+
+            decoder.TryReadNext(out _).Should().BeFalse();
+        }
+
+        /// <summary>
+        /// Only code that is split into several pieces is copied, but then as a whole, and not for each instruction.
+        /// </summary>
+        [TestMethod]
+        public void ShouldCopyCodeInSeveralSegmentsOnce()
+        {
+            var code = GetCodeWithOperands();
+            var first = new Segment(code.AsMemory(0, 100), null);
+            var last = new Segment(code.AsMemory(100), first);
+
+            byte[] copy = null;
+            foreach (var instruction in new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length)))
+            {
+                MemoryMarshal.TryGetArray(instruction.Data, out var data).Should().BeTrue();
+                data.Offset.Should().Be(instruction.Offset);
+                data.Array.Should().BeSameAs(copy ??= data.Array);
+            }
+
+            copy.Should().NotBeSameAs(code);
+            copy.Should().Equal(code);
+        }
+
+        [TestMethod]
+        public void ShouldReadCodeInSegmentsLikeCodeInArray()
+        {
+            var code = GetCodeWithOperands();
+            var first = new Segment(code.AsMemory(0, 100), null);
+            var last = new Segment(code.AsMemory(100), first);
+            var decoder = new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length));
+            decoder.Length.Should().Be(code.Length);
+
+            foreach (var expected in new CodeDecoder(code))
+            {
+                decoder.Consumed.Should().Be(expected.Offset);
+                decoder.Remaining.Should().Be(code.Length - expected.Offset);
+                decoder.Position.Should().Be(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length).GetPosition(expected.Offset));
+
+                decoder.TryReadNext(out var instruction).Should().BeTrue();
+                instruction.Should().Be(expected);
+                instruction.Data.ToArray().Should().Equal(expected.Data.ToArray());
+            }
+
+            decoder.TryReadNext(out var end).Should().BeFalse();
+            end.IsNil.Should().BeTrue();
+            decoder.Remaining.Should().Be(0);
+        }
+
+        [TestMethod]
+        public void ShouldNotEqualInstructionWithOtherData()
+        {
+            static Instruction Read(params byte[] code) => new CodeDecoder(code).ReadNext();
+
+            Read((byte)OpCode.Bipush, 1).Should().Be(Read((byte)OpCode.Bipush, 1));
+            Read((byte)OpCode.Bipush, 1).Should().NotBe(Read((byte)OpCode.Bipush, 2));
+            Read((byte)OpCode.Bipush, 1).Should().NotBe(Read((byte)OpCode.Ldc, 1));
+            Read((byte)OpCode.Iload, 1).Should().NotBe(Read((byte)OpCode.Wide, (byte)OpCode.Iload, 0, 1));
+            Read((byte)OpCode.Nop).Should().NotBe(default(Instruction));
+            default(Instruction).Should().Be(default(Instruction));
+        }
+
+        [TestMethod]
+        public void ShouldBeNilWithoutData()
+        {
+            var instruction = default(Instruction);
+            instruction.IsNil.Should().BeTrue();
+            instruction.IsNotNil.Should().BeFalse();
+            instruction.Data.IsEmpty.Should().BeTrue();
+            FluentActions.Invoking(() => instruction.AsNop()).Should().Throw<InvalidCodeException>().Which.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
+            FluentActions.Invoking(() => instruction.AsLdc()).Should().Throw<InvalidCastException>();
+            new CodeDecoder(Array.Empty<byte>()).ReadNext().IsNil.Should().BeTrue();
+            default(CodeDecoder).ReadNext().IsNil.Should().BeTrue();
+        }
+
+        /// <summary>
+        /// What somebody creates does not have to be an instruction, so the data is only read after it has been checked.
+        /// </summary>
+        [TestMethod]
+        [DataRow(new byte[] { }, ByteCodeErrorCode.UnexpectedEndOfData)]
+        [DataRow(new byte[] { (byte)OpCode.GetField, 1 }, ByteCodeErrorCode.UnexpectedEndOfData)]
+        [DataRow(new byte[] { (byte)OpCode.PutField, 1, 2 }, ByteCodeErrorCode.UnexpectedOpCode)]
+        [DataRow(new byte[] { (byte)OpCode.Wide, (byte)OpCode.GetField, 1, 2 }, ByteCodeErrorCode.InvalidWideOpCode)]
+        public void ShouldCheckDataOfCreatedInstruction(byte[] data, ByteCodeErrorCode expected)
+        {
+            byte[] array = [0xFF, .. data, 1, 2, 3, 4];
+            var instruction = new Instruction(5, OpCode.GetField, false, array.AsMemory(1, data.Length));
+            instruction.Data.ToArray().Should().Equal(data);
+
+            var e = FluentActions.Invoking(() => instruction.AsGetField()).Should().Throw<InvalidCodeException>().Which;
+            e.ErrorCode.Should().Be(expected);
+            e.Offset.Should().Be(5);
+            FluentActions.Invoking(() => instruction.AsPutField()).Should().Throw<InvalidCastException>();
         }
 
         [TestMethod]
