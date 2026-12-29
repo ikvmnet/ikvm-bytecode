@@ -125,20 +125,6 @@ public static class Util
         return $"{GetCopyToMethodName(type)}(({name}){arg.Name})";
     }
 
-    /// <summary>
-    /// Returns a text string that represents a method call to copy the given branch target to this builder, for a copy in which the instructions have other offsets.
-    /// </summary>
-    public static string GetCopyToWriteTargetMethodCall(string opcodeName, OpCodeArg arg, string offsetsArgName)
-    {
-        if (arg.Type == "J2")
-            return $"{GetCopyToMethodName(arg.Type)}({offsetsArgName}.GetShortTarget(IKVM.ByteCode.OpCode.{opcodeName}, Offset, {arg.Name}))";
-
-        if (arg.Type == "J4")
-            return $"{GetCopyToMethodName(arg.Type)}({offsetsArgName}.GetTarget(Offset, {arg.Name}))";
-
-        throw new Exception(arg.Type);
-    }
-
     public static string GetUserType(OpCodeArg arg)
     {
         var type = arg.Type;

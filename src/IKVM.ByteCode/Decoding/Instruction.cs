@@ -435,6 +435,20 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Writes this instruction to the specified <see cref="CodeBuilder"/> as it is.
+        /// </summary>
+        /// <param name="builder">The encoder builder.</param>
+        /// <returns>The bytes that have been written, so that an operand can be replaced.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        readonly Span<byte> WriteTo(CodeBuilder builder)
+        {
+            if (Sizes[(int)OpCode] == 0)
+                throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
+
+            return builder.WriteInstruction(Data.Span);
+        }
+
+        /// <summary>
         /// Creates the exception for a conversion to another kind of instruction.
         /// </summary>
         /// <param name="opcode">The opcode of the instruction.</param>

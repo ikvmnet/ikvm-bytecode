@@ -231,23 +231,18 @@ namespace IKVM.ByteCode.Decoding
             if (Remaining > ushort.MaxValue)
                 throw ByteCodeErrors.InvalidCodeLength(Length);
 
-            // both of the passes below need the instructions, most of which take about two bytes
-            var instructions = new List<Instruction>((int)Remaining / 2);
-            foreach (var instruction in this)
-                instructions.Add(instruction);
-
             // a jump can lead forward, so the offset of every instruction has to be known before the first one is written
-            var constants = new Queue<ConstantHandle>();
-            offsets = Measure(constantView, constantPool, instructions, builder.Offset, constants);
+            Queue<ConstantHandle>? constants = null;
+            offsets = Measure(constantView, constantPool, builder.Offset, ref constants);
 
             var length = offsets[(int)Length];
             if (length > ushort.MaxValue)
                 throw ByteCodeErrors.CopiedCodeTooLong(length);
 
-            foreach (var instruction in instructions)
+            foreach (var instruction in this)
             {
                 if (instruction.OpCode == OpCode.Ldc)
-                    builder.WriteLdc(constants.Dequeue());
+                    builder.WriteLdc(constants!.Dequeue());
                 else
                     instruction.CopyTo(constantView, constantPool, builder, offsets);
             }
@@ -260,10 +255,9 @@ namespace IKVM.ByteCode.Decoding
         /// <typeparam name="TConstantPool"></typeparam>
         /// <param name="constantView">The <see cref="IConstantView"/> used to resolve constants.</param>
         /// <param name="constantPool">The constant pool to copy constants into.</param>
-        /// <param name="instructions">The instructions to copy.</param>
         /// <param name="start">The offset at which the copy starts.</param>
-        /// <param name="constants">Receives the constant of each <c>ldc</c>, so that the pool is only asked once for each of them.</param>
-        readonly CodeOffsetMap Measure<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, List<Instruction> instructions, int start, Queue<ConstantHandle> constants)
+        /// <param name="constants">Receives the constant of each <c>ldc</c>, so that the pool is only asked once for each of them. If there is none, it stays <see langword="null"/>.</param>
+        readonly CodeOffsetMap Measure<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, int start, ref Queue<ConstantHandle>? constants)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
@@ -271,7 +265,7 @@ namespace IKVM.ByteCode.Decoding
             var shift = start - (int)Consumed;
             var copiedOffset = start;
 
-            foreach (var instruction in instructions)
+            foreach (var instruction in this)
             {
                 var size = instruction.Size;
                 var copiedSize = size;
@@ -280,8 +274,8 @@ namespace IKVM.ByteCode.Decoding
                 {
                     case OpCode.Ldc:
                         // becomes the longer ldc_w if the index of the constant does not fit in one byte
-                        var constant = constantPool.Get(constantView.Get(instruction.AsLdc().Constant));
-                        constants.Enqueue(constant);
+                        var constant = constantPool.Get(constantView.Get(instruction.Constant));
+                        (constants ??= new()).Enqueue(constant);
                         copiedSize = constant.Slot <= byte.MaxValue ? 2 : 3;
                         break;
                     case OpCode.TableSwitch:

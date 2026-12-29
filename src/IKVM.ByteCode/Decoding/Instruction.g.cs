@@ -2,6 +2,7 @@
 
 using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
 using IKVM.ByteCode.Buffers;
@@ -4341,618 +4342,67 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="builder"></param>
         /// <param name="offsets">The offsets of the instructions in the copy.</param>
         /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, CodeOffsetMap offsets)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
             switch (OpCode)
             {
-                case OpCode.Nop:
-                    ((NopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.AconstNull:
-                    ((AconstNullInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.IconstM1:
-                    ((IconstM1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst0:
-                    ((Iconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst1:
-                    ((Iconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst2:
-                    ((Iconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst3:
-                    ((Iconst3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst4:
-                    ((Iconst4Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iconst5:
-                    ((Iconst5Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lconst0:
-                    ((Lconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lconst1:
-                    ((Lconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst0:
-                    ((Fconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst1:
-                    ((Fconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fconst2:
-                    ((Fconst2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dconst0:
-                    ((Dconst0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dconst1:
-                    ((Dconst1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Bipush:
-                    ((BipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Sipush:
-                    ((SipushInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
                 case OpCode.Ldc:
-                    ((LdcInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                    builder.WriteLdc(constantPool.Get(constantView.Get(Constant)));
                     break;
                 case OpCode.LdcW:
-                    ((LdcWInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
                 case OpCode.Ldc2W:
-                    ((Ldc2WInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload:
-                    ((IloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload:
-                    ((LloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload:
-                    ((FloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload:
-                    ((DloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload:
-                    ((AloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload0:
-                    ((Iload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload1:
-                    ((Iload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload2:
-                    ((Iload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iload3:
-                    ((Iload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload0:
-                    ((Lload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload1:
-                    ((Lload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload2:
-                    ((Lload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lload3:
-                    ((Lload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload0:
-                    ((Fload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload1:
-                    ((Fload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload2:
-                    ((Fload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fload3:
-                    ((Fload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload0:
-                    ((Dload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload1:
-                    ((Dload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload2:
-                    ((Dload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dload3:
-                    ((Dload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload0:
-                    ((Aload0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload1:
-                    ((Aload1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload2:
-                    ((Aload2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aload3:
-                    ((Aload3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iaload:
-                    ((IaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Laload:
-                    ((LaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Faload:
-                    ((FaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Daload:
-                    ((DaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aaload:
-                    ((AaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Baload:
-                    ((BaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Caload:
-                    ((CaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Saload:
-                    ((SaloadInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore:
-                    ((IstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore:
-                    ((LstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore:
-                    ((FstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore:
-                    ((DstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore:
-                    ((AstoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore0:
-                    ((Istore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore1:
-                    ((Istore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore2:
-                    ((Istore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Istore3:
-                    ((Istore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore0:
-                    ((Lstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore1:
-                    ((Lstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore2:
-                    ((Lstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lstore3:
-                    ((Lstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore0:
-                    ((Fstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore1:
-                    ((Fstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore2:
-                    ((Fstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fstore3:
-                    ((Fstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore0:
-                    ((Dstore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore1:
-                    ((Dstore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore2:
-                    ((Dstore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dstore3:
-                    ((Dstore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore0:
-                    ((Astore0Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore1:
-                    ((Astore1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore2:
-                    ((Astore2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Astore3:
-                    ((Astore3Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iastore:
-                    ((IastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lastore:
-                    ((LastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fastore:
-                    ((FastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dastore:
-                    ((DastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Aastore:
-                    ((AastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Bastore:
-                    ((BastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Castore:
-                    ((CastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Sastore:
-                    ((SastoreInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Pop:
-                    ((PopInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Pop2:
-                    ((Pop2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup:
-                    ((DupInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.DupX1:
-                    ((DupX1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.DupX2:
-                    ((DupX2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2:
-                    ((Dup2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2X1:
-                    ((Dup2X1Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dup2X2:
-                    ((Dup2X2Instruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Swap:
-                    ((SwapInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iadd:
-                    ((IaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ladd:
-                    ((LaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fadd:
-                    ((FaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dadd:
-                    ((DaddInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Isub:
-                    ((IsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lsub:
-                    ((LsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fsub:
-                    ((FsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dsub:
-                    ((DsubInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Imul:
-                    ((ImulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lmul:
-                    ((LmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fmul:
-                    ((FmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dmul:
-                    ((DmulInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Idiv:
-                    ((IdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ldiv:
-                    ((LdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fdiv:
-                    ((FdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ddiv:
-                    ((DdivInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Irem:
-                    ((IremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lrem:
-                    ((LremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Frem:
-                    ((FremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Drem:
-                    ((DremInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ineg:
-                    ((InegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lneg:
-                    ((LnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fneg:
-                    ((FnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dneg:
-                    ((DnegInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ishl:
-                    ((IshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lshl:
-                    ((LshlInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ishr:
-                    ((IshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lshr:
-                    ((LshrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iushr:
-                    ((IushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lushr:
-                    ((LushrInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iand:
-                    ((IandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Land:
-                    ((LandInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ior:
-                    ((IorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lor:
-                    ((LorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Ixor:
-                    ((IxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lxor:
-                    ((LxorInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Iinc:
-                    ((IincInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2l:
-                    ((I2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2f:
-                    ((I2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2d:
-                    ((I2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2i:
-                    ((L2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2f:
-                    ((L2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.L2d:
-                    ((L2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2i:
-                    ((F2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2l:
-                    ((F2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.F2d:
-                    ((F2dInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2i:
-                    ((D2iInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2l:
-                    ((D2lInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.D2f:
-                    ((D2fInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2b:
-                    ((I2bInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2c:
-                    ((I2cInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.I2s:
-                    ((I2sInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lcmp:
-                    ((LcmpInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fcmpl:
-                    ((FcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Fcmpg:
-                    ((FcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dcmpl:
-                    ((DcmplInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dcmpg:
-                    ((DcmpgInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                case OpCode.GetStatic:
+                case OpCode.PutStatic:
+                case OpCode.GetField:
+                case OpCode.PutField:
+                case OpCode.InvokeVirtual:
+                case OpCode.InvokeSpecial:
+                case OpCode.InvokeStatic:
+                case OpCode.InvokeInterface:
+                case OpCode.InvokeDynamic:
+                case OpCode.New:
+                case OpCode.Anewarray:
+                case OpCode.Checkcast:
+                case OpCode.InstanceOf:
+                case OpCode.Multianewarray:
+                    BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Get(constantView.Get(Constant)).Slot);
                     break;
                 case OpCode.Ifeq:
-                    ((IfeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifne:
-                    ((IfneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Iflt:
-                    ((IfltInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifge:
-                    ((IfgeInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifgt:
-                    ((IfgtInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Ifle:
-                    ((IfleInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpeq:
-                    ((IfIcmpeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpne:
-                    ((IfIcmpneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmplt:
-                    ((IfIcmpltInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpge:
-                    ((IfIcmpgeInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmpgt:
-                    ((IfIcmpgtInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfIcmple:
-                    ((IfIcmpleInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfAcmpeq:
-                    ((IfAcmpeqInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.IfAcmpne:
-                    ((IfAcmpneInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Goto:
-                    ((GotoInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.Jsr:
-                    ((JsrInstruction)this).CopyTo(builder, offsets);
-                    break;
-                case OpCode.Ret:
-                    ((RetInstruction)this).CopyTo(constantView, constantPool, builder, 0);
+                case OpCode.IfNull:
+                case OpCode.IfNonNull:
+                    BinaryPrimitives.WriteInt16BigEndian(WriteTo(builder).Slice(1), offsets.GetShortTarget(OpCode, Offset, (short)Target));
                     break;
                 case OpCode.TableSwitch:
-                    ((TableSwitchInstruction)this).CopyTo(builder, Offset, offsets);
+                    AsTableSwitch().CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.LookupSwitch:
-                    ((LookupSwitchInstruction)this).CopyTo(builder, Offset, offsets);
-                    break;
-                case OpCode.Ireturn:
-                    ((IreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Lreturn:
-                    ((LreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Freturn:
-                    ((FreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Dreturn:
-                    ((DreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Areturn:
-                    ((AreturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Return:
-                    ((ReturnInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.GetStatic:
-                    ((GetStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.PutStatic:
-                    ((PutStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.GetField:
-                    ((GetFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.PutField:
-                    ((PutFieldInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeVirtual:
-                    ((InvokeVirtualInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeSpecial:
-                    ((InvokeSpecialInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeStatic:
-                    ((InvokeStaticInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeInterface:
-                    ((InvokeInterfaceInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InvokeDynamic:
-                    ((InvokeDynamicInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.New:
-                    ((NewInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Newarray:
-                    ((NewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Anewarray:
-                    ((AnewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Arraylength:
-                    ((ArraylengthInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Athrow:
-                    ((AthrowInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Checkcast:
-                    ((CheckcastInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.InstanceOf:
-                    ((InstanceOfInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.MonitorEnter:
-                    ((MonitorEnterInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.MonitorExit:
-                    ((MonitorExitInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.Multianewarray:
-                    ((MultianewarrayInstruction)this).CopyTo(constantView, constantPool, builder, 0);
-                    break;
-                case OpCode.IfNull:
-                    ((IfNullInstruction)this).CopyTo(builder, offsets);
-                    break;
-                case OpCode.IfNonNull:
-                    ((IfNonNullInstruction)this).CopyTo(builder, offsets);
+                    AsLookupSwitch().CopyTo(builder, Offset, offsets);
                     break;
                 case OpCode.GotoW:
-                    ((GotoWInstruction)this).CopyTo(builder, offsets);
-                    break;
                 case OpCode.JsrW:
-                    ((JsrWInstruction)this).CopyTo(builder, offsets);
+                    BinaryPrimitives.WriteInt32BigEndian(WriteTo(builder).Slice(1), offsets.GetTarget(Offset, Target));
                     break;
                 default:
-                    throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
+                    // nothing else in an instruction depends on the constants or on the offsets
+                    WriteTo(builder);
+                    break;
             }
         }
     
@@ -16735,19 +16185,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifeq, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -16831,19 +16268,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifne, Offset, Target));
         }
 
     }
@@ -16931,19 +16355,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Iflt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Iflt, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -17027,19 +16438,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifge);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifge, Offset, Target));
         }
 
     }
@@ -17127,19 +16525,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifgt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifgt, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -17223,19 +16608,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Ifle);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Ifle, Offset, Target));
         }
 
     }
@@ -17323,19 +16695,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpeq, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -17419,19 +16778,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpne, Offset, Target));
         }
 
     }
@@ -17519,19 +16865,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmplt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmplt, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -17615,19 +16948,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpge);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpge, Offset, Target));
         }
 
     }
@@ -17715,19 +17035,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmpgt);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmpgt, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -17811,19 +17118,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfIcmple);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfIcmple, Offset, Target));
         }
 
     }
@@ -17911,19 +17205,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpeq);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpeq, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -18007,19 +17288,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfAcmpne);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfAcmpne, Offset, Target));
         }
 
     }
@@ -18107,19 +17375,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Goto);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Goto, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -18203,19 +17458,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.Jsr);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.Jsr);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.Jsr, Offset, Target));
         }
 
     }
@@ -20462,19 +19704,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ2((short)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfNull);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNull, Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -20558,19 +19787,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.IfNonNull);
             builder.WriteJ2((short)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.IfNonNull);
-            builder.WriteJ2(offsets.GetShortTarget(IKVM.ByteCode.OpCode.IfNonNull, Offset, Target));
         }
 
     }
@@ -20658,19 +19874,6 @@ namespace IKVM.ByteCode.Decoding
             builder.WriteJ4((int)Target);
         }
 
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.GotoW);
-            builder.WriteJ4(offsets.GetTarget(Offset, Target));
-        }
-
     }
 
     /// <summary>
@@ -20754,19 +19957,6 @@ namespace IKVM.ByteCode.Decoding
         {
             builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
             builder.WriteJ4((int)Target);
-        }
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.JsrW);
-            builder.WriteJ4(offsets.GetTarget(Offset, Target));
         }
 
     }

@@ -13,6 +13,7 @@
 
 using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
 using IKVM.ByteCode.Buffers;
@@ -200,7 +201,6 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
         /// <param name="builder"></param>
         /// <param name="offsets">The offsets of the instructions in the copy.</param>
         /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void CopyTo<TConstantView, TConstantPool>(TConstantView constantView, TConstantPool constantPool, CodeBuilder builder, CodeOffsetMap offsets)
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
@@ -208,42 +208,24 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
             switch (OpCode)
             {
 <#
-foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))))
+foreach (var group in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.json"))).Values.GroupBy(GetCopyStatement).Where(i => i.Key != null))
 {
-    if (i.Value.Hide)
-        continue;
-
-    var inst = i.Key;
-    var name = i.Value.Name;
-    var args = i.Value.Args ?? [];
-#>
-                case OpCode.<#= name #>:
-<#
-    if (Util.HasSwitch(args))
+    foreach (var i in group)
     {
 #>
-                    ((<#= name #>Instruction)this).CopyTo(builder, Offset, offsets);
-<#
-    }
-    else if (Util.HasBranchTarget(args))
-    {
-#>
-                    ((<#= name #>Instruction)this).CopyTo(builder, offsets);
-<#
-    }
-    else
-    {
-#>
-                    ((<#= name #>Instruction)this).CopyTo(constantView, constantPool, builder, 0);
+                case OpCode.<#= i.Name #>:
 <#
     }
 #>
+                    <#= group.Key #>;
                     break;
 <#
 }
 #>
                 default:
-                    throw ByteCodeErrors.UnexpectedOpCode(OpCode, Offset);
+                    // nothing else in an instruction depends on the constants or on the offsets
+                    WriteTo(builder);
+                    break;
             }
         }
     
@@ -505,33 +487,6 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     }
 #>
         }
-<#
-    if (Util.HasBranchTarget(args))
-    {
-#>
-
-        /// <summary>
-        /// Copies this instruction to the specified <see cref="CodeBuilder" />, as part of a copy in which the instructions have other offsets.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="offsets">The offsets of the instructions in the copy.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void CopyTo(CodeBuilder builder, CodeOffsetMap offsets)
-        {
-            builder.OpCode(IKVM.ByteCode.OpCode.<#= name #>);
-<#
-        foreach (var arg in args)
-        {
-#>
-            builder.<#= Util.GetCopyToWriteTargetMethodCall(name, arg, "offsets") #>;
-<#
-        }
-#>
-        }
-<#
-    }
-#>
 
     }
 
@@ -585,6 +540,31 @@ static string BuildSizes(OpCodeFile file, bool wide)
 static string BuildTable(int[] sizes)
 {
     return string.Join("\r\n", Enumerable.Range(0, 16).Select(row => "            " + string.Join(", ", sizes.Skip(row * 16).Take(16)) + ","));
+}
+
+/// <summary>
+/// Returns the statement that copies an instruction with an operand that changes in a copy, or null if it has none.
+/// </summary>
+static string GetCopyStatement(OpCode opcode)
+{
+    var args = opcode.Args ?? [];
+
+    if (Util.HasSwitch(args))
+        return $"As{opcode.Name}().CopyTo(builder, Offset, offsets)";
+
+    switch (args.FirstOrDefault()?.Type)
+    {
+        case "C1":
+            return "builder.WriteLdc(constantPool.Get(constantView.Get(Constant)))";
+        case "C2":
+            return "BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Get(constantView.Get(Constant)).Slot)";
+        case "J2":
+            return "BinaryPrimitives.WriteInt16BigEndian(WriteTo(builder).Slice(1), offsets.GetShortTarget(OpCode, Offset, (short)Target))";
+        case "J4":
+            return "BinaryPrimitives.WriteInt32BigEndian(WriteTo(builder).Slice(1), offsets.GetTarget(Offset, Target))";
+        default:
+            return null;
+    }
 }
 
 /// <summary>
