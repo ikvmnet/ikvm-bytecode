@@ -1,10 +1,7 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 
-using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
 
 namespace IKVM.ByteCode.Decoding
@@ -38,10 +35,7 @@ namespace IKVM.ByteCode.Decoding
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public bool MoveNext()
             {
-                // the JIT compiler of .NET Framework only keeps the instruction in registers up to here if something is asked from it
-                _decoder.TryReadNext(out var next);
-                _current = next;
-                return next.IsNotNil;
+                return _decoder.TryReadNext(out _current);
             }
 
             /// <inheritdoc />
@@ -58,68 +52,19 @@ namespace IKVM.ByteCode.Decoding
 
         }
 
-        /// <summary>
-        /// The code as the decoder got it, for <see cref="Position"/>.
-        /// </summary>
-        readonly ReadOnlySequence<byte> _data;
-
-        /// <summary>
-        /// The bytes of the code.
-        /// </summary>
-        readonly ReadOnlySpan<byte> _code;
-
-        /// <summary>
-        /// The object that holds them. See <see cref="ByteSource"/>.
-        /// </summary>
-        readonly object? _source;
-
-        /// <summary>
-        /// Where the code starts in it.
-        /// </summary>
-        readonly int _start;
-
-        /// <summary>
-        /// The bits for all instructions that need no others.
-        /// </summary>
-        readonly int _bits;
-
-        /// <summary>
-        /// Where the next instruction starts in the code.
-        /// </summary>
+        // both are the same bytes: the opcodes are read from the span, while the instructions refer to the memory
+        readonly ReadOnlyMemory<byte> _code;
+        readonly ReadOnlySpan<byte> _span;
         int _position;
 
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
-        /// <param name="data">The raw data buffer. It is only copied if it is split into several pieces.</param>
-        public CodeDecoder(ReadOnlySequence<byte> data)
+        /// <param name="code">The code to read from.</param>
+        public CodeDecoder(ReadOnlyMemory<byte> code)
         {
-            _data = data;
-
-            // the code of a method nearly always is an array, or part of one
-            if (SequenceMarshal.TryGetArray(data, out var segment) && segment.Array != null)
-            {
-                _code = segment.AsSpan();
-                _source = segment.Array;
-                _start = segment.Offset;
-                _bits = Instruction.InArray;
-                return;
-            }
-
-            var memory = ByteSource.GetMemory(data);
-            _code = memory.Span;
-            _source = ByteSource.GetSource(memory, out _start);
-            _bits = _source is byte[] ? Instruction.InArray : Instruction.Checked;
-        }
-
-        /// <summary>
-        /// Initializes a new instance.
-        /// </summary>
-        /// <param name="span">The bytecode span to read from.</param>
-        public CodeDecoder(ReadOnlyMemory<byte> span) :
-            this(new ReadOnlySequence<byte>(span))
-        {
-
+            _code = code;
+            _span = code.Span;
         }
 
         /// <summary>
@@ -127,58 +72,38 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="instruction">The decoded instruction.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ByteCodeException"></exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryReadNext(out Instruction instruction)
         {
-            var position = _position;
-            if (position < _code.Length)
-            {
-                // the opcode is enough to know the size of nearly every instruction
-                int opcode = _code[position];
-                int size = Instruction.Sizes[opcode];
-                if (size != 0 && size <= _code.Length - position)
-                {
-                    instruction = new Instruction(_source, _start + position, position, opcode | _bits);
-                    _position = position + size;
-                    return true;
-                }
-            }
+            instruction = default;
+            if (_position >= _span.Length)
+                return false;
 
-            // the JIT compiler cannot keep a variable in registers that another method writes to, so this one gets its own
-            var found = TryReadOther(_source, _start, _code.Length, position, out var other, out var next);
-            instruction = other;
-            _position = next;
-            return found;
+            // the opcode is enough to know the size of nearly every instruction
+            var opcode = _span[_position];
+            int size = Instruction.Sizes[opcode];
+            if (size != 0 && size <= _span.Length - _position)
+                instruction = new Instruction(_position, (OpCode)opcode, false, _code.Slice(_position, size));
+            else
+                instruction = ReadOther(_code.Slice(_position), _position);
+
+            _position += instruction.Data.Length;
+            return true;
         }
 
         /// <summary>
-        /// Attempts to read an instruction that has a prefix or cases, that is not complete, or that is invalid.
+        /// Reads an instruction that has a prefix or cases, that is not complete, or that is invalid.
         /// </summary>
-        /// <param name="source">The object that holds the bytes of the code.</param>
-        /// <param name="start">Where the code starts in it.</param>
-        /// <param name="length">The number of bytes of the code.</param>
-        /// <param name="position">Where the instruction starts in the code.</param>
-        /// <param name="instruction">The decoded instruction.</param>
-        /// <param name="next">Where the next instruction starts in the code.</param>
-        /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
+        /// <param name="data">The code from the instruction on, which is not empty.</param>
+        /// <param name="offset">The bytecode offset of the instruction.</param>
         /// <exception cref="ByteCodeException"></exception>
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static bool TryReadOther(object? source, int start, int length, int position, out Instruction instruction, out int next)
+        static Instruction ReadOther(ReadOnlyMemory<byte> data, int offset)
         {
-            instruction = default;
-            next = position;
-            if (position >= length)
-                return false;
-
-            var rest = ByteSource.GetMemory(source!, start + position, length - position);
-            var reader = new SequenceReader<byte>(new ReadOnlySequence<byte>(rest));
-            var size = 0;
-            if (Instruction.TryMeasure(ref reader, position, out var opcode, out var wide, ref size) == false)
-                return false;
-
-            instruction = new Instruction(source, start + position, position, opcode, wide, size);
-            next = position + size;
-            return true;
+            int size = 0;
+            var reader = new ClassFormatReader(data);
+            Instruction.TryMeasure(ref reader, offset, out var opcode, out var wide, ref size);
+            return new Instruction(offset, opcode, wide, data.Slice(0, size));
         }
 
         /// <summary>
@@ -267,7 +192,7 @@ namespace IKVM.ByteCode.Decoding
 
             foreach (var instruction in this)
             {
-                var size = instruction.Size;
+                var size = instruction.Data.Length;
                 var copiedSize = size;
 
                 switch (instruction.OpCode)
@@ -307,12 +232,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the count of bytes in the reader.
         /// </summary>
-        public readonly long Length => _code.Length;
-
-        /// <summary>
-        /// Gets the current position in the reader.
-        /// </summary>
-        public readonly SequencePosition Position => _data.GetPosition(Consumed);
+        public readonly long Length => _span.Length;
 
         /// <summary>
         /// Gets the amount of data that has been consumed by this reader.
@@ -322,7 +242,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the number of remaining bytes in the reader.
         /// </summary>
-        public readonly long Remaining => _code.Length - _position;
+        public readonly long Remaining => Length - _position;
 
         /// <summary>
         /// Gets an enumerator over the frames.

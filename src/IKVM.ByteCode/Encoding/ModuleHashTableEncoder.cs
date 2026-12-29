@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 
@@ -75,10 +74,10 @@ namespace IKVM.ByteCode.Encoding
         /// <param name="name"></param>
         /// <param name="hash"></param>
         /// <returns></returns>
-        public ModuleHashTableEncoder Hash(ModuleConstantHandle name, ReadOnlySequence<byte> hash)
+        public ModuleHashTableEncoder Hash(ModuleConstantHandle name, ReadOnlyMemory<byte> hash)
         {
-            var b = new BlobBuilder((int)hash.Length);
-            b.WriteBytes(hash);
+            var b = new BlobBuilder(hash.Length);
+            b.WriteBytes(hash.Span);
             return Hash(name, b);
         }
 

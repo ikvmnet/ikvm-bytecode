@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Text;
 
@@ -36,7 +35,7 @@ namespace IKVM.ByteCode.Decoding
         /// </summary>
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="data">The raw data buffer.</param>
-        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlySequence<byte> data, out int skip)
+        public static bool TryReadData(ref ClassFormatReader reader, out ReadOnlyMemory<byte> data, out int skip)
         {
             data = default;
             skip = 0;
@@ -79,28 +78,9 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="majorVersion">The major class format version number.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="InvalidOperationException"></exception>
-        static string Decode(ReadOnlySequence<byte> data, int majorVersion)
+        static string Decode(ReadOnlyMemory<byte> data, int majorVersion)
         {
-            var encoding = MUTF8Encoding.GetMUTF8(majorVersion);
-            if (encoding == null)
-                throw new InvalidOperationException($"Could not retrieve MUTF8 encoding for major version {majorVersion}.");
-
-            if (data.IsSingleSegment)
-                return data.First.Span.IsEmpty ? "" : encoding.GetString(data.First.Span);
-            else
-            {
-                int l = checked((int)data.Length);
-                var o = ArrayPool<byte>.Shared.Rent(l);
-                try
-                {
-                    data.CopyTo(o);
-                    return encoding.GetString(o, 0, l);
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(o);
-                }
-            }
+            return data.IsEmpty ? "" : MUTF8Encoding.GetMUTF8(majorVersion).GetString(data.Span);
         }
 
         public readonly string Value = Value;

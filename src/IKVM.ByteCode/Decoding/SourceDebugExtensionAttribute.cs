@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -7,7 +6,7 @@ using IKVM.ByteCode.Encoding;
 namespace IKVM.ByteCode.Decoding
 {
 
-    public readonly record struct SourceDebugExtensionAttribute(ReadOnlySequence<byte> Data)
+    public readonly record struct SourceDebugExtensionAttribute(ReadOnlyMemory<byte> Data)
     {
 
         public static SourceDebugExtensionAttribute Nil => default;
@@ -38,7 +37,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the raw debug extension data.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
 
         /// <summary>
         /// Copies this attribute to the encoder.
@@ -53,7 +52,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var b = new BlobBuilder();
-            Data.CopyTo(b.ReserveBytes((int)Data.Length).GetBytes().AsSpan());
+            b.WriteBytes(Data.Span);
             encoder.SourceDebugExtension(constantPool.Get(AttributeName.SourceDebugExtension), b);
         }
 

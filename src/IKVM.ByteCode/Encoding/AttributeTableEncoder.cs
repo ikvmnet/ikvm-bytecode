@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 
@@ -93,14 +92,14 @@ namespace IKVM.ByteCode.Encoding
         /// </summary>
         /// <param name="attributeName"></param>
         /// <param name="data"></param>
-        public AttributeTableEncoder Attribute(Utf8ConstantHandle attributeName, ReadOnlySequence<byte> data)
+        public AttributeTableEncoder Attribute(Utf8ConstantHandle attributeName, ReadOnlyMemory<byte> data)
         {
             if (data.Length > 0)
             {
                 var w = new ClassFormatWriter(_builder.ReserveBytes(ClassFormatWriter.U2 + ClassFormatWriter.U4).GetBytes());
                 w.WriteU2(attributeName.Slot);
                 w.WriteU4((uint)data.Length);
-                _builder.WriteBytes(data);
+                _builder.WriteBytes(data.Span);
                 IncrementCount();
                 return this;
             }

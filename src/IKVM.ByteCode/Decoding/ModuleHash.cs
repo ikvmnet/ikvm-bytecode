@@ -1,4 +1,4 @@
-using System.Buffers;
+using System;
 
 using IKVM.ByteCode.Encoding;
 
@@ -10,7 +10,7 @@ namespace IKVM.ByteCode.Decoding
     /// </summary>
     /// <param name="Name">Handle to the constant of the hashed module.</param>
     /// <param name="Hash">The hash bytes of the module.</param>
-    public readonly record struct ModuleHash(ModuleConstantHandle Name, ReadOnlySequence<byte> Hash)
+    public readonly record struct ModuleHash(ModuleConstantHandle Name, ReadOnlyMemory<byte> Hash)
     {
 
         /// <summary>
@@ -67,7 +67,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the hash of the module.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Hash = Hash;
+        public readonly ReadOnlyMemory<byte> Hash = Hash;
 
         readonly bool _isNotNil = true;
 

@@ -156,8 +156,8 @@ namespace IKVM.ByteCode.Tests.Decoding
             BinaryPrimitives.WriteInt32BigEndian(int32, 1234);
 
             var constants = new ConstantTable(new ClassFormatVersion(50, 0), [
-                new(ConstantKind.Unknown, new ReadOnlySequence<byte>()),
-                new(ConstantKind.Integer, new ReadOnlySequence<byte>(int32)),
+                new(ConstantKind.Unknown, default),
+                new(ConstantKind.Integer, int32),
             ]);
 
             var buffer1 = new BlobBuilder();
@@ -259,8 +259,8 @@ namespace IKVM.ByteCode.Tests.Decoding
             foreach (var instruction in new CodeDecoder(code.ToArray()))
             {
                 var type = typeof(Instruction).Assembly.GetType($"IKVM.ByteCode.Decoding.{instruction.OpCode}Instruction");
-                var arguments = new object[] { new ReadOnlySequence<byte>(instruction.Data), instruction.Offset, null };
-                type.GetMethod("TryRead", [typeof(ReadOnlySequence<byte>), typeof(int), type.MakeByRefType()]).Invoke(null, arguments).Should().Be(true);
+                var arguments = new object[] { instruction.Data, instruction.Offset, null };
+                type.GetMethod("TryRead", [typeof(ReadOnlyMemory<byte>), typeof(int), type.MakeByRefType()]).Invoke(null, arguments).Should().Be(true);
 
                 // also without what the decoder knows about it
                 var created = new Instruction(instruction.Offset, instruction.OpCode, instruction.IsWide, instruction.Data);
@@ -343,26 +343,6 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         /// <summary>
-        /// A class file that was read from a stream consists of several arrays, but the code of a method is mostly in one of them. Then nothing has to be copied.
-        /// </summary>
-        [TestMethod]
-        public void ShouldReferToOneOfSeveralArrays()
-        {
-            byte[] array = [0xFF, .. GetCodeWithOperands(), 0xFF];
-            var first = new Segment(new byte[10], null);
-            var middle = new Segment(array, first);
-            var last = new Segment(new byte[10], middle);
-            var code = new ReadOnlySequence<byte>(first, 0, last, 10).Slice(11, array.Length - 2);
-
-            foreach (var instruction in new CodeDecoder(code))
-            {
-                MemoryMarshal.TryGetArray(instruction.Data, out var data).Should().BeTrue();
-                data.Array.Should().BeSameAs(array);
-                data.Offset.Should().Be(1 + instruction.Offset);
-            }
-        }
-
-        /// <summary>
         /// Memory that is not an array, such as that of a mapped file.
         /// </summary>
         /// <param name="data">The bytes, which others do not get as an array.</param>
@@ -400,8 +380,10 @@ namespace IKVM.ByteCode.Tests.Decoding
             foreach (var expected in new CodeDecoder(code))
             {
                 decoder.TryReadNext(out var instruction).Should().BeTrue();
-                instruction.Should().Be(expected);
-                instruction.Data.Length.Should().Be(expected.Data.Length);
+                instruction.OpCode.Should().Be(expected.OpCode);
+                instruction.Offset.Should().Be(expected.Offset);
+                instruction.IsWide.Should().Be(expected.IsWide);
+                instruction.Data.ToArray().Should().Equal(expected.Data.ToArray());
                 instruction.Data.Span.Overlaps(bytes, out var offset).Should().BeTrue();
                 offset.Should().Be(-1 - expected.Offset);
 
@@ -417,64 +399,24 @@ namespace IKVM.ByteCode.Tests.Decoding
             decoder.TryReadNext(out _).Should().BeFalse();
         }
 
-        /// <summary>
-        /// Only code that is split into several pieces is copied, but then as a whole, and not for each instruction.
-        /// </summary>
         [TestMethod]
-        public void ShouldCopyCodeInSeveralSegmentsOnce()
+        public void ShouldReportHowMuchOfCodeIsRead()
         {
             var code = GetCodeWithOperands();
-            var first = new Segment(code.AsMemory(0, 100), null);
-            var last = new Segment(code.AsMemory(100), first);
-
-            byte[] copy = null;
-            foreach (var instruction in new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length)))
-            {
-                MemoryMarshal.TryGetArray(instruction.Data, out var data).Should().BeTrue();
-                data.Offset.Should().Be(instruction.Offset);
-                data.Array.Should().BeSameAs(copy ??= data.Array);
-            }
-
-            copy.Should().NotBeSameAs(code);
-            copy.Should().Equal(code);
-        }
-
-        [TestMethod]
-        public void ShouldReadCodeInSegmentsLikeCodeInArray()
-        {
-            var code = GetCodeWithOperands();
-            var first = new Segment(code.AsMemory(0, 100), null);
-            var last = new Segment(code.AsMemory(100), first);
-            var decoder = new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length));
+            var decoder = new CodeDecoder(code);
             decoder.Length.Should().Be(code.Length);
 
             foreach (var expected in new CodeDecoder(code))
             {
                 decoder.Consumed.Should().Be(expected.Offset);
                 decoder.Remaining.Should().Be(code.Length - expected.Offset);
-                decoder.Position.Should().Be(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length).GetPosition(expected.Offset));
-
                 decoder.TryReadNext(out var instruction).Should().BeTrue();
                 instruction.Should().Be(expected);
-                instruction.Data.ToArray().Should().Equal(expected.Data.ToArray());
             }
 
             decoder.TryReadNext(out var end).Should().BeFalse();
             end.IsNil.Should().BeTrue();
             decoder.Remaining.Should().Be(0);
-        }
-
-        [TestMethod]
-        public void ShouldNotEqualInstructionWithOtherData()
-        {
-            static Instruction Read(params byte[] code) => new CodeDecoder(code).ReadNext();
-
-            Read((byte)OpCode.Bipush, 1).Should().Be(Read((byte)OpCode.Bipush, 1));
-            Read((byte)OpCode.Bipush, 1).Should().NotBe(Read((byte)OpCode.Bipush, 2));
-            Read((byte)OpCode.Bipush, 1).Should().NotBe(Read((byte)OpCode.Ldc, 1));
-            Read((byte)OpCode.Iload, 1).Should().NotBe(Read((byte)OpCode.Wide, (byte)OpCode.Iload, 0, 1));
-            Read((byte)OpCode.Nop).Should().NotBe(default(Instruction));
-            default(Instruction).Should().Be(default(Instruction));
         }
 
         [TestMethod]
@@ -491,7 +433,7 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         /// <summary>
-        /// The cases can be read one after the other or by their index, and also if the data is not in one piece.
+        /// The cases can be read one after the other or by their index.
         /// </summary>
         [TestMethod]
         public void ShouldReadCasesOfSwitches()
@@ -499,66 +441,52 @@ namespace IKVM.ByteCode.Tests.Decoding
             byte[] tableSwitch = [(byte)OpCode.TableSwitch, 0, 0, 0, 0, 0, 0, 50, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 1, 0, 0, 0, 60, 0xFF, 0xFF, 0xFF, 0xFE, 1, 2, 3, 4];
             byte[] lookupSwitch = [(byte)OpCode.LookupSwitch, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 2, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 60, 1, 2, 3, 4, 0xFF, 0xFF, 0xFF, 0xFE];
 
-            for (int i = 0; i < 28; i++)
-            {
-                var table = new CodeDecoder(Cut(tableSwitch, i)).ReadNext().AsTableSwitch();
-                table.DefaultTarget.Should().Be(50);
-                table.Low.Should().Be(-1);
-                table.High.Should().Be(1);
-                table.Cases.Should().Equal(60, -2, 0x01020304);
-                new[] { table.Cases[0], table.Cases[1], table.Cases[2] }.Should().Equal(60, -2, 0x01020304);
-                TableSwitchInstruction.TryRead(Cut(tableSwitch, i), 0, out var read).Should().BeTrue();
-                read.Cases.Should().Equal(table.Cases);
+            var table = new CodeDecoder(tableSwitch).ReadNext().AsTableSwitch();
+            table.DefaultTarget.Should().Be(50);
+            table.Low.Should().Be(-1);
+            table.High.Should().Be(1);
+            table.Cases.Should().Equal(60, -2, 0x01020304);
+            new[] { table.Cases[0], table.Cases[1], table.Cases[2] }.Should().Equal(60, -2, 0x01020304);
+            TableSwitchInstruction.TryRead(tableSwitch, 0, out var read).Should().BeTrue();
+            read.Cases.Should().Equal(table.Cases);
 
-                var lookup = new CodeDecoder(Cut(lookupSwitch, i)).ReadNext().AsLookupSwitch();
-                lookup.DefaultTarget.Should().Be(50);
-                lookup.Cases.Should().Equal(new LookupSwitchCase(-1, 60), new LookupSwitchCase(0x01020304, -2));
-                new[] { lookup.Cases[0], lookup.Cases[1] }.Should().Equal(lookup.Cases);
-                FluentActions.Invoking(() => lookup.Cases[2]).Should().Throw<ArgumentOutOfRangeException>();
-                FluentActions.Invoking(() => lookup.Cases[-1]).Should().Throw<ArgumentOutOfRangeException>();
-            }
+            var lookup = new CodeDecoder(lookupSwitch).ReadNext().AsLookupSwitch();
+            lookup.DefaultTarget.Should().Be(50);
+            lookup.Cases.Should().Equal(new LookupSwitchCase(-1, 60), new LookupSwitchCase(0x01020304, -2));
+            new[] { lookup.Cases[0], lookup.Cases[1] }.Should().Equal(lookup.Cases);
+            FluentActions.Invoking(() => lookup.Cases[2]).Should().Throw<ArgumentOutOfRangeException>();
+            FluentActions.Invoking(() => lookup.Cases[-1]).Should().Throw<ArgumentOutOfRangeException>();
 
             default(TableSwitchCaseTable).Should().BeEmpty();
             LookupSwitchCaseTable.Empty.Should().BeEmpty();
         }
 
         /// <summary>
-        /// Gets a sequence of two parts, or of one that is in an array if the first part would be empty.
-        /// </summary>
-        /// <param name="data">The data.</param>
-        /// <param name="length">The length of the first part.</param>
-        static ReadOnlySequence<byte> Cut(byte[] data, int length)
-        {
-            if (length == 0)
-                return new ReadOnlySequence<byte>(data);
-
-            var first = new Segment(data.AsMemory(0, length), null);
-            var last = new Segment(data.AsMemory(length), first);
-            return new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length);
-        }
-
-        /// <summary>
-        /// What somebody creates does not have to be an instruction, so the data is only read after it has been checked.
+        /// Anybody can create an instruction with less data than its opcode needs, and what follows in the array is not part of it.
         /// </summary>
         [TestMethod]
-        [DataRow(new byte[] { }, ByteCodeErrorCode.UnexpectedEndOfData)]
-        [DataRow(new byte[] { (byte)OpCode.GetField, 1 }, ByteCodeErrorCode.UnexpectedEndOfData)]
-        [DataRow(new byte[] { (byte)OpCode.PutField, 1, 2 }, ByteCodeErrorCode.UnexpectedOpCode)]
-        [DataRow(new byte[] { (byte)OpCode.Wide, (byte)OpCode.GetField, 1, 2 }, ByteCodeErrorCode.InvalidWideOpCode)]
-        public void ShouldCheckDataOfCreatedInstruction(byte[] data, ByteCodeErrorCode expected)
+        [DataRow(new byte[] { })]
+        [DataRow(new byte[] { (byte)OpCode.GetField })]
+        [DataRow(new byte[] { (byte)OpCode.GetField, 1 })]
+        public void ShouldNotReadOperandsPastEndOfData(byte[] data)
         {
             byte[] array = [0xFF, .. data, 1, 2, 3, 4];
             var instruction = new Instruction(5, OpCode.GetField, false, array.AsMemory(1, data.Length));
             instruction.Data.ToArray().Should().Equal(data);
 
-            var e = FluentActions.Invoking(() => instruction.AsGetField()).Should().Throw<InvalidCodeException>().Which;
-            e.ErrorCode.Should().Be(expected);
-            e.Offset.Should().Be(5);
+            foreach (var read in new Action[] { () => instruction.AsGetField(), () => _ = instruction.Constant, () => instruction.CopyTo(default(ConstantTable), default(ConstantTable), new CodeBuilder(new BlobBuilder()), default) })
+            {
+                var e = read.Should().Throw<InvalidCodeException>().Which;
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
+                e.OpCode.Should().Be(OpCode.GetField);
+                e.Offset.Should().Be(5);
+            }
+
             FluentActions.Invoking(() => instruction.AsPutField()).Should().Throw<InvalidCastException>();
         }
 
         [TestMethod]
-        public void ShouldReadSameOperandsAtEndOfCodeAndInSeveralSegments()
+        public void ShouldReadSameOperandsAtEndOfCode()
         {
             static int GetSum(Instruction instruction) => instruction.OpCode switch
             {
@@ -582,40 +510,7 @@ namespace IKVM.ByteCode.Tests.Decoding
                 // nothing follows, although the array goes on
                 byte[] array = [0xFF, .. data, 0xFF, 0xFF, 0xFF, 0xFF];
                 GetSum(new CodeDecoder(array.AsMemory(1, data.Length)).ReadNext()).Should().Be(expected);
-
-                // cut at each position
-                for (int i = 1; i < data.Length; i++)
-                {
-                    var first = new Segment(data.AsMemory(0, i), null);
-                    var last = new Segment(data.AsMemory(i), first);
-                    var instruction = new CodeDecoder(new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length)).ReadNext();
-                    instruction.Data.ToArray().Should().Equal(data);
-                    GetSum(instruction).Should().Be(expected);
-                }
             }
-        }
-
-        /// <summary>
-        /// A part of a sequence.
-        /// </summary>
-        sealed class Segment : ReadOnlySequenceSegment<byte>
-        {
-
-            /// <summary>
-            /// Initializes a new instance.
-            /// </summary>
-            /// <param name="memory"></param>
-            /// <param name="previous"></param>
-            public Segment(ReadOnlyMemory<byte> memory, Segment previous)
-            {
-                Memory = memory;
-                if (previous != null)
-                {
-                    RunningIndex = previous.RunningIndex + previous.Memory.Length;
-                    previous.Next = this;
-                }
-            }
-
         }
 
         static int ReadAll(byte[] code)

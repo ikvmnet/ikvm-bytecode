@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,7 +33,7 @@ namespace IKVM.ByteCode.Tests
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         }
 
-        static ReadOnlySequence<byte> Data(params byte[] data) => new(data);
+        static ReadOnlyMemory<byte> Data(params byte[] data) => data;
 
         /// <summary>
         /// Creates a constant table with the first constant at index one.
@@ -571,7 +570,7 @@ namespace IKVM.ByteCode.Tests
             count.Should().Be(1);
 
             // without the valid instruction, and told where it was instead
-            Check(() => { var data = Data(code).Slice(1); int size = 0; Instruction.TryMeasure(ref data, 1, ref size); });
+            Check(() => { int size = 0; Instruction.TryMeasure(Data(code).Slice(1), 1, ref size); });
         }
 
         /// <summary>
@@ -609,7 +608,7 @@ namespace IKVM.ByteCode.Tests
         [DataRow(new byte[] { 0xAB, 0, 0, 0, 0, 0, 0, 0, 0x20, 0, 0, 0 }, "Number of cases 536870912 in LookupSwitch instruction is out of range. (InvalidSwitchCaseCount: code offset 40)")]
         public void ShouldReportInvalidSwitchReadOnItsOwn(byte[] code, string message)
         {
-            var instruction = new Instruction(40, (OpCode)code[0], false, code);
+            var instruction = new Instruction(40, (OpCode)code[0], false, Data(code));
             Catch<InvalidCodeException>(() => _ = instruction.OpCode == OpCode.TableSwitch ? instruction.AsTableSwitch().Low : instruction.AsLookupSwitch().DefaultTarget).Message.Should().Be(message);
         }
 
@@ -652,7 +651,7 @@ namespace IKVM.ByteCode.Tests
         [TestMethod]
         public void ShouldReportOffsetOfTruncatedInstructionReadOnItsOwn()
         {
-            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Bipush, false, new[] { (byte)OpCode.Bipush }).AsBipush());
+            var e = Catch<InvalidCodeException>(() => new Instruction(40, OpCode.Bipush, false, Data((byte)OpCode.Bipush)).AsBipush());
             e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
             e.OpCode.Should().Be(OpCode.Bipush);
             e.Offset.Should().Be(40);

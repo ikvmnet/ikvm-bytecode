@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Encoding;
 
@@ -11,7 +10,7 @@ namespace IKVM.ByteCode.Decoding
     /// </summary>
     /// <param name="Name">The attribute name constant handle.</param>
     /// <param name="Data">The raw attribute data buffer.</param>
-    public readonly partial struct Attribute(Utf8ConstantHandle Name, ReadOnlySequence<byte> Data)
+    public readonly partial struct Attribute(Utf8ConstantHandle Name, ReadOnlyMemory<byte> Data)
     {
 
         /// <summary>
@@ -79,7 +78,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="name">The attribute name constant handle.</param>
         /// <param name="data">The raw attribute data buffer.</param>
         /// <param name="nesting">The number of attributes that this one is nested in.</param>
-        Attribute(Utf8ConstantHandle name, ReadOnlySequence<byte> data, byte nesting) :
+        Attribute(Utf8ConstantHandle name, ReadOnlyMemory<byte> data, byte nesting) :
             this(name, data)
         {
             _nesting = nesting;
@@ -96,7 +95,7 @@ namespace IKVM.ByteCode.Decoding
         /// <summary>
         /// Gets the backing data of the attribute.
         /// </summary>
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
 
         /// <summary>
         /// Gets whether the instance is nil.

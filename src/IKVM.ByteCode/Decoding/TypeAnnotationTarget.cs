@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Encoding;
@@ -7,7 +6,7 @@ using IKVM.ByteCode.Encoding;
 namespace IKVM.ByteCode.Decoding
 {
 
-    public readonly record struct TypeAnnotationTarget(TypeAnnotationTargetType Type, ReadOnlySequence<byte> Data)
+    public readonly record struct TypeAnnotationTarget(TypeAnnotationTargetType Type, ReadOnlyMemory<byte> Data)
     {
 
         public static explicit operator TypeParameterTarget(TypeAnnotationTarget value) => value.AsTypeParameterTarget();
@@ -235,7 +234,7 @@ namespace IKVM.ByteCode.Decoding
         }
 
         public readonly TypeAnnotationTargetType Type = Type;
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
         readonly bool _isNotNil = true;
 
         /// <summary>
@@ -284,7 +283,7 @@ namespace IKVM.ByteCode.Decoding
                     return this;
             }
 
-            return new TypeAnnotationTarget(Type, new ReadOnlySequence<byte>(builder.ToArray()));
+            return new TypeAnnotationTarget(Type, builder.ToArray());
         }
 
         public TypeParameterTarget AsTypeParameterTarget()

@@ -1,10 +1,7 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections;
 using System.Collections.Generic;
-
-using IKVM.ByteCode.Buffers;
 
 namespace IKVM.ByteCode.Decoding
 {
@@ -71,7 +68,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="size">The number of bytes read.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryMeasure(ref SequenceReader<byte> reader, int count, ref int size)
+        internal static bool TryMeasure(ref ClassFormatReader reader, int count, ref int size)
         {
             // each item between low/high inclusive is a 4 byte label
             var l = count * 4;
@@ -88,33 +85,30 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="reader">The <see cref="ClassFormatReader"/> to read from.</param>
         /// <param name="matches">The lookup switch case table.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
-        internal static bool TryRead(ref SequenceReader<byte> reader, int count, out TableSwitchCaseTable matches)
+        internal static bool TryRead(ref ClassFormatReader reader, int count, out TableSwitchCaseTable matches)
         {
             matches = default;
 
             // each item between low/high inclusive is a 4 byte label
             var l = count * 4;
-            if (reader.TryReadExact(l, out var data) == false)
+            if (reader.TryReadMany(l, out var data) == false)
                 return false;
 
             matches = new TableSwitchCaseTable(data);
             return true;
         }
 
-        public static readonly TableSwitchCaseTable Empty = new(ReadOnlySequence<byte>.Empty);
+        public static readonly TableSwitchCaseTable Empty = new(ReadOnlyMemory<byte>.Empty);
 
-        readonly object? _source;
-        readonly int _start;
-        readonly int _count;
+        readonly ReadOnlyMemory<byte> _data;
 
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
         /// <param name="data">The raw data buffer.</param>
-        internal TableSwitchCaseTable(ReadOnlySequence<byte> data)
+        internal TableSwitchCaseTable(ReadOnlyMemory<byte> data)
         {
-            _source = ByteSource.GetSource(ByteSource.GetMemory(data), out _start);
-            _count = (int)data.Length / 4;
+            _data = data;
         }
 
         /// <summary>
@@ -134,13 +128,13 @@ namespace IKVM.ByteCode.Decoding
             if (index >= Count || index < 0)
                 throw new ArgumentOutOfRangeException(nameof(index));
 
-            return BinaryPrimitives.ReadInt32BigEndian(ByteSource.GetSpan(_source!, _start + index * 4, 4));
+            return BinaryPrimitives.ReadInt32BigEndian(_data.Span.Slice(index * 4));
         }
 
         /// <summary>
         /// Gets the number of matches.
         /// </summary>
-        public readonly int Count => _count;
+        public readonly int Count => _data.Length / 4;
 
         /// <summary>
         /// Gets an enumerator over the matches.

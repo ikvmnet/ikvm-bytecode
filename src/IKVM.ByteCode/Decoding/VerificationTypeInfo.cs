@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Buffers.Binary;
 
 using IKVM.ByteCode.Encoding;
@@ -7,7 +6,7 @@ using IKVM.ByteCode.Encoding;
 namespace IKVM.ByteCode.Decoding
 {
 
-    public readonly record struct VerificationTypeInfo(VerificationTypeInfoKind Kind, ReadOnlySequence<byte> Data)
+    public readonly record struct VerificationTypeInfo(VerificationTypeInfoKind Kind, ReadOnlyMemory<byte> Data)
     {
 
         public static explicit operator TopVariableInfo(VerificationTypeInfo value) => value.AsTop();
@@ -84,7 +83,7 @@ namespace IKVM.ByteCode.Decoding
             if (reader.TryReadU1(out byte kind) == false)
                 return false;
 
-            var data = ReadOnlySequence<byte>.Empty;
+            var data = ReadOnlyMemory<byte>.Empty;
             var dataSize = GetDataSize(reader, (VerificationTypeInfoKind)kind);
             if (dataSize > 0 && reader.TryReadMany(dataSize, out data) == false)
                 return false;
@@ -94,7 +93,7 @@ namespace IKVM.ByteCode.Decoding
         }
 
         public readonly VerificationTypeInfoKind Kind = Kind;
-        public readonly ReadOnlySequence<byte> Data = Data;
+        public readonly ReadOnlyMemory<byte> Data = Data;
         readonly bool _isNotNil = true;
 
         /// <summary>
@@ -196,7 +195,11 @@ namespace IKVM.ByteCode.Decoding
             if (Kind != VerificationTypeInfoKind.Object)
                 throw new InvalidCastException($"Cannot cast VerificationTypeInfo of kind {Kind} to Object.");
 
-            return new ObjectVariableInfo(new ClassConstantHandle(ReadU2(nameof(ObjectVariableInfo))));
+            var reader = new ClassFormatReader(Data);
+            if (ObjectVariableInfo.TryRead(ref reader, out var value) == false)
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(ObjectVariableInfo));
+
+            return value;
         }
 
         public readonly UninitializedVariableInfo AsUninitialized()
@@ -204,28 +207,11 @@ namespace IKVM.ByteCode.Decoding
             if (Kind != VerificationTypeInfoKind.Uninitialized)
                 throw new InvalidCastException($"Cannot cast VerificationTypeInfo of kind {Kind} to Uninitialized.");
 
-            return new UninitializedVariableInfo(ReadU2(nameof(UninitializedVariableInfo)));
-        }
-
-        /// <summary>
-        /// Reads the only number that the data can consist of.
-        /// </summary>
-        /// <param name="name">The name of the structure being read, which is reported by errors.</param>
-        /// <exception cref="ByteCodeException"></exception>
-        readonly ushort ReadU2(string name)
-        {
-#if NET
-            var bytes = Data.FirstSpan;
-#else
-            // .NET Framework does not have FirstSpan, which does the same faster
-            var bytes = Data.First.Span;
-#endif
-            if (bytes.Length >= ClassFormatReader.U2)
-                return BinaryPrimitives.ReadUInt16BigEndian(bytes);
-
-            // the data is not in one piece
             var reader = new ClassFormatReader(Data);
-            return reader.TryReadU2(out var value) ? value : throw ByteCodeErrors.UnexpectedEndOfData(name);
+            if (UninitializedVariableInfo.TryRead(ref reader, out var value) == false)
+                throw ByteCodeErrors.UnexpectedEndOfData(nameof(UninitializedVariableInfo));
+
+            return value;
         }
 
         /// <summary>
@@ -240,7 +226,7 @@ namespace IKVM.ByteCode.Decoding
 
             var data = new byte[ClassFormatReader.U2];
             BinaryPrimitives.WriteUInt16BigEndian(data, offsets.GetU2(AsUninitialized().Offset));
-            return new VerificationTypeInfo(Kind, new ReadOnlySequence<byte>(data));
+            return new VerificationTypeInfo(Kind, data);
         }
 
         /// <summary>

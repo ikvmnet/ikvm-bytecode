@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -107,6 +108,26 @@ namespace IKVM.ByteCode.Tests.Decoding
                 c.Constants.Read((Utf8ConstantHandle)i).Value.Should().BeSameAs(value.Value);
                 c.Constants.Get((Utf8ConstantHandle)i).Value.Should().BeSameAs(value.Value);
             }
+        }
+
+        /// <summary>
+        /// A class that is read has complete constants, but a table can be created with any others.
+        /// </summary>
+        [TestMethod]
+        public void ShouldThrowIfUtf8ConstantIsIncomplete()
+        {
+            static string Read(ReadOnlyMemory<byte> data) => new ConstantTable(new ClassFormatVersion(52, 0), [default, new(ConstantKind.Utf8, data)]).Read(new Utf8ConstantHandle(1)).Value;
+
+            // the array goes on after the constant
+            byte[] data = [0, 3, 0x41, 0x42, 0x43];
+            for (int length = 0; length < data.Length; length++)
+            {
+                var e = FluentActions.Invoking(() => Read(data.AsMemory(0, length))).Should().ThrowExactly<InvalidClassException>().Which;
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.UnexpectedEndOfData);
+                e.ConstantIndex.Should().Be(1);
+            }
+
+            Read(data).Should().Be("ABC");
         }
 
     }

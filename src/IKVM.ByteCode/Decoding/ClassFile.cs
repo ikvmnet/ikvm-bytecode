@@ -162,7 +162,7 @@ namespace IKVM.ByteCode.Decoding
                 file = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read, HandleInheritability.None, leaveOpen);
                 view = file.CreateViewAccessor(position, stream.Length - position, MemoryMappedFileAccess.Read);
                 memory = new MappedFileMemoryManager(file, view);
-                return TryRead(new ReadOnlySequence<byte>(memory.Memory), out clazz, out offset, memory);
+                return TryRead(memory.Memory, out clazz, out offset, memory);
             }
             finally
             {
@@ -212,7 +212,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(ReadOnlyMemory<byte> buffer, out ClassFile? clazz, IDisposable? disposable = null)
         {
-            return TryRead(new ReadOnlySequence<byte>(buffer), out clazz, disposable);
+            return TryRead(buffer, out clazz, out _, disposable);
         }
 
         /// <summary>
@@ -225,7 +225,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(in ReadOnlySequence<byte> buffer, out ClassFile? clazz, IDisposable? disposable = null)
         {
-            return TryRead(buffer, out clazz, out _, out _, disposable);
+            return TryRead(GetMemory(buffer), out clazz, disposable);
         }
 
         /// <summary>
@@ -237,7 +237,7 @@ namespace IKVM.ByteCode.Decoding
         /// <param name="disposable">A resource to dispose along with the class file.</param>
         /// <returns><see langword="true"/> if the operation succeeded; otherwise <see langword="false"/>.</returns>
         /// <exception cref="ByteCodeException"></exception>
-        static bool TryRead(in ReadOnlySequence<byte> buffer, out ClassFile? clazz, out long offset, IDisposable? disposable)
+        static bool TryRead(ReadOnlyMemory<byte> buffer, out ClassFile? clazz, out long offset, IDisposable? disposable)
         {
             var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
             var result = TryRead(ref reader, out clazz, disposable);
@@ -256,7 +256,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryMeasure(in ReadOnlySequence<byte> buffer, ref int size, out SequencePosition consumed, out SequencePosition examined)
         {
-            var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
+            var reader = new ClassFormatReader(GetMemory(buffer), ByteCodeOffsetOrigin.ClassFile);
             if (TryMeasure(ref reader, ref size) == false)
             {
                 // examined up to the end of the buffer, but consumed nothing
@@ -267,8 +267,8 @@ namespace IKVM.ByteCode.Decoding
             else
             {
                 // examined up to the end of thebuffer, but consumed up until the position of the reader
-                examined = reader.Position;
-                consumed = reader.Position;
+                examined = buffer.GetPosition(reader.Consumed);
+                consumed = examined;
                 return true;
             }
         }
@@ -284,7 +284,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static bool TryRead(in ReadOnlySequence<byte> buffer, out ClassFile? clazz, out SequencePosition consumed, out SequencePosition examined, IDisposable? disposable = null)
         {
-            var reader = new ClassFormatReader(buffer, ByteCodeOffsetOrigin.ClassFile);
+            var reader = new ClassFormatReader(GetMemory(buffer), ByteCodeOffsetOrigin.ClassFile);
             if (TryRead(ref reader, out clazz, disposable) == false)
             {
                 // examined up to the end of the buffer, but consumed nothing
@@ -295,8 +295,8 @@ namespace IKVM.ByteCode.Decoding
             else
             {
                 // examined up to the end of the buffer, but consumed up until the position of the reader
-                examined = reader.Position;
-                consumed = reader.Position;
+                examined = buffer.GetPosition(reader.Consumed);
+                consumed = examined;
                 return true;
             }
         }
@@ -365,7 +365,7 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static ClassFile Read(ReadOnlyMemory<byte> buffer)
         {
-            return Read(new ReadOnlySequence<byte>(buffer));
+            return Read(buffer, null);
         }
 
         /// <summary>
@@ -379,7 +379,7 @@ namespace IKVM.ByteCode.Decoding
             if (owner is null)
                 throw new ArgumentNullException(nameof(owner));
 
-            return Read(new ReadOnlySequence<byte>(owner.Memory), owner);
+            return Read(owner.Memory, owner);
         }
 
         /// <summary>
@@ -391,7 +391,28 @@ namespace IKVM.ByteCode.Decoding
         /// <exception cref="ByteCodeException"></exception>
         public static ClassFile Read(in ReadOnlySequence<byte> buffer, IDisposable? disposable = null)
         {
+            return Read(GetMemory(buffer), disposable);
+        }
+
+        /// <summary>
+        /// Reads a class from the given buffer.
+        /// </summary>
+        /// <param name="buffer">The buffer containing class file data.</param>
+        /// <param name="disposable">A resource to dispose along with the class file.</param>
+        /// <returns>The decoded class file.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        static ClassFile Read(ReadOnlyMemory<byte> buffer, IDisposable? disposable)
+        {
             return TryRead(buffer, out var clazz, out long offset, disposable) ? clazz! : throw ByteCodeErrors.UnexpectedEndOfClassFile(offset);
+        }
+
+        /// <summary>
+        /// Gets the data in one piece, as everything that is read from it needs it. It is only copied if it is split into several.
+        /// </summary>
+        /// <param name="buffer">The buffer containing class file data.</param>
+        static ReadOnlyMemory<byte> GetMemory(in ReadOnlySequence<byte> buffer)
+        {
+            return buffer.IsSingleSegment ? buffer.First : buffer.ToArray();
         }
 
         /// <summary>
@@ -419,45 +440,21 @@ namespace IKVM.ByteCode.Decoding
             if (bufferSize < 1)
                 throw new ArgumentOutOfRangeException(nameof(bufferSize));
 
-            // initial buffer
-            var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
-            var beg = default(ArrayPoolSequenceSegment<byte>);
-            var end = beg;
+            var buffer = new ArrayPoolBuffer(bufferSize);
 
             try
             {
-                // attempt to fill up the array
-                int len = 0;
-                while ((len = await stream.ReadAsync(buf, 0, buf.Length, cancellationToken)) > 0)
-                {
-                    // rent another array for the next amount, before the segment becomes the one to return this one
-                    var arr = new ArraySegment<byte>(buf, 0, len);
-                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+                int count;
+                while ((count = await stream.ReadAsync(buffer.Array, buffer.Length, buffer.Remaining, cancellationToken)) > 0)
+                    buffer.Advance(count);
 
-                    // we are the first segment, or we append to the existing segment
-                    if (beg == null)
-                        beg = end = new ArrayPoolSequenceSegment<byte>(arr, ArrayPool<byte>.Shared);
-                    else
-                        end = end!.Append(arr, ArrayPool<byte>.Shared);
-                }
-
-                // no data was ever read
-                if (beg == null)
-                    throw ByteCodeErrors.UnexpectedEndOfClassFile(0);
-
-                // attempt to read assembled sequence, using start of sequence as disposable
-                return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);
+                return Read(buffer);
             }
             catch
             {
-                // the class returns the arrays when it is disposed, without one they have to be returned here
-                beg?.Dispose();
+                // the class returns the array when it is disposed, without one it has to be returned here
+                buffer.Dispose();
                 throw;
-            }
-            finally
-            {
-                // return trailing unused array
-                ArrayPool<byte>.Shared.Return(buf);
             }
         }
 
@@ -482,45 +479,21 @@ namespace IKVM.ByteCode.Decoding
             if (bufferSize < 1)
                 throw new ArgumentOutOfRangeException(nameof(bufferSize));
 
-            // initial buffer
-            var buf = ArrayPool<byte>.Shared.Rent(bufferSize);
-            var beg = default(ArrayPoolSequenceSegment<byte>);
-            var end = beg;
+            var buffer = new ArrayPoolBuffer(bufferSize);
 
             try
             {
-                // attempt to fill up the array
-                int len = 0;
-                while ((len = stream.Read(buf, 0, buf.Length)) > 0)
-                {
-                    // rent another array for the next amount, before the segment becomes the one to return this one
-                    var arr = new ArraySegment<byte>(buf, 0, len);
-                    buf = ArrayPool<byte>.Shared.Rent(bufferSize);
+                int count;
+                while ((count = stream.Read(buffer.Array, buffer.Length, buffer.Remaining)) > 0)
+                    buffer.Advance(count);
 
-                    // we are the first segment, or we append to the existing segment
-                    if (beg == null)
-                        beg = end = new ArrayPoolSequenceSegment<byte>(arr, ArrayPool<byte>.Shared);
-                    else
-                        end = end!.Append(arr, ArrayPool<byte>.Shared);
-                }
-
-                // no data was ever read
-                if (beg == null)
-                    throw ByteCodeErrors.UnexpectedEndOfClassFile(0);
-
-                // attempt to read assembled sequence, using start of sequence as disposable
-                return Read(new ReadOnlySequence<byte>(beg, 0, end!, end!.Array.AsSpan().Length), beg);
+                return Read(buffer);
             }
             catch
             {
-                // the class returns the arrays when it is disposed, without one they have to be returned here
-                beg?.Dispose();
+                // the class returns the array when it is disposed, without one it has to be returned here
+                buffer.Dispose();
                 throw;
-            }
-            finally
-            {
-                // return trailing unused array
-                ArrayPool<byte>.Shared.Return(buf);
             }
         }
 
