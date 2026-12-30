@@ -117,10 +117,10 @@ public static class Util
         var name = GetDecoderTypeName(type);
 
         if (type == "C1")
-            return $"{GetCopyToMethodName(type)}(({name}){constantPoolArgName}.Get({constantViewArgName}.Get({arg.Name})))";
+            return $"{GetCopyToMethodName(type)}(({name}){constantPoolArgName}.Import({constantViewArgName}, {arg.Name}))";
 
         if (type == "C2")
-            return $"{GetCopyToMethodName(type)}(({name}){constantPoolArgName}.Get({constantViewArgName}.Get({arg.Name})))";
+            return $"{GetCopyToMethodName(type)}(({name}){constantPoolArgName}.Import({constantViewArgName}, {arg.Name}))";
 
         return $"{GetCopyToMethodName(type)}(({name}){arg.Name})";
     }

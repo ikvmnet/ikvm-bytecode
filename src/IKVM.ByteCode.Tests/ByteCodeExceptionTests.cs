@@ -12,6 +12,7 @@ using FluentAssertions;
 using IKVM.ByteCode.Buffers;
 using IKVM.ByteCode.Decoding;
 using IKVM.ByteCode.Encoding;
+using IKVM.ByteCode.Text;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -72,6 +73,8 @@ namespace IKVM.ByteCode.Tests
                 "InvalidMethodHandleReference=204",
                 "ConstantNotFound=205",
                 "UnknownMethodHandleKind=206",
+                "TooManyConstants=207",
+                "Utf8ConstantTooLong=208",
                 "UnknownAttribute=300",
                 "UnknownElementValueTag=301",
                 "UnknownTypeAnnotationTarget=302",
@@ -996,6 +999,64 @@ namespace IKVM.ByteCode.Tests
                     }
                 }
             }
+        }
+
+        [TestMethod]
+        public void ShouldReportTooManyConstants()
+        {
+            // the last slot is 65534, and a long needs two of them
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            for (var i = 1; i <= 65533; i++)
+                builder.GetOrAddInteger(i).Slot.Should().Be((ushort)i);
+
+            void Check(Action add)
+            {
+                var count = builder.Count;
+                var e = Catch<ByteCodeException>(add);
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.TooManyConstants);
+                e.Message.Should().Be("Constant pool cannot hold more than 65534 constants. (TooManyConstants)");
+                builder.Count.Should().Be(count);
+            }
+
+            Check(() => builder.GetOrAddLong(1));
+            Check(() => builder.AddDouble(1));
+            builder.GetOrAddUtf8("A").Slot.Should().Be(65534);
+            Check(() => builder.GetOrAddUtf8("B"));
+            Check(() => builder.AddUtf8("A"));
+
+            // what is there can still be found, and be written
+            builder.GetOrAddInteger(65533).Slot.Should().Be(65533);
+            builder.GetOrAddUtf8("A").Slot.Should().Be(65534);
+            var blob = new BlobBuilder();
+            builder.Serialize(blob);
+            var reader = new ClassFormatReader(blob.ToArray());
+            ConstantTable.TryRead(new ClassFormatVersion(52, 0), ref reader, out var constants).Should().BeTrue();
+            constants.Get(new Utf8ConstantHandle(65534)).Value.Should().Be("A");
+        }
+
+        [TestMethod]
+        [DataRow("a", 65535)]
+        [DataRow("\u20AC", 21845)] // three bytes each
+        public void ShouldReportTooLongString(string character, int length)
+        {
+            var builder = new ConstantBuilder(new ClassFormatVersion(52, 0));
+            var longest = string.Concat(Enumerable.Repeat(character, length));
+            builder.GetOrAddUtf8(longest).Slot.Should().Be(1);
+
+            var bytes = MUTF8Encoding.GetMUTF8(52).GetBytes(longest + character);
+            foreach (var add in new Action[] { () => builder.GetOrAddUtf8(longest + character), () => builder.AddUtf8(longest + character), () => builder.GetOrAddUtf8(bytes), () => builder.GetOrAddClass(longest + character) })
+            {
+                var e = Catch<ByteCodeException>(add);
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.Utf8ConstantTooLong);
+                e.Message.Should().Be($"String has a length of {bytes.Length} bytes, which is greater than the maximum of 65535. (Utf8ConstantTooLong)");
+            }
+
+            builder.Count.Should().Be(1);
+            var blob = new BlobBuilder();
+            builder.Serialize(blob);
+            var reader = new ClassFormatReader(blob.ToArray());
+            ConstantTable.TryRead(new ClassFormatVersion(52, 0), ref reader, out var constants).Should().BeTrue();
+            constants.Get(new Utf8ConstantHandle(1)).Value.Should().Be(longest);
         }
 
         #endregion

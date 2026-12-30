@@ -61,7 +61,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            encoder.Signature(constantPool.Get(AttributeName.Signature), constantPool.Get(constantView.Get(Signature)));
+            encoder.Signature(constantPool.Get(AttributeName.Signature), constantPool.Import(constantView, Signature));
         }
 
     }

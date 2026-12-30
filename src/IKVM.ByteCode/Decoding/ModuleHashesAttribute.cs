@@ -71,7 +71,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.ModuleHashes(constantPool.Get(AttributeName.ModuleHashes), constantPool.Get(constantView.Get(Algorithm)), e => self.Hashes.CopyTo(constantView, constantPool, ref e));
+            encoder.ModuleHashes(constantPool.Get(AttributeName.ModuleHashes), constantPool.Import(constantView, Algorithm), e => self.Hashes.CopyTo(constantView, constantPool, ref e));
         }
 
     }

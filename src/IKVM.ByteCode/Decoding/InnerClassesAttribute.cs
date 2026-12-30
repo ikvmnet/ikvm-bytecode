@@ -95,7 +95,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             foreach (var i in Table)
-                encoder.InnerClass(constantPool.Get(constantView.Get(i.Inner)), constantPool.Get(constantView.Get(i.Outer)), constantPool.Get(constantView.Get(i.InnerName)), i.InnerAccessFlags);
+                encoder.InnerClass(constantPool.Import(constantView, i.Inner), constantPool.Import(constantView, i.Outer), constantPool.Import(constantView, i.InnerName), i.InnerAccessFlags);
         }
 
     }

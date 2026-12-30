@@ -328,7 +328,7 @@ foreach (var i in OpCodeFile.Read(Host.ResolvePath(Path.Combine("..", "OpCode.js
     else if (Util.HasShortConstant(args))
     {
 #>
-            builder.WriteLdc(constantPool.Get(constantView.Get(<#= args[0].Name #>)));
+            builder.WriteLdc(constantPool.Import(constantView, <#= args[0].Name #>));
 <#
     }
     else
@@ -410,9 +410,9 @@ static string GetCopyStatement(OpCode opcode)
     switch (args.FirstOrDefault()?.Type)
     {
         case "C1":
-            return "builder.WriteLdc(constantPool.Get(constantView.Get(Constant)))";
+            return "builder.WriteLdc(constantPool.Import(constantView, Constant))";
         case "C2":
-            return "BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Get(constantView.Get(Constant)).Slot)";
+            return "BinaryPrimitives.WriteUInt16BigEndian(WriteTo(builder).Slice(1), constantPool.Import(constantView, Constant).Slot)";
         case "J2":
             return "BinaryPrimitives.WriteInt16BigEndian(WriteTo(builder).Slice(1), offsets.GetShortTarget(OpCode, Offset, (short)Target))";
         case "J4":

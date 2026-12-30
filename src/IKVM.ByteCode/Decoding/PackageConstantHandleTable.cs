@@ -117,7 +117,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             foreach (var i in this)
-                encoder.PackageConstant(constantPool.Get(constantView.Get(i)));
+                encoder.PackageConstant(constantPool.Import(constantView, i));
         }
 
         /// <inheritdoc />

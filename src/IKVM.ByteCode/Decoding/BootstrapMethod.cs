@@ -52,7 +52,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.Method(constantPool.Get(constantView.Get(Method)), e => self.Arguments.CopyTo(constantView, constantPool, ref e));
+            encoder.Method(constantPool.Import(constantView, Method), e => self.Arguments.CopyTo(constantView, constantPool, ref e));
         }
 
         readonly bool _isNotNil = true;

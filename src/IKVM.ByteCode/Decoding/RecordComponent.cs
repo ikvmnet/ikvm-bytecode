@@ -59,7 +59,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.RecordComponent(constantPool.Get(constantView.Get(Name)), constantPool.Get(constantView.Get(Descriptor)), e => self.Attributes.CopyTo(constantView, constantPool, ref e));
+            encoder.RecordComponent(constantPool.Import(constantView, Name), constantPool.Import(constantView, Descriptor), e => self.Attributes.CopyTo(constantView, constantPool, ref e));
         }
 
     }

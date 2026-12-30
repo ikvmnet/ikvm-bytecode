@@ -54,12 +54,12 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.Opens(constantPool.Get(constantView.Get(Package)), Flags, e => Encode(self.Modules, ref e));
+            encoder.Opens(constantPool.Import(constantView, Package), Flags, e => Encode(self.Modules, ref e));
 
             void Encode(in ModuleConstantHandleTable table, ref ModuleTableEncoder e)
             {
                 foreach (var i in table)
-                    e.Module(constantPool.Get(constantView.Get(i)));
+                    e.Module(constantPool.Import(constantView, i));
             }
         }
 

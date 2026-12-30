@@ -181,7 +181,7 @@ namespace IKVM.ByteCode.Decoding
                 {
                     case OpCode.Ldc:
                         // becomes the longer ldc_w if the index of the constant does not fit in one byte
-                        var constant = constantPool.Get(constantView.Get(instruction.Constant));
+                        var constant = constantPool.Import(constantView, instruction.Constant);
                         (constants ??= new()).Enqueue(constant);
                         copiedSize = constant.Slot <= byte.MaxValue ? 2 : 3;
                         break;

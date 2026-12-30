@@ -274,6 +274,23 @@ namespace IKVM.ByteCode
         }
 
         /// <summary>
+        /// A constant cannot be added since there are no slots left for it.
+        /// </summary>
+        public static ByteCodeException TooManyConstants()
+        {
+            return new ByteCodeException(ByteCodeErrorCode.TooManyConstants, $"Constant pool cannot hold more than {ushort.MaxValue - 1} constants.");
+        }
+
+        /// <summary>
+        /// A string cannot be written since it is longer than a constant can hold.
+        /// </summary>
+        /// <param name="length">The length of the string in bytes.</param>
+        public static ByteCodeException Utf8ConstantTooLong(int length)
+        {
+            return new ByteCodeException(ByteCodeErrorCode.Utf8ConstantTooLong, $"String has a length of {length} bytes, which is greater than the maximum of {ushort.MaxValue}.");
+        }
+
+        /// <summary>
         /// An attribute cannot be copied since its layout is not known.
         /// </summary>
         /// <param name="attributeName">The name of the attribute.</param>

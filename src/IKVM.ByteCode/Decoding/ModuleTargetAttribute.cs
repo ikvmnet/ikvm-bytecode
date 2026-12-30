@@ -62,7 +62,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantPool : IConstantPool
         {
             var self = this;
-            encoder.ModuleTarget(constantPool.Get(AttributeName.ModuleTarget), constantPool.Get(constantView.Get(Target)));
+            encoder.ModuleTarget(constantPool.Get(AttributeName.ModuleTarget), constantPool.Import(constantView, Target));
         }
 
     }

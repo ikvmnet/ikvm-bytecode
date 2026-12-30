@@ -194,12 +194,28 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets the version of the class, which decides how its strings can be encoded.
+        /// </summary>
+        internal readonly ClassFormatVersion Version => _version;
+
+        /// <summary>
+        /// Gets whether both have the constants of the same class.
+        /// </summary>
+        /// <param name="other">The other table.</param>
+        /// <returns><see langword="true"/> if the constants are the same; otherwise <see langword="false"/>.</returns>
+        internal readonly bool IsSame(in ConstantTable other)
+        {
+            // each table has its own cache, while a caller can create several tables from the same array
+            return ReferenceEquals(_utf8Cache, other._utf8Cache);
+        }
+
+        /// <summary>
         /// Gets the kind of the constant for the given handle, which is required to match the kind of the handle, if it has one.
         /// </summary>
         /// <param name="handle">The constant handle.</param>
         /// <returns>The kind of the constant.</returns>
         /// <exception cref="InvalidClassException"></exception>
-        readonly ConstantKind GetRequiredKind(ConstantHandle handle)
+        internal readonly ConstantKind GetRequiredKind(ConstantHandle handle)
         {
             var kind = FindKind(handle.Slot);
             if (kind == ConstantKind.Unknown || (handle.Kind != ConstantKind.Unknown && handle.Kind != kind))
@@ -331,6 +347,24 @@ namespace IKVM.ByteCode.Decoding
 
             var value = Read(handle);
             return new Utf8Constant(value.Value);
+        }
+
+        /// <summary>
+        /// Gets the bytes of a string as they are in the class, without decoding them. That is enough to compare the string with a known one, such as the name of an attribute.
+        /// </summary>
+        /// <param name="handle">The constant handle.</param>
+        /// <returns>The bytes in the modified UTF-8 of Java, or none if the handle is nil. For a string of ASCII characters other than null, they are the same as in ASCII.</returns>
+        /// <exception cref="ByteCodeException"></exception>
+        public readonly ReadOnlyMemory<byte> GetBytes(Utf8ConstantHandle handle)
+        {
+            if (handle.IsNil)
+                return default;
+
+            var reader = new ClassFormatReader(ReadData(handle.Slot, ConstantKind.Utf8).Data);
+            if (Utf8ConstantData.TryReadBytes(ref reader, out var bytes) == false)
+                throw ByteCodeErrors.UnexpectedEndOfConstant(handle.Slot, ConstantKind.Utf8);
+
+            return bytes;
         }
 
         /// <summary>

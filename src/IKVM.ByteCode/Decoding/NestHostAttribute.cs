@@ -63,7 +63,7 @@ namespace IKVM.ByteCode.Decoding
             where TConstantView : IConstantView
             where TConstantPool : IConstantPool
         {
-            encoder.NestHost(constantPool.Get(AttributeName.NestHost), constantPool.Get(constantView.Get(NestHost)));
+            encoder.NestHost(constantPool.Get(AttributeName.NestHost), constantPool.Import(constantView, NestHost));
         }
 
     }

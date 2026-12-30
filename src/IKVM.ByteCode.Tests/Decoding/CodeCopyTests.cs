@@ -275,6 +275,17 @@ namespace IKVM.ByteCode.Tests.Decoding
         }
 
         [TestMethod]
+        public void ShouldReportConstantThatIsNotThere()
+        {
+            foreach (var code in new byte[][] { [0x12, 0x00], [0x13, 0x00, 0x00], [0x14, 0x00, 0x00], [0x12, 0xC8] })
+            {
+                var e = FluentActions.Invoking(() => new CodeDecoder(code).CopyTo(CreateSource(), CreatePool(0), new CodeBuilder(new BlobBuilder()))).Should().ThrowExactly<InvalidClassException>().Which;
+                e.ErrorCode.Should().Be(ByteCodeErrorCode.InvalidConstantIndex);
+                e.ConstantIndex.Should().Be(code[^1]);
+            }
+        }
+
+        [TestMethod]
         public void ShouldCopySingleInstruction()
         {
             byte[] CopyInstruction(byte[] code, Action<Instruction, ConstantTable, ConstantBuilder, CodeBuilder> copy)
