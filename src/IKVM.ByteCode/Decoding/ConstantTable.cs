@@ -205,7 +205,8 @@ namespace IKVM.ByteCode.Decoding
         /// <returns><see langword="true"/> if the constants are the same; otherwise <see langword="false"/>.</returns>
         internal readonly bool IsSame(in ConstantTable other)
         {
-            return ReferenceEquals(_items, other._items);
+            // each table has its own cache, while a caller can create several tables from the same array
+            return ReferenceEquals(_utf8Cache, other._utf8Cache);
         }
 
         /// <summary>

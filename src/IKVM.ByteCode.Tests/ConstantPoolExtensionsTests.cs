@@ -250,6 +250,20 @@ namespace IKVM.ByteCode.Tests
             }
         }
 
+        /// <summary>
+        /// A caller can create a table from an array that it has used for another one before.
+        /// </summary>
+        [TestMethod]
+        public void ShouldNotConfuseTablesOfTheSameArray()
+        {
+            ConstantData[] items = [default, Constant(ConstantKind.Utf8, 0, 1, 0x61)];
+            var builder = new ConstantBuilder(Version);
+            builder.Import(new ConstantTable(Version, items), new Utf8ConstantHandle(1)).Slot.Should().Be(1);
+            items[1] = Constant(ConstantKind.Utf8, 0, 1, 0x62);
+            builder.Import(new ConstantTable(Version, items), new Utf8ConstantHandle(1)).Slot.Should().Be(2);
+            Read(builder).Get(new Utf8ConstantHandle(2)).Value.Should().Be("b");
+        }
+
         [TestMethod]
         public void ShouldImportHandleWithoutKind()
         {
