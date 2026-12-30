@@ -122,6 +122,7 @@ jobs:
         - net9.0
         - net10.0
         # dotnet test no longer runs .NET Framework tests on Mono, so net472 is only tested on Windows
+        # GitHub often has too few Macs, and a run fails if one of its jobs gets none, so macOS is only tested with the latest .NET
         exclude:
         - sys: linux-x64
           tfm: net472
@@ -129,8 +130,16 @@ jobs:
           tfm: net472
         - sys: osx-x64
           tfm: net472
+        - sys: osx-x64
+          tfm: net8.0
+        - sys: osx-x64
+          tfm: net9.0
         - sys: osx-arm64
           tfm: net472
+        - sys: osx-arm64
+          tfm: net8.0
+        - sys: osx-arm64
+          tfm: net9.0
     name: Test (${{ matrix.run }}:${{ matrix.tfm }}:${{ matrix.sys }})
     timeout-minutes: 240
     needs:
