@@ -21,7 +21,8 @@ namespace IKVM.ByteCode
             if (handle.IsNil || view is not ConstantTable table)
                 return false;
 
-            if (pool is ConstantBuilder builder)
+            // a pool that derives from it can do something else for a value, just as any other
+            if (pool is ConstantBuilder builder && builder.GetType() == typeof(ConstantBuilder))
             {
                 imported = builder.Import(table, handle);
                 return true;

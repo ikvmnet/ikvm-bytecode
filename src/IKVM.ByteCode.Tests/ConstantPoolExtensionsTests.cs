@@ -78,6 +78,16 @@ namespace IKVM.ByteCode.Tests
         }
 
         /// <summary>
+        /// A pool that derives from the one of the library, and gives a class another name.
+        /// </summary>
+        class DerivedPool() : ConstantBuilder(Version), IConstantPool
+        {
+
+            ClassConstantHandle IConstantPool.Get(in ClassConstant value) => GetOrAddClass("renamed/" + value.Name);
+
+        }
+
+        /// <summary>
         /// Creates constants that have these bytes.
         /// </summary>
         static ConstantTable CreateConstants(params ConstantData[] constants) => new(Version, [default, .. constants]);
@@ -184,6 +194,24 @@ namespace IKVM.ByteCode.Tests
             var written = Read(builder);
             written.Get(imported[clazz]).Should().Be((Constant)new ClassConstant("renamed/A"));
             written.Get(withoutType).Should().Be((Constant)new ClassConstant("A"));
+            for (var i = 0; i < handles.Length; i++)
+                if (i != clazz)
+                    written.Get(imported[i]).Should().Be(values[i]);
+        }
+
+        /// <summary>
+        /// A pool that derives from <see cref="ConstantBuilder"/> is asked for each value, like any other pool.
+        /// </summary>
+        [TestMethod]
+        public void ShouldAskDerivedPoolForTheValue()
+        {
+            var constants = CreateEveryKind(out var values, out var handles);
+            var clazz = Array.FindIndex(handles, i => i.Kind == ConstantKind.Class);
+            var pool = new DerivedPool();
+            var imported = handles.Select(i => Import(pool, constants, i)).ToArray();
+
+            var written = Read(pool);
+            written.Get(imported[clazz]).Should().Be((Constant)new ClassConstant("renamed/A"));
             for (var i = 0; i < handles.Length; i++)
                 if (i != clazz)
                     written.Get(imported[i]).Should().Be(values[i]);
