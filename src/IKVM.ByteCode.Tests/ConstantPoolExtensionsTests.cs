@@ -217,6 +217,23 @@ namespace IKVM.ByteCode.Tests
                     written.Get(imported[i]).Should().Be(values[i]);
         }
 
+        /// <summary>
+        /// Up to version 47, a character may take up more bytes than it needs. HotSpot refuses a newer class with such a string.
+        /// </summary>
+        [TestMethod]
+        [DataRow(47, 47, new byte[] { 0, 2, 0xC1, 0x81 })]
+        [DataRow(47, 48, new byte[] { 0, 1, 0x41 })]
+        [DataRow(47, 52, new byte[] { 0, 1, 0x41 })]
+        [DataRow(52, 47, new byte[] { 0, 2, 0xC1, 0x81 })]
+        [DataRow(52, 52, new byte[] { 0, 2, 0xC1, 0x81 })]
+        public void ShouldEncodeStringOfOldClassForNewerOne(int from, int to, byte[] expected)
+        {
+            var constants = new ConstantTable(new ClassFormatVersion((ushort)from, 0), [default, Constant(ConstantKind.Utf8, 0, 2, 0xC1, 0x81), Constant(ConstantKind.Class, 0, 1)]);
+            var builder = new ConstantBuilder(new ClassFormatVersion((ushort)to, 0));
+            builder.Import(constants, new ClassConstantHandle(2)).Slot.Should().Be(2);
+            Read(builder)[new ConstantHandle(ConstantKind.Utf8, 1)].Data.ToArray().Should().Equal(expected);
+        }
+
         [TestMethod]
         public void ShouldImportHandleWithoutKind()
         {

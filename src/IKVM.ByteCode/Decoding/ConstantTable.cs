@@ -194,6 +194,11 @@ namespace IKVM.ByteCode.Decoding
         }
 
         /// <summary>
+        /// Gets the version of the class, which decides how its strings can be encoded.
+        /// </summary>
+        internal readonly ClassFormatVersion Version => _version;
+
+        /// <summary>
         /// Gets whether both have the constants of the same class.
         /// </summary>
         /// <param name="other">The other table.</param>

@@ -1384,6 +1384,10 @@ namespace IKVM.ByteCode.Encoding
             switch (handle.Kind)
             {
                 case ConstantKind.Utf8:
+                    // up to Java 1.3, a character may take up more bytes than it needs, but a newer class with such a string is not valid
+                    if (table.Version < ClassFormatVersion.Java1_4 && _version >= ClassFormatVersion.Java1_4)
+                        return GetOrAdd(table.Get((Utf8ConstantHandle)handle)).Slot;
+
                     return GetOrAddUtf8(table.GetBytes((Utf8ConstantHandle)handle)).Slot;
                 case ConstantKind.Class or ConstantKind.String or ConstantKind.MethodType or ConstantKind.Module or ConstantKind.Package:
                     return GetOrAddBytes(WriteU2(handle.Kind, ImportReference(table, handle, ConstantKind.Utf8, ref reader)));
