@@ -234,6 +234,22 @@ namespace IKVM.ByteCode.Tests
             Read(builder)[new ConstantHandle(ConstantKind.Utf8, 1)].Data.ToArray().Should().Equal(expected);
         }
 
+        /// <summary>
+        /// Every bit of a number is kept, also those of a signalling NaN, which a 32-bit process changes when it passes the number on.
+        /// </summary>
+        [TestMethod]
+        public void ShouldImportEveryBitOfNumbers()
+        {
+            byte[][] numbers = [[0x7F, 0x80, 0, 1], [0xFF, 0xA0, 0, 0], [0x80, 0, 0, 0], [0x7F, 0xF0, 0, 0, 0, 0, 0, 1], [0x80, 0, 0, 0, 0, 0, 0, 0]];
+            foreach (var number in numbers)
+            {
+                var kind = number.Length == 4 ? ConstantKind.Float : ConstantKind.Double;
+                var builder = new ConstantBuilder(Version);
+                var handle = builder.Import(CreateConstants(Constant(kind, number)), new ConstantHandle(kind, 1));
+                Read(builder)[handle].Data.ToArray().Should().Equal(number);
+            }
+        }
+
         [TestMethod]
         public void ShouldImportHandleWithoutKind()
         {

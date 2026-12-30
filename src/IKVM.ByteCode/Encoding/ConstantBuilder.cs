@@ -1397,8 +1397,13 @@ namespace IKVM.ByteCode.Encoding
                     return GetOrAddBytes(WriteU2U2(handle.Kind, ImportReference(table, handle, ConstantKind.Class, ref reader), ImportReference(table, handle, ConstantKind.NameAndType, ref reader)));
                 case ConstantKind.Dynamic or ConstantKind.InvokeDynamic when reader.TryReadU2(out var bootstrapMethodAttrIndex):
                     return GetOrAddBytes(WriteU2U2(handle.Kind, bootstrapMethodAttrIndex, ImportReference(table, handle, ConstantKind.NameAndType, ref reader)));
+                // passing a number on as such can change the bits of a NaN in a 32-bit process
+                case ConstantKind.Integer or ConstantKind.Float when reader.TryReadU4(out var value):
+                    return GetOrAddBytes(WriteU4(handle.Kind, value));
+                case ConstantKind.Long or ConstantKind.Double when reader.TryReadU4(out var high) && reader.TryReadU4(out var low):
+                    return GetOrAddBytes(WriteU8(handle.Kind, (ulong)high << 32 | low));
                 default:
-                    // a number has no strings, and what a method handle refers to is checked along with its value
+                    // what a method handle refers to is checked along with its value, and getting the value reports a constant that is too short
                     return GetOrAdd(table.Get(handle)).Slot;
             }
         }
